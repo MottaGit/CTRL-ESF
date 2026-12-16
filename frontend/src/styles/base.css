@@ -1,0 +1,150 @@
+/* =========================================================
+   ESF - Plataforma de gestao de projetos
+   Sistema visual: superficies claras, uma cor de acao,
+   hierarquia feita com espaco; vermelho so para problema
+   (atraso, erro, exclusao).
+   ========================================================= */
+
+/* Inter (licenca OFL, ver fonts/OFL.txt): a mesma letra no Windows, no Android e no iPhone. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  /* superficies e texto */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-soft: #f4f6f8;
+  --border: #e6e8ec;
+  /* Linhas entre itens de uma lista, dentro de um painel. */
+  --border-soft: #eef0f3;
+  --border-strong: #d2d7de;
+  --border-hover: #98a2b3;
+  /* Fundo de linha ao passar o mouse (tabelas, perguntas da Ajuda) e de item concluido. */
+  --surface-hover: #f9fafb;
+  /* Trilho das barras de progresso. */
+  --track: #e8ebef;
+  --text: #1b2028;
+  --text-muted: #667085;
+  --text-soft: #8a93a2;
+  /* Texto sobre fundo escuro ou colorido (botao verde, aviso, contador, visualizador de fotos). */
+  --on-dark: #ffffff;
+  --on-dark-soft: #e4e7ec;
+  --on-dark-muted: #c3cad4;
+
+  /* navegacao: verde bem escuro, da mesma familia da cor de acao */
+  --nav-bg: #0f2b26;
+  --nav-text: #b7cbc5;
+  --nav-text-soft: #8eaaa2;
+  --nav-text-active: #ffffff;
+  --nav-hover: rgba(255, 255, 255, 0.07);
+  --nav-active: rgba(255, 255, 255, 0.12);
+  /* Traco do item marcado no menu e marcadores do login. */
+  --nav-accent: #48a58f;
+
+  /* cor de acao */
+  --accent: #10564a;
+  --accent-hover: #0c4239;
+  --accent-soft: #e8f1ee;
+  --accent-soft-hover: #dcebe6;
+  --accent-border: #cfe2dd;
+  --accent-text: #0b4f43;
+  --focus: 0 0 0 3px rgba(16, 86, 74, 0.18);
+
+  /* status */
+  --st-plan-bg: #eef1f4;      --st-plan-fg: #475467;
+  --st-run-bg: #e7f0fd;       --st-run-fg: #175cd3;
+  --st-pause-bg: #fdf1e3;     --st-pause-fg: #b54708;
+  --st-done-bg: #e6f4ec;      --st-done-fg: #067647;
+  /* Cancelado, inativo, ex-membro: apagado (contorno cinza), nao alarmante. */
+  --st-cancel-bg: transparent; --st-cancel-fg: #667085;
+  --st-blocked-bg: #f4ebff;   --st-blocked-fg: #6941c6;
+  --st-blocked-strong: #4a2a8a;
+
+  /* problema (atraso, erro, exclusao): fundo, borda e texto forte sobre o fundo */
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-soft: #fff7f5;
+  --danger-border: #f3c6c1;
+  --danger-strong: #7a1c14;
+  /* atencao (aviso, parado, afastamento) */
+  --warning: #b54708;
+  --warning-bg: #fff4e5;
+  --warning-border: #f0d9a8;
+  --warning-strong: #7a4a0a;
+  /* aniversario: a unica cor de festa do sistema */
+  --celebrate-bg: #fdf2fa;
+  --celebrate-fg: #a3216d;
+  --celebrate-row: #fef8fc;
+  --celebrate-row-hover: #fcf0f8;
+  --whatsapp: #128c4b;
+
+  /* camadas: fundo atras de janelas e menus, e do visualizador de fotos */
+  --overlay: rgba(16, 24, 40, 0.42);
+  --overlay-strong: rgba(16, 24, 40, 0.6);
+  --lightbox-bg: rgba(10, 14, 20, 0.94);
+  --media-bg: #1b2028;
+
+  /* letra: so estes tamanhos (meio pixel de diferenca ninguem enxerga e deixa a hierarquia frouxa) */
+  --fs-2xs: 11px;  /* contadores e etiquetas minusculas */
+  --fs-xs: 12px;   /* legendas, dicas, cabecalho de tabela, rotulos em maiusculas */
+  --fs-sm: 13px;   /* texto secundario: linha de baixo, rotulo de campo, botao pequeno */
+  --fs-md: 14px;   /* texto, botoes, campos, tabelas, titulo de painel */
+  --fs-lg: 16px;   /* titulo de secao e de janela */
+  --fs-xl: 20px;   /* titulo grande dentro da pagina, numero de faixa */
+  --fs-2xl: 24px;  /* titulo da pagina e numeros de destaque */
+  --fs-3xl: 28px;  /* chamada do login */
+
+  /* forma: cantos so nestes 4 valores (+ 50% nos circulos) */
+  --radius-xs: 4px;    /* etiquetas minusculas, miniaturas, itens dentro de menus */
+  --radius-sm: 6px;    /* botoes, campos, itens de lista */
+  --radius: 10px;      /* cartoes, paineis, janelas */
+  --radius-pill: 999px; /* selos, chips, contadores, barras de progresso */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+
+  --sidebar-w: 240px;
+  --header-h: 60px;
+  --content-max: 1360px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.015em; }
+h1 { font-size: var(--fs-2xl); }
+h2 { font-size: var(--fs-lg); }
+h3 { font-size: var(--fs-md); }
+p { margin: 0 0 10px; }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button { font: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

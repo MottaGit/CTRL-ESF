@@ -1,0 +1,367 @@
+/* ---------------------------------------------------------
+   Atividade: checklist, anexos e o resumo nos cards
+   --------------------------------------------------------- */
+
+.activity-modal { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.extras { display: grid; gap: 18px; padding-left: 20px; border-left: 1px solid var(--border); }
+.extras__section { display: grid; gap: 8px; align-content: start; }
+.extras__head { display: flex; align-items: center; gap: 8px; }
+.extras__head h3 { font-size: var(--fs-sm); font-weight: 600; margin: 0; }
+.extras__count { font-size: var(--fs-xs); color: var(--text-muted); }
+.extras__progress { height: 4px; border-radius: var(--radius-pill); background: var(--surface-soft); overflow: hidden; }
+.extras__progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.extras__hint { margin: 0; }
+.extras__remove {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.extras__remove:hover { background: var(--surface-soft); color: var(--text); }
+.extras__remove--danger:hover { background: var(--danger-bg); color: var(--danger); }
+.checklist__removed { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 4px 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.checklist__edit { flex: 1; min-width: 0; }
+.checklist__edit .input { height: 30px; font-size: var(--fs-sm); }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.checklist__item { display: flex; align-items: flex-start; gap: 6px; }
+.checklist__item label { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; font-size: var(--fs-sm); cursor: pointer; padding: 3px 0; }
+.checklist__item input { margin-top: 2px; accent-color: var(--accent); }
+.checklist__item span { overflow-wrap: anywhere; }
+.checklist__item--done span { color: var(--text-muted); text-decoration: line-through; }
+.checklist__add { display: flex; gap: 6px; }
+.checklist__add .input { height: 32px; font-size: var(--fs-sm); }
+
+.attachments { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.attachments li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.attachments__link { display: flex; align-items: center; gap: 8px; min-width: 0; color: inherit; text-decoration: none; }
+.attachments__link:hover .attachments__name { text-decoration: underline; }
+.attachments__thumb { width: 30px; height: 30px; object-fit: cover; border-radius: var(--radius-xs); flex-shrink: 0; }
+.attachments__icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--surface-soft); color: var(--text-muted); flex-shrink: 0; }
+.attachments__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachments__size { font-size: var(--fs-xs); color: var(--text-soft); white-space: nowrap; }
+
+.activity-counters { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-xs); color: var(--text-muted); }
+.activity-counters--button { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.activity-counters--button:hover { color: var(--accent-text); }
+.activity-counters__item { display: inline-flex; align-items: center; gap: 3px; }
+.activity-counters__item--done { color: var(--st-done-fg); }
+.board-card .activity-counters { margin-top: -2px; }
+
+@media (max-width: 760px) {
+  .activity-modal { grid-template-columns: minmax(0, 1fr); }
+  .extras { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+}
+
+/* Comentarios da atividade */
+.comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-height: 340px; overflow-y: auto; }
+/* No celular a janela inteira ja rola: a lista de comentarios nao tem rolagem propria (uma dentro da outra). */
+@media (max-width: 900px) {
+  .comments { max-height: none; overflow: visible; }
+}
+.text-link { color: var(--accent-text); text-decoration: underline; overflow-wrap: anywhere; }
+.task-view__assume { margin-left: 10px; }
+.activity-modal__remove { margin-right: auto; color: var(--danger); }
+.comments__end { height: 0; }
+.comment { display: flex; gap: 8px; align-items: flex-start; }
+.comment__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.comment__head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--text-muted); }
+.comment__head strong { font-size: var(--fs-sm); color: var(--text); }
+.comment__text { margin: 0; font-size: var(--fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
+.comment__actions { display: flex; gap: 10px; }
+.comment__actions button { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-xs); color: var(--text-muted); cursor: pointer; }
+.comment__actions button:hover { color: var(--accent-text); text-decoration: underline; }
+.mention { color: var(--accent-text); font-weight: 600; background: var(--accent-soft); border-radius: var(--radius-xs); padding: 0 2px; }
+
+.composer { display: grid; gap: 6px; }
+.composer__field { position: relative; }
+.composer__input { min-height: 58px; font-size: var(--fs-sm); resize: vertical; }
+
+/*
+ * Celular: a caixa de comentario e os campos do checklist voltam a 16px (as regras acima, mais especificas, venciam a
+ * regra geral do celular, e o iPhone ampliava a tela a cada toque), e os botoes do item ficam do tamanho do dedo.
+ */
+@media (max-width: 900px) {
+  .composer__input, .checklist__add .input, .checklist__edit .input { font-size: 16px; }
+  .checklist__add .input, .checklist__edit .input { height: 44px; }
+  .extras__remove { width: 36px; height: 36px; }
+  .checklist__item label { padding: 8px 0; }
+}
+.composer__foot { display: flex; align-items: center; gap: 6px; }
+.composer__hint { flex: 1; font-size: var(--fs-2xs); line-height: 1.3; }
+.mention-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+}
+.mention-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.mention-list button:hover,
+.mention-list__option--active { background: var(--accent-soft) !important; }
+.mention-list__tag { margin-left: auto; font-size: var(--fs-2xs); color: var(--text-soft); }
+
+/* ---------------------------------------------------------
+   Busca geral (topo)
+   --------------------------------------------------------- */
+
+.global-search { position: relative; }
+.global-search__toggle, .global-search__close { display: none; }
+.global-search__field { position: relative; display: flex; align-items: center; width: 320px; }
+.global-search__icon { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--text-soft); pointer-events: none; }
+.global-search__input { height: 36px; padding-left: 32px; padding-right: 58px; background: var(--surface-soft); }
+.global-search__input:focus { background: var(--surface); }
+.global-search__input::-webkit-search-cancel-button { display: none; }
+.global-search__kbd {
+  position: absolute;
+  right: 8px;
+  font: inherit;
+  font-size: var(--fs-2xs);
+  color: var(--text-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+  pointer-events: none;
+}
+.global-search--open .global-search__kbd { display: none; }
+.global-search__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 460px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  z-index: 40;
+}
+.global-search__group { padding: 8px 8px 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.global-search__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.global-search__item--active { background: var(--accent-soft); }
+.global-search__text { display: grid; min-width: 0; }
+.global-search__label { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.global-search__meta { font-size: var(--fs-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.global-search__glyph {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.global-search__empty { margin: 0; padding: 14px 10px; font-size: var(--fs-sm); color: var(--text-muted); }
+
+@media (max-width: 1080px) {
+  .global-search__field { width: 240px; }
+}
+
+/* Computador: o menu lateral ja marca a secao, entao o topo nao repete o nome dela e a busca vai para a esquerda. */
+@media (min-width: 901px) {
+  .header--search .header__title { display: none; }
+  .header--search .global-search { order: -1; }
+  .header--search .global-search__panel { left: 0; right: auto; }
+}
+@media (min-width: 1081px) {
+  .header--search .global-search__field { width: 380px; }
+}
+
+/* Celular: so a lupa no topo; tocar abre a busca ocupando a largura da tela. */
+@media (max-width: 760px) {
+  .global-search__toggle { display: grid; }
+  .global-search__field { display: none; }
+  .global-search--open .global-search__field {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: var(--header-h);
+    padding: 0 8px 0 12px;
+    gap: 6px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 45;
+  }
+  .global-search--open .global-search__icon { left: 22px; }
+  .global-search--open .global-search__close { display: grid; flex-shrink: 0; }
+  .global-search__kbd { display: none; }
+  .global-search__input { padding-right: 10px; }
+  .global-search__panel {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100vh - var(--header-h));
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+}
+
+/* ---------------------------------------------------------
+   Tarefas: lista por prazo e atalhos
+   --------------------------------------------------------- */
+
+
+.task-list { overflow: hidden; }
+.task-list__group + .task-list__group { border-top: 1px solid var(--border); }
+.task-list__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.task-list__title--late { color: var(--danger); }
+.task-list__items { list-style: none; margin: 0; padding: 0; }
+.task-list__more { display: block; padding: 8px 16px 12px; }
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.task-row__check { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--accent); cursor: pointer; }
+.task-row__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.task-row__main:hover .task-row__title { text-decoration: underline; }
+.task-row__title { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 500; }
+.task-row__meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-muted); }
+.task-row__project-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.task-row__project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+/* Setor da tarefa (a sem projeto, ou a de projeto cuidada por outro setor). */
+.sector-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.task-row__blocked { font-size: var(--fs-sm); color: var(--st-blocked-fg); }
+.task-row__status { flex: 0 0 auto; }
+.task-row__who { display: flex; align-items: center; gap: 7px; width: 170px; flex: 0 0 auto; font-size: var(--fs-sm); }
+.task-row__who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-row__who--none { color: var(--warning); font-weight: 500; }
+/* Quem esta na tarefa; na visita, as duas fotos lado a lado e "Ana e Bruno". */
+.task-people { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.task-people__faces { display: inline-flex; flex: 0 0 auto; gap: 2px; }
+.task-people__names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tarefa | Visita no formulario: o seletor fica do tamanho dos dois botoes. */
+.field > .segmented { align-self: flex-start; }
+
+/* "Quem pode ir" na visita (coordenacao): turnos com mais gente livre e as pessoas na ordem sugerida. */
+.visit-planner { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-soft); }
+.visit-planner__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.visit-planner__head h3 { margin: 0; }
+.visit-planner__slots { display: grid; gap: 6px; }
+.visit-planner__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.visit-planner__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.visit-planner__person { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface); }
+.visit-planner__person--away { opacity: 0.7; }
+.visit-planner__who { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.visit-planner__name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.visit-planner__facts { font-size: var(--fs-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.visit-planner .link-button { justify-self: start; }
+.visit-planner > .field__hint { margin: 0; }
+.task-row__due { width: 96px; flex: 0 0 auto; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
+.task-row__due--late { color: var(--danger); font-weight: 600; }
+.task-row--done .task-row__title { color: var(--text-muted); text-decoration: line-through; }
+/* "Desfazer" da tarefa recem-concluida (fica no lugar dela ate a tela ser aberta de novo). */
+.task-row__undo {
+  flex: 0 0 auto;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.task-row__undo:hover { text-decoration: underline; }
+
+.task-row__mobile { display: none; }
+@media (max-width: 900px) {
+  .task-row__status, .task-row__who { display: none; }
+  .task-row__mobile { display: inline; }
+  .task-row__mobile--none { color: var(--warning); font-weight: 600; }
+  .task-row__mobile--running { color: var(--st-run-fg, var(--accent-text)); font-weight: 500; }
+  .task-row__mobile--blocked { color: var(--st-blocked-fg); font-weight: 600; }
+}
+@media (max-width: 560px) {
+  .task-row { padding: 8px 12px; gap: 10px; }
+  .task-row__check { width: 22px; height: 22px; }
+  .task-row__due { width: auto; }
+}

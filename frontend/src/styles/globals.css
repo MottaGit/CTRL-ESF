@@ -1,0 +1,17 @@
+/*
+ * Estilos do app, um arquivo por area, nesta ordem: a ordem importa (no empate, vale a regra que vem depois, e
+ * responsive.css precisa vir depois do que ele ajusta). Cores, medidas e fontes sao tokens em :root (base.css).
+ * O main.tsx importa so este arquivo; o build junta tudo num CSS so.
+ */
+@import './base.css'; /* fonte Inter, cores e medidas (tokens em :root) e o basico de cada elemento */
+@import './layout.css'; /* estrutura: menu lateral, topo e area de conteudo */
+@import './components.css'; /* paineis, cartoes, botoes, formularios e tabelas */
+@import './widgets.css'; /* badges, faixas de numeros, feed do andamento, texto formatado, anexos, menu "..." e visualizador */
+@import './feedback.css'; /* abas, janelas (modal) e estados: vazio, carregando, erro, aviso e sem internet */
+@import './board-files-login.css'; /* quadro de tarefas, aba Arquivos e mapa, login */
+@import './responsive.css'; /* telas estreitas e celular (campos de 16px/44px, tabelas viram cartoes) */
+@import './notifications-programs.css'; /* sininho, politica de privacidade, programas (icone e cor) e mapa */
+@import './tasks-search.css'; /* janela da tarefa (checklist, anexos, comentarios), busca geral e tela Tarefas */
+@import './home-projects.css'; /* Inicio, Projetos por programa e a barra fixa do celular */
+@import './term-hours-public.css'; /* termo de adesao online, horas por projeto e pagina publica do programa */
+@import './utilities.css'; /* margens e arranjos de uso geral (mt-8, stack, row...): por ultimo, para vencer a regra da area */
