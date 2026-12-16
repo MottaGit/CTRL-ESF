@@ -26,9 +26,9 @@ server {
     }
 
     location /api/ {
-        proxy_pass http://api:8080;
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${API_HOST_HEADER};
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -36,9 +36,9 @@ server {
 
     # Servidor MCP (IAs conectadas por chave de acesso): a resposta pode vir em fluxo (SSE), entao sem buffer.
     location = /mcp {
-        proxy_pass http://api:8080;
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${API_HOST_HEADER};
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -48,23 +48,23 @@ server {
 
     # Login OAuth das IAs (metadados, registro e token) fica na API; a tela /autorizar e do site (SPA).
     location /oauth/ {
-        proxy_pass http://api:8080;
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${API_HOST_HEADER};
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /.well-known/oauth- {
-        proxy_pass http://api:8080;
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${API_HOST_HEADER};
     }
 
     location /uploads/ {
-        proxy_pass http://api:8080;
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host ${API_HOST_HEADER};
     }
 }
