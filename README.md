@@ -59,3 +59,25 @@ cd backend && dotnet test                     # testes
 
 Ao iniciar, a API aplica as migrações do banco. Com o banco vazio, cria dados de demonstração (desligue com
 `Seed__Enabled=false` em produção). Arquitetura e convenções de código estão em [CLAUDE.md](CLAUDE.md).
+
+## Deploy no Azure
+
+A hospedagem é o Azure Container Apps (`esf-api` interna e `esf-web` pública), com PostgreSQL Flexible Server e
+Container Registry, todos no grupo `rg-ctrl-esf`. O workflow [`deploy-azure.yml`](.github/workflows/deploy-azure.yml)
+publica sozinho quando o CI da `main` fica verde: constrói as duas imagens no registry (marcadas com o commit) e troca
+a imagem dos dois apps. Também roda a mão em Actions › Deploy Azure.
+
+Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem senha guardada no GitHub):
+
+```bash
+SUB=$(az account show --query id -o tsv)
+APPID=$(az ad app create --display-name esf-ctrl-github-deploy --query appId -o tsv)
+az ad sp create --id $APPID
+az ad app federated-credential create --id $APPID --parameters '{"name":"github-main","issuer":"https://token.actions.githubusercontent.com","subject":"repo:MottaGit/CTRL-ESF:ref:refs/heads/main","audiences":["api://AzureADTokenExchange"]}'
+az role assignment create --assignee $APPID --role Contributor --scope /subscriptions/$SUB/resourceGroups/rg-ctrl-esf
+echo "AZURE_CLIENT_ID=$APPID  AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)  AZURE_SUBSCRIPTION_ID=$SUB"
+```
+
+No GitHub, em Settings › Secrets and variables › Actions, crie os secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` e
+`AZURE_SUBSCRIPTION_ID` com os valores impressos. Os nomes dos recursos ficam no bloco `env` do workflow. Variáveis da
+API (banco, chave do login, endereços) vivem no próprio Container App, não no repositório.

@@ -1,0 +1,82 @@
+# Deploy automatico no Azure Container Apps.
+# Roda sozinho quando o CI da main termina verde (ou a mao: Actions > Deploy Azure > Run workflow).
+# As imagens sao construidas no proprio Azure Container Registry (az acr build, sem Docker no runner) e
+# marcadas com o commit; depois a API e o site trocam de imagem. Login no Azure por OIDC (sem senha guardada).
+# Configuracao unica (identidade do Azure + 3 secrets no GitHub): README, secao "Deploy no Azure".
+name: Deploy Azure
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Um deploy por vez; um novo espera o anterior terminar (nao cancela no meio da troca de imagem).
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ACR_NAME: esfctrl49f72f
+  RESOURCE_GROUP: rg-ctrl-esf
+  API_APP: esf-api
+  WEB_APP: esf-web
+
+jobs:
+  deploy:
+    name: Build e deploy
+    # No disparo automatico, so se o CI passou. A execucao manual nao confere o CI.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # No workflow_run o commit certo vem do evento; no manual, o da propria execucao.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Login no Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Define a tag da imagem
+        run: echo "TAG=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+        env:
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Constroi a imagem da API no Azure
+        run: az acr build -r "$ACR_NAME" -t "esf-api:$TAG" -t esf-api:latest ./backend
+
+      - name: Constroi a imagem do site no Azure
+        run: az acr build -r "$ACR_NAME" -t "esf-web:$TAG" -t esf-web:latest ./frontend
+
+      - name: Atualiza a API
+        run: |
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --image "$ACR_NAME.azurecr.io/esf-api:$TAG" -o none
+
+      - name: Atualiza o site
+        run: |
+          az containerapp update -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --image "$ACR_NAME.azurecr.io/esf-web:$TAG" -o none
+
+      - name: Confere se o site respondeu
+        run: |
+          fqdn=$(az containerapp show -g "$RESOURCE_GROUP" -n "$WEB_APP" --query properties.configuration.ingress.fqdn -o tsv)
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://$fqdn/" || true)
+            echo "tentativa $i: HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "O site nao respondeu 200 depois do deploy." >&2
+          exit 1
