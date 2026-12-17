@@ -432,43 +432,33 @@
 .period-picker__divider { height: 1px; margin: 4px 6px; background: var(--border); }
 .period-dialog { display: grid; gap: 14px; }
 
-/* Tela Relatorios em tres passos: recorte e formato lado a lado (um embaixo do outro no celular), depois os projetos. */
-.report-setup {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-  margin-bottom: 16px;
-  padding: 18px;
-}
-.report-step { display: grid; gap: 14px; align-content: start; min-width: 0; }
+/* Tela Relatorios: barra do recorte, lista dos projetos e, a direita, o painel "Seu relatorio" (embaixo no celular). */
+.report-toolbar .period-picker { align-self: auto; }
+.report-toolbar__error { margin: -8px 0 12px; }
+.report-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.report-layout__main { display: grid; gap: 16px; min-width: 0; }
+.report-side { position: sticky; top: 76px; }
+.report-side__body { display: grid; gap: 16px; }
+.report-side__summary { display: grid; gap: 2px; }
+.report-side__summary strong { font-size: var(--fs-md); font-weight: 600; }
+.report-side__summary span { font-size: var(--fs-sm); color: var(--text-muted); }
+.report-side__hint { margin: 0; }
+.report-side__generate { width: 100%; justify-content: center; }
 .report-step__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); }
-.report-step__number {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
 .report-step__count { font-size: var(--fs-sm); font-weight: 400; color: var(--text-muted); }
-.report-formats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .report-list__filters { display: grid; gap: 10px; padding-bottom: 12px; }
 .report-list__idle { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .report-list__counts { font-size: var(--fs-sm); }
 .report-list__warn { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--fs-sm); color: var(--warning); }
 @media (max-width: 900px) {
-  .report-setup { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .report-layout { grid-template-columns: minmax(0, 1fr); }
+  .report-side { position: static; }
+  .report-side__generate { display: none; }
 }
 /* Cartao no celular: caixinha e nome na primeira linha; status e andamento embaixo, alinhados ao nome. */
 @media (max-width: 760px) {
   .table--cards.report-list td.cell--check + td.cell--main { flex: 1 1 calc(100% - 44px); }
   .table--cards.report-list td.report-list__status { margin-left: 29px; }
-}
-@media (max-width: 640px) {
-  .report-formats { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Janela de concluir ou cancelar o projeto. */

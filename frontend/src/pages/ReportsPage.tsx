@@ -9,16 +9,16 @@ import {
   defaultReportOptions,
   ReportExtrasField,
   ReportNoteField,
-  ReportPeriodField,
   reportOptionsError,
   reportPayload
 } from '../components/reports/ReportOptions';
 import { StatusBadge } from '../components/ui/Badge';
-import { CollapsibleFilters } from '../components/ui/CollapsibleFilters';
 import { Button } from '../components/ui/Button';
-import { Select, TextInput } from '../components/ui/Field';
+import { Field, Select, TextInput } from '../components/ui/Field';
 import { Alert, EmptyState, LoadError, Loading } from '../components/ui/Feedback';
+import { FilterSheet } from '../components/ui/FilterSheet';
 import { IconAlert, IconDownload, IconSearch } from '../components/ui/Icons';
+import { PeriodPicker } from '../components/ui/PeriodPicker';
 import { useToast } from '../context/ToastContext';
 import type {
   BackgroundJob,
@@ -55,7 +55,8 @@ const isSetAside = (project: ProjectListItem) => project.isArchived || project.s
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /**
- * Relatorios em tres passos: recorte (programa e periodo), formato e projetos. Programa, periodo, formato e filtros
+ * Relatorios: na barra de cima, o recorte (programa, periodo, formato e busca); no meio, os projetos a marcar; a direita,
+ * o painel "Seu relatorio" com as opcoes e o "Gerar PDF". Programa, periodo, formato e filtros
  * ficam na URL; o periodo vai pelo nome do atalho (?periodo=trimestre: os ultimos 3 meses de quando o link for aberto)
  * ou pelas datas (?de=&ate=; sem ate, vai ate hoje). Os projetos marcados nao vao para a URL: ao abrir e ao trocar de programa, vem marcados os do recorte
  * (menos arquivados e cancelados).
@@ -283,258 +284,292 @@ export function ReportsPage() {
 
   const periodText = periodName(from, to, openEnded);
 
+  const searchField = (id: string) => (
+    <span className="search">
+      <IconSearch className="search__icon" />
+      <TextInput
+        id={id}
+        placeholder="Buscar projeto"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        aria-label="Buscar projeto"
+      />
+    </span>
+  );
+  const sheetFilters = [status, includeSetAside].filter(Boolean).length;
+  const formatInfo = FORMATS.find((item) => item.value === format)!;
+  const generateDisabled = marked.length === 0 || Boolean(periodError);
+  const markedText = marked.length === 0 ? 'Nenhum projeto marcado' : plural(marked.length, 'projeto', 'projetos');
+
   return (
     <>
       <div className="page-head">
         <div className="page-head__text">
           <h1>Relatórios</h1>
-          <p className="page-head__desc">PDF para parceiros e prestação de contas: escolha o recorte, o formato e os projetos.</p>
         </div>
       </div>
 
       {error ? <LoadError message={error} onRetry={() => setAttempt((current) => current + 1)} /> : null}
 
-      <section className="panel report-setup">
-        <div className="report-step">
-          <h2 className="report-step__title">
-            <span className="report-step__number">1</span> Recorte
-          </h2>
-          {programs.length > 1 ? (
-            <div className="field">
-              <span className="field__label">Programa</span>
-              <ProgramPicker
-                programs={programs}
-                selectedId={programId}
-                onSelect={(id) => updateParams({ programa: id })}
-              />
-            </div>
-          ) : null}
-          <ReportPeriodField
-            from={from}
-            to={to}
-            openEnded={openEnded}
-            onShortcut={(item) => updateParams({ periodo: item.key, de: null, ate: null })}
-            onCustom={(nextFrom, nextTo) => updateParams({ periodo: null, de: nextFrom, ate: nextTo })}
-          />
-        </div>
-
-        <div className="report-step">
-          <h2 className="report-step__title">
-            <span className="report-step__number">2</span> Formato
-          </h2>
-          <div className="report-formats" role="radiogroup" aria-label="Formato do relatório">
-            {FORMATS.map((item) => (
-              <label key={item.value} className="term-choice">
-                <input
-                  type="radio"
-                  name="report-format"
-                  checked={format === item.value}
-                  onChange={() => updateParams({ formato: item.slug })}
-                />
-                <span>
-                  <strong>{item.label}</strong>
-                  <small>{item.hint}</small>
-                </span>
-              </label>
-            ))}
-          </div>
-          {format === 'Completo' ? <ReportExtrasField value={options} onChange={setOptions} /> : null}
-          <ReportNoteField value={options} onChange={setOptions} />
-        </div>
-      </section>
-
-      <section className="panel" ref={listRef}>
-        <div className="panel__head">
-          <h2 className="report-step__title">
-            <span className="report-step__number">3</span> Projetos
-            {!loading ? (
-              <span className="report-step__count">
-                {marked.length} de {inScope.length} {marked.length === 1 ? 'marcado' : 'marcados'}
-              </span>
-            ) : null}
-          </h2>
-          <div className="panel__actions">
-            <Button small onClick={markVisible} disabled={visible.length === 0}>
-              Marcar todos
-            </Button>
-            <Button small variant="ghost" onClick={() => setSelected(new Set())} disabled={selected.size === 0}>
-              Limpar
-            </Button>
-          </div>
-        </div>
-
-        <div className="panel__body report-list__filters">
-          <div className="toolbar">
-            <CollapsibleFilters active={[debouncedSearch, status, includeSetAside].filter(Boolean).length}>
-              <span className="search">
-                <IconSearch className="search__icon" />
-                <TextInput
-                  placeholder="Buscar projeto"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  aria-label="Buscar projeto"
-                />
-              </span>
-              <Select
-                value={status}
-                onChange={(event) => updateParams({ status: event.target.value || null })}
-                aria-label="Filtrar por status"
-                disabled={view !== 'all'}
-              >
-                <option value="">Todos os status</option>
-                {PROJECT_STATUSES.map((value) => (
-                  <option key={value} value={value}>
-                    {projectStatusLabel(value)}
-                  </option>
-                ))}
-              </Select>
-              <div className="toolbar__chips" role="group" aria-label="Mais filtros">
-                <button
-                  type="button"
-                  className={`chip${includeSetAside ? ' chip--active' : ''}`}
-                  aria-pressed={includeSetAside}
-                  disabled={view !== 'all'}
-                  onClick={() => updateParams({ arquivados: includeSetAside ? null : '1' })}
-                >
-                  Incluir arquivados e cancelados
-                </button>
-              </div>
-            </CollapsibleFilters>
-
-            {/* Partes dos marcados: ficam a mostra tambem no celular. */}
-            <div className="toolbar__right chip-group" role="group" aria-label="Ver os marcados">
-              <button
-                type="button"
-                className={`chip${view === 'selected' ? ' chip--active' : ''}`}
-                aria-pressed={view === 'selected'}
-                disabled={selected.size === 0}
-                onClick={() => showPart('selected')}
-              >
-                Só marcados <span className="chip__count">{marked.length}</span>
-              </button>
-              {noImage.length > 0 ? (
-                <button
-                  type="button"
-                  className={`chip${view === 'noImage' ? ' chip--active' : ''}`}
-                  aria-pressed={view === 'noImage'}
-                  onClick={() => showPart('noImage')}
-                >
-                  Sem autorização de imagem <span className="chip__count">{noImage.length}</span>
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          {noImage.length > 0 ? (
-            <Alert kind="warning">
-              {noImage.length === 1 ? '1 projeto marcado não tem' : `${noImage.length} projetos marcados não têm`}{' '}
-              autorização de uso de imagem dos beneficiários registrada. As fotos entram no relatório; confira se podem
-              ser usadas.{' '}
-              {view !== 'noImage' ? (
-                <button type="button" className="link-button" onClick={() => showPart('noImage')}>
-                  Ver quais
-                </button>
-              ) : null}
-            </Alert>
-          ) : null}
-
-          {idle.length > 0 ? (
-            <p className="report-list__idle">
-              {idle.length === 1 ? '1 projeto marcado está' : `${idle.length} projetos marcados estão`} sem andamento
-              no período.{' '}
-              <button type="button" className="link-button" onClick={unmarkIdle}>
-                {idle.length === 1 ? 'Desmarcar' : `Desmarcar os ${idle.length}`}
-              </button>
-            </p>
-          ) : null}
-        </div>
-
-        {loading ? (
-          <Loading label="Carregando projetos…" />
-        ) : error ? (
-          <p className="field__hint panel__note">
-            A lista de projetos não carregou.
-          </p>
-        ) : visible.length === 0 ? (
-          <EmptyState
-            title="Nenhum projeto encontrado"
-            description={
-              inScope.some(isSetAside) && !includeSetAside
-                ? 'Ajuste a busca, o status ou inclua os arquivados e cancelados.'
-                : 'Ajuste a busca ou o status.'
-            }
-          />
-        ) : (
-          <div className="table-wrap">
-            <table className="table table--cards report-list">
-              <thead>
-                <tr>
-                  <th className="cell--check" />
-                  <th>Projeto</th>
-                  <th>Status</th>
-                  <th>No período</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((project) => (
-                  <tr key={project.id} onClick={() => toggle(project.id)} className="table__row--clickable">
-                    <td className="cell--check">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(project.id)}
-                        onChange={() => toggle(project.id)}
-                        onClick={(event) => event.stopPropagation()}
-                        aria-label={`Incluir ${project.name}`}
-                        className="check-input"
-                      />
-                    </td>
-                    <td className="cell--main">
-                      <div className="table__primary">{project.name}</div>
-                      <div className="table__secondary">
-                        {[project.programName, project.city, project.isArchived ? 'arquivado' : null]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </div>
-                    </td>
-                    <td className="report-list__status">
-                      <StatusBadge status={project.status} />
-                    </td>
-                    <td className="cell--grow report-list__counts">
-                      {countsText(project)}
-                      {photosIncluded && lacksImage(project) ? (
-                        <div className="report-list__warn">
-                          <IconAlert size={13} /> Sem autorização de imagem
-                        </div>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {countsFailed ? (
-          <p className="field__hint panel__note">
-            Não foi possível ver o que cada projeto tem no período; o PDF sai normalmente.
-          </p>
+      {/* O recorte numa linha: programa, periodo, formato e busca (regra P4). */}
+      <div className="toolbar report-toolbar">
+        {programs.length > 1 ? (
+          <ProgramPicker programs={programs} selectedId={programId} onSelect={(id) => updateParams({ programa: id })} />
         ) : null}
-      </section>
+        <PeriodPicker
+          label="Período de referência"
+          from={from}
+          to={to}
+          openEnded={openEnded}
+          onShortcut={(item) => updateParams({ periodo: item.key, de: null, ate: null })}
+          onCustom={(nextFrom, nextTo) => updateParams({ periodo: null, de: nextFrom, ate: nextTo })}
+        />
+        <div className="segmented" role="radiogroup" aria-label="Formato do relatório">
+          {FORMATS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              role="radio"
+              aria-checked={format === item.value}
+              title={item.hint}
+              className={`segmented__option${format === item.value ? ' segmented__option--active' : ''}`}
+              onClick={() => updateParams({ formato: item.slug })}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="task-toolbar__search">{searchField('report-search')}</div>
+        <FilterSheet
+          active={sheetFilters}
+          canClear={sheetFilters > 0 || Boolean(debouncedSearch)}
+          onClear={() => {
+            setSearch('');
+            updateParams({ busca: null, status: null, arquivados: null });
+          }}
+          resultLabel={`Ver ${visible.length} ${visible.length === 1 ? 'projeto' : 'projetos'}`}
+        >
+          {/* No celular a busca nao cabe na barra: fica aqui. */}
+          <div className="filter-sheet__mobile-only">
+            <Field label="Buscar" htmlFor="report-search-sheet">
+              {searchField('report-search-sheet')}
+            </Field>
+          </div>
+          <Field label="Status" htmlFor="report-status">
+            <Select
+              id="report-status"
+              value={status}
+              onChange={(event) => updateParams({ status: event.target.value || null })}
+              disabled={view !== 'all'}
+            >
+              <option value="">Todos os status</option>
+              {PROJECT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {projectStatusLabel(value)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="filter-sheet__checks">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={includeSetAside}
+                disabled={view !== 'all'}
+                onChange={(event) => updateParams({ arquivados: event.target.checked ? '1' : null })}
+              />
+              Incluir arquivados e cancelados
+            </label>
+          </div>
+        </FilterSheet>
+      </div>
+      {periodError ? <p className="field__error report-toolbar__error">{periodError}</p> : null}
 
-      <RecentJobs kinds={['Report']} title="Gerados recentemente" fallbackName="Relatório" refreshKey={recentKey} />
+      <div className="report-layout">
+        <div className="report-layout__main">
+          <section className="panel" ref={listRef}>
+            <div className="panel__head">
+              <h2 className="report-step__title">
+                Projetos
+                {!loading ? (
+                  <span className="report-step__count">
+                    {marked.length} de {inScope.length} {marked.length === 1 ? 'marcado' : 'marcados'}
+                  </span>
+                ) : null}
+              </h2>
+              <div className="panel__actions">
+                <div className="chip-group" role="group" aria-label="Ver os marcados">
+                  <button
+                    type="button"
+                    className={`chip${view === 'selected' ? ' chip--active' : ''}`}
+                    aria-pressed={view === 'selected'}
+                    disabled={selected.size === 0}
+                    onClick={() => showPart('selected')}
+                  >
+                    Só marcados <span className="chip__count">{marked.length}</span>
+                  </button>
+                  {noImage.length > 0 ? (
+                    <button
+                      type="button"
+                      className={`chip${view === 'noImage' ? ' chip--active' : ''}`}
+                      aria-pressed={view === 'noImage'}
+                      onClick={() => showPart('noImage')}
+                    >
+                      Sem autorização de imagem <span className="chip__count">{noImage.length}</span>
+                    </button>
+                  ) : null}
+                </div>
+                <Button small onClick={markVisible} disabled={visible.length === 0}>
+                  Marcar todos
+                </Button>
+                <Button small variant="ghost" onClick={() => setSelected(new Set())} disabled={selected.size === 0}>
+                  Limpar
+                </Button>
+              </div>
+            </div>
 
-      {/* Preso embaixo da tela: o que vai sair e o botao, sem precisar voltar ao topo da lista. */}
+            {noImage.length > 0 || idle.length > 0 ? (
+              <div className="panel__body report-list__filters">
+                {noImage.length > 0 ? (
+                  <Alert kind="warning">
+                    {noImage.length === 1 ? '1 projeto marcado não tem' : `${noImage.length} projetos marcados não têm`}{' '}
+                    autorização de uso de imagem dos beneficiários registrada. As fotos entram no relatório; confira se
+                    podem ser usadas.{' '}
+                    {view !== 'noImage' ? (
+                      <button type="button" className="link-button" onClick={() => showPart('noImage')}>
+                        Ver quais
+                      </button>
+                    ) : null}
+                  </Alert>
+                ) : null}
+
+                {idle.length > 0 ? (
+                  <p className="report-list__idle">
+                    {idle.length === 1 ? '1 projeto marcado está' : `${idle.length} projetos marcados estão`} sem
+                    andamento no período.{' '}
+                    <button type="button" className="link-button" onClick={unmarkIdle}>
+                      {idle.length === 1 ? 'Desmarcar' : `Desmarcar os ${idle.length}`}
+                    </button>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {loading ? (
+              <Loading label="Carregando projetos…" />
+            ) : error ? (
+              <p className="field__hint panel__note">A lista de projetos não carregou.</p>
+            ) : visible.length === 0 ? (
+              <EmptyState
+                title="Nenhum projeto encontrado"
+                description={
+                  inScope.some(isSetAside) && !includeSetAside
+                    ? 'Ajuste a busca, o status ou inclua os arquivados e cancelados.'
+                    : 'Ajuste a busca ou o status.'
+                }
+              />
+            ) : (
+              <div className="table-wrap">
+                <table className="table table--cards report-list">
+                  <thead>
+                    <tr>
+                      <th className="cell--check" />
+                      <th>Projeto</th>
+                      <th>Status</th>
+                      <th>No período</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((project) => (
+                      <tr key={project.id} onClick={() => toggle(project.id)} className="table__row--clickable">
+                        <td className="cell--check">
+                          <input
+                            type="checkbox"
+                            checked={selected.has(project.id)}
+                            onChange={() => toggle(project.id)}
+                            onClick={(event) => event.stopPropagation()}
+                            aria-label={`Incluir ${project.name}`}
+                            className="check-input"
+                          />
+                        </td>
+                        <td className="cell--main">
+                          <div className="table__primary">{project.name}</div>
+                          <div className="table__secondary">
+                            {[project.programName, project.city, project.isArchived ? 'arquivado' : null]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        </td>
+                        <td className="report-list__status">
+                          <StatusBadge status={project.status} />
+                        </td>
+                        <td className="cell--grow report-list__counts">
+                          {countsText(project)}
+                          {photosIncluded && lacksImage(project) ? (
+                            <div className="report-list__warn">
+                              <IconAlert size={13} /> Sem autorização de imagem
+                            </div>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {countsFailed ? (
+              <p className="field__hint panel__note">
+                Não foi possível ver o que cada projeto tem no período; o PDF sai normalmente.
+              </p>
+            ) : null}
+          </section>
+
+          <RecentJobs kinds={['Report']} title="Gerados recentemente" fallbackName="Relatório" refreshKey={recentKey} />
+        </div>
+
+        {/* Painel do que vai sair: as opcoes e o botao ficam a vista enquanto a lista rola. */}
+        <aside className="panel report-side" aria-label="Seu relatório">
+          <div className="panel__body report-side__body">
+            <h2 className="report-step__title">Seu relatório</h2>
+            <div className="report-side__summary">
+              <strong>{markedText}</strong>
+              <span>
+                {format} · {periodText}
+              </span>
+            </div>
+            <p className="field__hint report-side__hint">{formatInfo.hint}</p>
+            {format === 'Completo' ? <ReportExtrasField value={options} onChange={setOptions} /> : null}
+            <ReportNoteField value={options} onChange={setOptions} />
+            {progress ? (
+              <p className="field__hint" aria-live="polite">
+                {jobStatusText(progress)}
+              </p>
+            ) : null}
+            <Button
+              className="report-side__generate"
+              variant="primary"
+              icon={<IconDownload size={15} />}
+              loading={generating}
+              disabled={generateDisabled}
+              onClick={() => void handleGenerate()}
+            >
+              Gerar PDF
+            </Button>
+          </div>
+        </aside>
+      </div>
+
+      {/* No celular o painel fica embaixo da lista: o botao vai preso embaixo da tela. */}
       <div className="report-bar" role="region" aria-label="Gerar o PDF">
         <div className="report-bar__text">
-          <strong>{marked.length === 0 ? 'Nenhum projeto marcado' : plural(marked.length, 'projeto', 'projetos')}</strong>
-          <span aria-live="polite">
-            {progress ? jobStatusText(progress) : `${format} · ${periodText}`}
-          </span>
+          <strong>{markedText}</strong>
+          <span aria-live="polite">{progress ? jobStatusText(progress) : `${format} · ${periodText}`}</span>
         </div>
         <Button
           variant="primary"
           icon={<IconDownload size={15} />}
           loading={generating}
-          disabled={marked.length === 0 || Boolean(periodError)}
+          disabled={generateDisabled}
           onClick={() => void handleGenerate()}
         >
           Gerar PDF

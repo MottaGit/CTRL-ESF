@@ -294,7 +294,7 @@
    Barra fixa embaixo (celular) e "Registrar"
    --------------------------------------------------------- */
 
-/* Relatorios: o que vai sair e o "Gerar PDF" presos embaixo da tela (no celular, acima da barra de baixo). */
+/* Relatorios no celular: o que vai sair e o "Gerar PDF" presos embaixo da tela (acima da barra de baixo). */
 .report-bar {
   position: sticky;
   bottom: 12px;
@@ -315,6 +315,10 @@
 .report-bar__text span { font-size: var(--fs-sm); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) {
   .report-bar { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+/* No computador o "Gerar PDF" fica no painel "Seu relatorio", a direita da lista. */
+@media (min-width: 901px) {
+  .report-bar { display: none; }
 }
 
 .bottom-bar { display: none; }
@@ -436,11 +440,11 @@
   border-top: 1px solid var(--border-soft);
 }
 .filter-sheet__mobile-only { display: none; }
+.filter-sheet__checks { display: grid; gap: 12px; }
 @media (max-width: 760px) {
   .filter-sheet { position: static; }
   .filter-sheet__backdrop { display: block; position: fixed; inset: 0; z-index: 50; background: var(--overlay); }
   .filter-sheet__panel {
-.filter-sheet__checks { display: grid; gap: 12px; }
     position: fixed;
     left: 0;
     right: 0;
