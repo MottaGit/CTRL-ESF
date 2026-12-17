@@ -440,6 +440,7 @@
   .filter-sheet { position: static; }
   .filter-sheet__backdrop { display: block; position: fixed; inset: 0; z-index: 50; background: var(--overlay); }
   .filter-sheet__panel {
+.filter-sheet__checks { display: grid; gap: 12px; }
     position: fixed;
     left: 0;
     right: 0;

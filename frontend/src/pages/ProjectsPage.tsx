@@ -5,16 +5,27 @@ import { programsApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { GoalProgress } from '../components/programs/GoalProgress';
 import { ProgramFormModal } from '../components/programs/ProgramFormModal';
 import { ProgramMark } from '../components/programs/ProgramMark';
-import { NO_PROGRAM, ProgramPicker } from '../components/programs/ProgramPicker';
+import { NO_PROGRAM } from '../components/programs/ProgramPicker';
 import { PublicPageDialog } from '../components/programs/PublicPageDialog';
 import { ProjectFormModal } from '../components/projects/ProjectFormModal';
 import { StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { CollapsibleFilters } from '../components/ui/CollapsibleFilters';
-import { Select, TextInput } from '../components/ui/Field';
+import { Field, Select, TextInput } from '../components/ui/Field';
+import { FilterSheet } from '../components/ui/FilterSheet';
 import { ConfirmDialog, EmptyState, LoadError, Loading } from '../components/ui/Feedback';
 import { ExportSpreadsheetDialog } from '../components/spreadsheets/ExportSpreadsheetDialog';
-import { IconDownload, IconEdit, IconFolder, IconGlobe, IconListBullet, IconMapPin, IconPlus, IconSearch, IconTrash } from '../components/ui/Icons';
+import {
+  IconClose,
+  IconDownload,
+  IconEdit,
+  IconFolder,
+  IconGlobe,
+  IconListBullet,
+  IconMapPin,
+  IconPlus,
+  IconSearch,
+  IconTrash
+} from '../components/ui/Icons';
 import { Menu } from '../components/ui/Menu';
 import { Progress } from '../components/ui/Progress';
 import { useAuth } from '../context/AuthContext';
@@ -106,8 +117,8 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
   const focusId = searchParams.get('foco');
 
   const [search, setSearch] = useState(debouncedSearch);
-  // A ordenacao nao conta como filtro.
-  const activeFilters = [debouncedSearch, status, onlyLate, includeArchived, onlyMine].filter(Boolean).length;
+  // O botao Filtros conta o que esta no painel (a ordenacao nao conta como filtro; a busca fica a mostra na barra).
+  const sheetFilters = [programId, status, onlyLate, includeArchived].filter(Boolean).length;
 
   const [formProject, setFormProject] = useState<ProjectDetail | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -257,6 +268,48 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
     }
   }
 
+  const archivedPrograms = programs.filter((program) => program.status !== 'Ativo');
+
+  // Etiquetas do que esta ligado, cada uma com o x que tira o filtro (a busca so no celular, onde ela fica no painel).
+  const chips = (
+    [
+      debouncedSearch
+        ? { key: 'busca', label: `"${debouncedSearch}"`, clear: { busca: null }, mobileOnly: true }
+        : null,
+      programId
+        ? {
+            key: 'programa',
+            label: programId === NO_PROGRAM ? 'Sem programa' : (selected?.name ?? 'Programa'),
+            clear: { programa: null }
+          }
+        : null,
+      status ? { key: 'status', label: projectStatusLabel(status), clear: { status: null } } : null,
+      onlyLate ? { key: 'atrasados', label: 'Só atrasados', clear: { atrasados: null } } : null,
+      includeArchived ? { key: 'arquivados', label: 'Com arquivados', clear: { arquivados: null } } : null,
+      onlyStale
+        ? { key: 'parados', label: 'Parados há 30 dias', clear: { parados: null } }
+        : null
+    ] as Array<{ key: string; label: string; clear: Record<string, null>; mobileOnly?: boolean } | null>
+  ).filter((chip): chip is { key: string; label: string; clear: Record<string, null>; mobileOnly?: boolean } => chip !== null);
+
+  function clearFilters() {
+    setSearch('');
+    updateParams({ busca: null, programa: null, status: null, atrasados: null, arquivados: null, parados: null });
+  }
+
+  const searchField = (id: string) => (
+    <span className="search">
+      <IconSearch className="search__icon" />
+      <TextInput
+        id={id}
+        placeholder={selected ? 'Buscar neste programa' : 'Buscar projeto, bairro ou cidade'}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        aria-label="Buscar projetos"
+      />
+    </span>
+  );
+
   function openNewProject() {
     setFormProject(null);
     setFormOpen(true);
@@ -270,11 +323,16 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
         </div>
         {canManage ? (
           <div className="page-head__actions">
-            {isAdmin ? (
-              <Button icon={<IconDownload size={15} />} onClick={() => setExporting(true)}>
-                Exportar
-              </Button>
-            ) : null}
+            {/* Uma acao primaria; o que e de vez em quando fica no menu (regra B1). */}
+            <Menu
+              label="Mais ações de projetos"
+              items={[
+                { label: 'Novo programa', icon: <IconFolder size={14} />, onSelect: () => setCreatingProgram(true) },
+                ...(isAdmin
+                  ? [{ label: 'Exportar planilha', icon: <IconDownload size={14} />, onSelect: () => setExporting(true) }]
+                  : [])
+              ]}
+            />
             <Button variant="primary" icon={<IconPlus size={15} />} onClick={openNewProject}>
               Novo projeto
             </Button>
@@ -282,89 +340,111 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
         ) : null}
       </div>
 
-      {/* Programa, busca e status numa linha so; a visao geral do programa escolhido vem logo abaixo. */}
-      <div className="toolbar">
-        <ProgramPicker
-          programs={programs}
-          selectedId={programId}
-          onSelect={(id) => updateParams({ programa: id })}
-          onCreate={canManage ? () => setCreatingProgram(true) : undefined}
-        />
-
-        <CollapsibleFilters active={activeFilters}>
-          <span className="search">
-            <IconSearch className="search__icon" />
-            <TextInput
-              placeholder={selected ? 'Buscar neste programa' : 'Buscar projeto, bairro ou cidade'}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              aria-label="Buscar projetos"
-            />
-          </span>
-
-          <Select value={status} onChange={(event) => updateParams({ status: event.target.value || null })} aria-label="Status">
-            <option value="">Todos os status</option>
-            {PROJECT_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {projectStatusLabel(value)}
-              </option>
-            ))}
-          </Select>
-
-          {!showMap ? (
-            <Select
-              value={sort}
-              onChange={(event) => updateParams({ ordem: event.target.value === 'recent' ? null : event.target.value })}
-              aria-label="Ordenação"
+      {/* Uma linha so, como em Tarefas: de quem, busca, filtros e, no canto, lista ou mapa. */}
+      <div className="toolbar task-toolbar">
+        {myVolunteerId ? (
+          <div className="segmented" role="group" aria-label="De quem">
+            <button
+              type="button"
+              className={`segmented__option${onlyMine ? ' segmented__option--active' : ''}`}
+              aria-pressed={onlyMine}
+              onClick={() => updateParams({ meus: '1' })}
             >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              Meus
+            </button>
+            <button
+              type="button"
+              className={`segmented__option${onlyMine ? '' : ' segmented__option--active'}`}
+              aria-pressed={!onlyMine}
+              onClick={() => updateParams({ meus: null })}
+            >
+              Todos
+            </button>
+          </div>
+        ) : null}
+
+        <div className="task-toolbar__search">{searchField('project-search')}</div>
+
+        <FilterSheet
+          active={sheetFilters}
+          canClear={sheetFilters > 0 || Boolean(debouncedSearch) || onlyStale}
+          onClear={clearFilters}
+          resultLabel={`Ver ${projects.length} ${projects.length === 1 ? 'projeto' : 'projetos'}`}
+        >
+          {/* No celular a busca nao cabe na barra: fica aqui. */}
+          <div className="filter-sheet__mobile-only">
+            <Field label="Buscar" htmlFor="project-search-sheet">
+              {searchField('project-search-sheet')}
+            </Field>
+          </div>
+
+          <Field label="Programa" htmlFor="project-program">
+            <Select id="project-program" value={programId} onChange={(event) => updateParams({ programa: event.target.value || null })}>
+              <option value="">Todos os programas</option>
+              <option value={NO_PROGRAM}>Sem programa</option>
+              {activePrograms.map((program) => (
+                <option key={program.id} value={program.id}>
+                  {program.name}
+                </option>
+              ))}
+              {archivedPrograms.length > 0 ? (
+                <optgroup label="Arquivados">
+                  {archivedPrograms.map((program) => (
+                    <option key={program.id} value={program.id}>
+                      {program.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </Select>
+          </Field>
+
+          <Field label="Status" htmlFor="project-status">
+            <Select id="project-status" value={status} onChange={(event) => updateParams({ status: event.target.value || null })}>
+              <option value="">Todos os status</option>
+              {PROJECT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {projectStatusLabel(value)}
                 </option>
               ))}
             </Select>
+          </Field>
+
+          {!showMap ? (
+            <Field label="Ordenar por" htmlFor="project-sort">
+              <Select
+                id="project-sort"
+                value={sort}
+                onChange={(event) => updateParams({ ordem: event.target.value === 'recent' ? null : event.target.value })}
+              >
+                {sortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           ) : null}
 
-          <div className="toolbar__chips" role="group" aria-label="Mais filtros">
-            {/* De quem: o mesmo controle do Minhas | Todas de Tarefas. */}
-            {myVolunteerId ? (
-              <div className="segmented" role="group" aria-label="De quem">
-                <button
-                  type="button"
-                  className={`segmented__option${onlyMine ? ' segmented__option--active' : ''}`}
-                  aria-pressed={onlyMine}
-                  onClick={() => updateParams({ meus: '1' })}
-                >
-                  Meus
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__option${onlyMine ? '' : ' segmented__option--active'}`}
-                  aria-pressed={!onlyMine}
-                  onClick={() => updateParams({ meus: null })}
-                >
-                  Todos
-                </button>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              className={`chip${onlyLate ? ' chip--active' : ''}`}
-              aria-pressed={onlyLate}
-              onClick={() => updateParams({ atrasados: onlyLate ? null : '1' })}
-            >
+          <div className="filter-sheet__checks">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={onlyLate}
+                onChange={(event) => updateParams({ atrasados: event.target.checked ? '1' : null })}
+              />
               Só atrasados
-            </button>
-            <button
-              type="button"
-              className={`chip${includeArchived ? ' chip--active' : ''}`}
-              aria-pressed={includeArchived}
-              onClick={() => updateParams({ arquivados: includeArchived ? null : '1' })}
-            >
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={includeArchived}
+                onChange={(event) => updateParams({ arquivados: event.target.checked ? '1' : null })}
+              />
               Incluir arquivados
-            </button>
+            </label>
           </div>
-        </CollapsibleFilters>
+        </FilterSheet>
 
         <div className="toolbar__right">
           <div className="segmented" role="group" aria-label="Exibir como">
@@ -372,31 +452,53 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
               type="button"
               className={`segmented__option${showMap ? '' : ' segmented__option--active'}`}
               aria-pressed={!showMap}
+              aria-label="Lista"
               onClick={() => updateParams({ exibir: null, foco: null })}
             >
               <IconListBullet size={15} />
-              Lista
+              <span className="segmented__text">Lista</span>
             </button>
             <button
               type="button"
               className={`segmented__option${showMap ? ' segmented__option--active' : ''}`}
               aria-pressed={showMap}
+              aria-label="Mapa"
               onClick={() => updateParams({ exibir: 'mapa' })}
             >
               <IconMapPin size={15} />
-              Mapa
+              <span className="segmented__text">Mapa</span>
             </button>
           </div>
         </div>
       </div>
 
-      {onlyStale ? (
-        <div className="chip-group chip-group--below">
-          <button type="button" className="chip chip--active" onClick={() => updateParams({ parados: null })}>
-            Só os parados (em andamento, sem registro há 30 dias)
-            <span aria-hidden="true">×</span>
-            <span className="sr-only">Tirar este filtro</span>
-          </button>
+      {chips.length > 0 ? (
+        <div
+          className={`filter-chips${chips.every((chip) => chip.mobileOnly) ? ' filter-chips--mobile' : ''}`}
+          role="group"
+          aria-label="Filtros ligados"
+        >
+          {chips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              className={`chip chip--active filter-chip${chip.mobileOnly ? ' filter-chip--mobile' : ''}`}
+              title="Tirar este filtro"
+              aria-label={`Tirar o filtro ${chip.label}`}
+              onClick={() => {
+                if (chip.key === 'busca') setSearch('');
+                updateParams(chip.clear);
+              }}
+            >
+              {chip.label}
+              <IconClose size={12} />
+            </button>
+          ))}
+          {chips.length > 1 ? (
+            <button type="button" className="link-button" onClick={clearFilters}>
+              Limpar tudo
+            </button>
+          ) : null}
         </div>
       ) : null}
 

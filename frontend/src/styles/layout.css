@@ -221,7 +221,8 @@
 .page-head__desc { color: var(--text-muted); font-size: var(--fs-md); }
 .page-head__link { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
 .page-head__link:hover { color: var(--accent-text); text-decoration-color: currentColor; }
-.page-head__actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+/* Acoes do cabecalho lado a lado, sem quebrar: o titulo e que encolhe. */
+.page-head__actions { margin-left: auto; display: flex; flex: 0 0 auto; gap: 8px; }
 
 .project-head__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .project-head__deadline {

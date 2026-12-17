@@ -92,7 +92,7 @@
   .stat__value { font-size: var(--fs-xl); }
   .header__user-name, .header__user-role { display: none; }
   .page-head { flex-direction: column; }
-  .page-head__actions { margin-left: 0; width: 100%; }
+  .page-head__actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
 }
 
 /* ---------------------------------------------------------
