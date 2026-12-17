@@ -135,6 +135,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 
 ## Arquitetura do frontend (`frontend/src`)
 
+- Como a tela deve ser (layout, hierarquia, espaçamento, componentes e interação): [frontend/CLAUDE.md](frontend/CLAUDE.md).
+  Leia antes de criar ou mudar uma tela.
 - Sem framework de UI e sem biblioteca de estado. Páginas em `pages/`, componentes por área em `components/`,
   estado global só em `context/` (`AuthContext`, `ToastContext`).
 - Toda chamada à API passa por `api/endpoints.ts` → `api/client.ts` (`http.request`/`http.download`): token em
