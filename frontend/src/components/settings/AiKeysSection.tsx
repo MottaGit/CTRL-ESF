@@ -91,11 +91,6 @@ export function AiKeysSection() {
           <h2>Conectar uma IA</h2>
         </div>
         <div className="panel__body">
-          <p className="spreadsheets__text">
-            Uma IA conectada consulta a plataforma e, se você deixar, cria tarefas, comenta, registra andamento, lança
-            horas e atualiza indicadores, <strong>como você</strong>: no seu núcleo e só com o que você já pode fazer
-            aqui. Ela nunca exclui nada, e o que ela gravar aparece no histórico como feito por você "via IA".
-          </p>
           <ol className="import-steps">
             <li>
               <div>
@@ -117,10 +112,20 @@ export function AiKeysSection() {
               <Button onClick={() => setCreating(true)}>Criar chave</Button>
             </li>
           </ol>
-          <p className="drive-note mt-16">
-            O que a IA consultar vai para o serviço da IA que você escolheu. Não use uma chave em computador de outra
-            pessoa, e desconecte o que não usar mais.
-          </p>
+          <details className="how-it-works">
+            <summary>Como funciona</summary>
+            <div className="how-it-works__body">
+              <p>
+                Uma IA conectada consulta a plataforma e, se você deixar, cria tarefas, comenta, registra andamento, lança
+                horas e atualiza indicadores, <strong>como você</strong>: no seu núcleo e só com o que você já pode fazer
+                aqui. Ela nunca exclui nada, e o que ela gravar aparece no histórico como feito por você "via IA".
+              </p>
+              <p>
+                O que a IA consultar vai para o serviço da IA que você escolheu. Não use uma chave em computador de outra
+                pessoa, e desconecte o que não usar mais.
+              </p>
+            </div>
+          </details>
         </div>
       </section>
 

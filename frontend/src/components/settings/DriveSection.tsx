@@ -128,8 +128,8 @@ export function DriveSection() {
           {!status.available ? (
             <div className="mb-16">
               <Alert kind="warning">
-                A ligação com o Google Drive ainda não foi configurada no servidor. Quem cuida da hospedagem precisa
-                cadastrar a chave da conta da plataforma (variável GoogleDrive__ServiceAccountJson).
+                A ligação com o Google Drive ainda não foi configurada no servidor. Fale com quem cuida da hospedagem
+                da plataforma.
               </Alert>
             </div>
           ) : null}
@@ -216,21 +216,17 @@ export function DriveSection() {
               ) : null}
             </>
           )}
-        </div>
-      </section>
 
-      <section className="panel">
-        <div className="panel__head">
-          <h2>Como fica no Drive</h2>
-        </div>
-        <div className="panel__body">
-          <p className="spreadsheets__text">
-            Cada programa ganha uma pasta, e cada projeto em aberto, a sua, com as mesmas subpastas. Fotos e documentos
-            enviados na plataforma ganham uma cópia lá: a foto de um registro de andamento com tipo vai para a pasta do
-            registro, as outras fotos para "Outras fotos" e os documentos para "05. Documentos". Apagar na plataforma manda
-            a cópia para a lixeira do Drive.
-          </p>
-          <pre className="drive-tree">{`Pasta da plataforma/
+          <details className="how-it-works">
+            <summary>Como funciona</summary>
+            <div className="how-it-works__body">
+              <p>
+                Cada programa ganha uma pasta, e cada projeto em aberto, a sua, com as mesmas subpastas. Fotos e
+                documentos enviados na plataforma ganham uma cópia lá: as fotos dos registros de andamento vão para
+                "Outras fotos" (as de registros antigos com tipo, para a pasta do registro) e os documentos para "05.
+                Documentos". Apagar na plataforma manda a cópia para a lixeira do Drive.
+              </p>
+              <pre className="drive-tree">{`Pasta da plataforma/
 └── Programa/
     └── Projeto/
         ├── 01. Gestão/
@@ -240,11 +236,14 @@ export function DriveSection() {
         │   ├── 2026-06-18 – Obra/
         │   └── Outras fotos/
         └── 05. Documentos/`}</pre>
-          <p className="drive-note">
-            Funciona num sentido só: o que for feito direto no Drive não volta para a plataforma. Projetos concluídos e
-            cancelados não ganham pasta ao ligar, e termos de adesão e autorizações de imagem ficam só na plataforma. No
-            projeto e no programa, o link "Pasta no Drive" abre a pasta para quem tem acesso ao Drive compartilhado.
-          </p>
+              <p>
+                Funciona num sentido só: o que for feito direto no Drive não volta para a plataforma. Projetos concluídos
+                e cancelados não ganham pasta ao ligar, e termos de adesão e autorizações de imagem ficam só na
+                plataforma. No projeto e no programa, o link "Pasta no Drive" abre a pasta para quem tem acesso ao Drive
+                compartilhado.
+              </p>
+            </div>
+          </details>
         </div>
       </section>
 

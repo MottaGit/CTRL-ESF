@@ -58,10 +58,7 @@ export function SpreadsheetsSection() {
             <h2>Exportar planilha</h2>
           </div>
           <div className="panel__body">
-            <p className="spreadsheets__text">
-              Projetos e voluntários do núcleo num arquivo do Excel, para guardar, conferir ou completar e importar de volta.
-              Você escolhe o que entra.
-            </p>
+            <p className="spreadsheets__text">Projetos e voluntários do núcleo num arquivo do Excel.</p>
             <Button icon={<IconDownload size={15} />} onClick={() => setExporting(true)}>
               Exportar planilha
             </Button>
@@ -84,8 +81,7 @@ export function SpreadsheetsSection() {
           <ol className="import-steps">
             <li>
               <div>
-                <strong>Baixe o modelo vazio.</strong> Ele já traz nas listas os programas, as pessoas e os indicadores do
-                núcleo.
+                <strong>Baixe o modelo vazio.</strong>
               </div>
               <Button small icon={<IconDownload size={15} />} loading={downloading} onClick={() => void downloadTemplate()}>
                 Baixar modelo
@@ -93,14 +89,12 @@ export function SpreadsheetsSection() {
             </li>
             <li>
               <div>
-                <strong>Preencha à mão ou com a ajuda de uma IA.</strong> A aba Instruções explica cada coluna, com regras e um
-                exemplo; dá para entregar o modelo e as anotações soltas a uma IA. Uma exportação completada também serve.
+                <strong>Preencha à mão ou com a ajuda de uma IA.</strong>
               </div>
             </li>
             <li>
               <div>
-                <strong>Envie o arquivo.</strong> Antes de gravar, aparece a conferência: o que é novo, o que já existe e os
-                erros de cada linha. A importação só cria; o que já está na plataforma não muda.
+                <strong>Envie o arquivo.</strong> Antes de gravar, aparece a conferência.
               </div>
               <Button
                 small
@@ -120,6 +114,21 @@ export function SpreadsheetsSection() {
               />
             </li>
           </ol>
+          <details className="how-it-works">
+            <summary>Como funciona</summary>
+            <div className="how-it-works__body">
+              <p>
+                O modelo já traz nas listas os programas, as pessoas e os indicadores do núcleo. A aba Instruções explica
+                cada coluna, com regras e um exemplo; dá para entregar o modelo e as anotações soltas a uma IA. Uma
+                exportação completada também serve.
+              </p>
+              <p>
+                A conferência mostra o que é novo, o que já existe e os erros de cada linha. A importação só cria; o que já
+                está na plataforma não muda. A exportação serve para guardar, conferir ou completar e importar de volta, e
+                você escolhe o que entra.
+              </p>
+            </div>
+          </details>
         </div>
       </section>
 
