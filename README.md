@@ -14,8 +14,8 @@ acesso liberado pelo núcleo.
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
   metas e resultados somados.
-- **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban), com responsável, prazo, checklist,
-  anexos, comentários com menção e visitas.
+- **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban, com criação rápida no fim da
+  coluna), com responsável, prazo, checklist, anexos, comentários com menção e visitas.
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.

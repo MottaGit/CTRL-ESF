@@ -80,11 +80,11 @@ const SECTIONS: HelpSection[] = [
         question: 'Posso criar uma tarefa que não é de projeto?',
         answer: (
           <p>
-            Sim. Em <strong>Tarefas</strong>, toque em <strong>Nova tarefa</strong> e deixe o projeto em{' '}
-            <strong>Sem projeto</strong>: a tarefa fica só no setor (a pauta da reunião, o post da Comunicação, a
-            prestação de contas). O setor já vem como o seu e pode ser trocado. Para ver as tarefas de um setor, use{' '}
-            <strong>Filtros</strong> › <strong>Setor</strong>. A tarefa pode ganhar ou trocar de projeto depois, no
-            próprio formulário.
+            Sim. Em <strong>Tarefas</strong>, toque em <strong>Nova tarefa</strong> e, em <strong>Onde</strong>, escolha
+            um setor em vez de um projeto: a tarefa fica só no setor (a pauta da reunião, o post da Comunicação, a
+            prestação de contas). Sem escolher, ela vai para o seu setor. Só o título é obrigatório. Para ver as tarefas
+            de um setor, use <strong>Filtros</strong> › <strong>Setor</strong>. A tarefa pode ganhar ou trocar de projeto
+            depois: abra a tarefa e mude o <strong>Onde</strong>.
           </p>
         )
       },
@@ -92,9 +92,35 @@ const SECTIONS: HelpSection[] = [
         question: 'Como concluo uma tarefa?',
         answer: (
           <p>
-            Marque a caixinha ao lado dela. Marcou sem querer? <strong>Desfazer</strong>, ao lado, volta como
-            estava. Para outro status, como <strong>Bloqueada</strong>, abra a tarefa e troque o status. Tarefa sem
-            responsável que você vai fazer? Abra e toque em <strong>Assumir</strong>.
+            Marque a caixinha ao lado dela, ou abra a tarefa e toque em <strong>Concluir</strong>, no topo da coluna da
+            direita. Marcou sem querer? <strong>Desfazer</strong>, ao lado, volta como estava. Para outro status, como{' '}
+            <strong>Bloqueada</strong>, abra a tarefa e troque o status. Tarefa sem responsável que você vai fazer? Abra
+            e toque em <strong>Assumir</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Como mudo uma tarefa?',
+        answer: (
+          <p>
+            Abra a tarefa. Clique no título ou na descrição para mudar ali mesmo (<strong>Enter</strong> salva,{' '}
+            <strong>Esc</strong> cancela). Responsável, prazo, onde fica e <strong>Urgente</strong> ficam na coluna da
+            direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. No menu{' '}
+            <strong>⋯</strong> ficam <strong>Copiar link</strong> (o link abre a mesma tarefa) e{' '}
+            <strong>Excluir tarefa</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Como uso o quadro de tarefas?',
+        answer: (
+          <p>
+            Em <strong>Tarefas</strong>, escolha <strong>Quadro</strong>. Arraste um cartão para outra coluna para mudar
+            o status (no celular, segure o cartão antes de arrastar ou use o selo de status dele). Clique no cartão para
+            abrir a tarefa. Para criar várias de uma vez, toque em <strong>Adicionar tarefa</strong> no fim de{' '}
+            <strong>Não iniciadas</strong> ou <strong>Em andamento</strong>, digite o título e aperte{' '}
+            <strong>Enter</strong>: a tarefa entra nessa coluna, com o projeto e o responsável do filtro ligado (em{' '}
+            <strong>Minhas</strong>, fica com você). Em Bloqueadas não há, porque bloquear pede o motivo.
           </p>
         )
       },
@@ -102,9 +128,9 @@ const SECTIONS: HelpSection[] = [
         question: 'Como marco uma visita à obra ou à família?',
         answer: (
           <p>
-            No projeto, aba <strong>Tarefas</strong>, toque em <strong>Nova visita</strong> (ou escolha{' '}
-            <strong>Visita</strong> no tipo da tarefa). Informe o dia, o turno e as duas pessoas que vão: o
-            responsável e o acompanhante. As duas recebem o aviso e veem a visita em <strong>Minhas tarefas</strong>.
+            Crie a tarefa no projeto, abra e, no menu <strong>⋯</strong>, escolha <strong>Marcar como visita</strong>.
+            Informe o dia, o turno, a hora combinada (se houver) e as duas pessoas que vão: o responsável e o
+            acompanhante. As duas recebem o aviso e veem a visita em <strong>Minhas tarefas</strong>.
             Para a coordenação, o painel <strong>Quem pode ir</strong> mostra os turnos com mais gente livre e quem está
             livre e chega mais rápido (tempo estimado pela distância e pelo meio de transporte de cada um), com as duas
             melhores marcadas como <strong>Sugerida</strong>.
@@ -130,10 +156,11 @@ const SECTIONS: HelpSection[] = [
           <p>
             Toque em <strong>Registrar</strong> ao lado do projeto, em Meus projetos no Início (no celular,{' '}
             <strong>+ Registrar</strong> na barra de baixo), ou abra o projeto na aba <strong>Andamento</strong>.
-            Escreva o que foi feito, anexe fotos se quiser e publique. Foi em outro dia? Mude{' '}
-            <strong>Quando aconteceu</strong> (ou toque em "ontem"). Se quiser, escolha o <strong>Tipo</strong> (visita
-            técnica, obra, ação com a comunidade ou entrega final): com o Google Drive do núcleo ligado, as fotos desse
-            registro ficam numa pasta própria lá. As fotos entram no relatório do projeto. Se
+            Toque na linha <strong>Registrar andamento…</strong>, escreva o que foi feito, anexe fotos se quiser e
+            publique. Foi em outro dia? Toque em <strong>hoje</strong> e escolha "ontem" ou outra data. Para lançar suas
+            horas do dia nas horas do projeto, toque em <strong>+ horas</strong>. Não registre dados sensíveis (saúde,
+            religião, origem, opinião política) nem CPF, e fotos de pessoas só com autorização de uso de imagem. As fotos
+            entram no relatório do projeto e, com o Google Drive do núcleo ligado, vão para "Outras fotos" lá. Se
             sair no meio, o texto fica guardado como rascunho neste aparelho (as fotos não) e volta quando você abrir
             o projeto de novo.
           </p>
@@ -162,10 +189,12 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             De um projeto: no topo dele, <strong>Gerar relatório</strong> (no celular, pode estar no{' '}
-            <strong>⋯</strong>). De um programa inteiro: em Projetos, escolha o programa e toque em{' '}
-            <strong>Relatório do programa</strong>, embaixo dos números. Na tela <strong>Relatórios</strong>, escolha o
-            programa e o período (no calendário: últimos 30 dias, 3, 6 ou 12 meses, ou <strong>Personalizado</strong>, com
-            as datas que quiser), o formato e os projetos: os do programa já vêm marcados. O{' '}
+            <strong>⋯</strong>). De um programa inteiro: em Projetos, escolha o programa em <strong>Filtros</strong> e toque em{' '}
+            <strong>Relatório do programa</strong>, embaixo dos números. Na tela <strong>Relatórios</strong>, escolha na
+            barra de cima o programa, o período (no calendário: últimos 30 dias, 3, 6 ou 12 meses, ou{' '}
+            <strong>Personalizado</strong>, com as datas que quiser) e o formato; marque os projetos na lista (os do
+            programa já vêm marcados) e, no painel <strong>Seu relatório</strong>, à direita, escolha o que mais entra e
+            toque em <strong>Gerar PDF</strong>. Entram os registros, fotos, tarefas e horas do período. O{' '}
             <strong>Resumo</strong> traz os números somados e uma tabela com os projetos, em poucas páginas; o{' '}
             <strong>Completo</strong> acrescenta um capítulo por projeto, com a linha do tempo e as fotos. O link da tela
             guarda o programa, o período e o formato: salve-o para repetir o relatório (com &quot;Trimestre&quot;, ele traz sempre os
@@ -216,6 +245,15 @@ const SECTIONS: HelpSection[] = [
           <p>
             Ao registrar o andamento, preencha <strong>Suas horas hoje</strong>. Para outro dia, abra o projeto, aba{' '}
             <strong>Equipe</strong>, e use <strong>Lançar horas</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Quem aparece na equipe de um projeto?',
+        answer: (
+          <p>
+            Na aba <strong>Equipe</strong> do projeto: o responsável pelo projeto e quem recebe uma tarefa entram sozinhos.
+            Quem foi vinculado ao projeto aparece também, cada um com a sua função.
           </p>
         )
       },
@@ -295,16 +333,16 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             O programa reúne projetos do mesmo tipo (ex.: banheiros, hortas). Em <strong>Projetos</strong>, escolha o
-            programa no topo para ver os resultados somados. A coordenação cuida dele em{' '}
-            <strong>Editar programa</strong>. Em <strong>Sobre</strong> fica a ficha: o que o programa faz, o objetivo
+            programa em <strong>Filtros</strong> para ver os resultados somados. A coordenação cria um programa no menu{' '}
+            <strong>⋯</strong>, ao lado de <strong>Novo projeto</strong>, e cuida dele em <strong>Editar programa</strong>. Em <strong>Sobre</strong> fica a ficha: o que o programa faz, o objetivo
             e para quem. Ela aparece na página pública, e a descrição e o objetivo de cada projeto novo já vêm
             preenchidos com ela. Em <strong>Parceiros</strong>, quem financia ou apoia: o nome e o papel saem na página
             pública e no PDF, e o contato fica só no núcleo. Em <strong>Modelo de projeto</strong>, as tarefas e os
             indicadores que todo projeto novo já recebe. Cada indicador do modelo pode ter a{' '}
             <strong>meta do programa</strong> (ex.: 55 banheiros, somando todos os projetos): a visão do programa, a
             página pública e o relatório mostram quanto já foi feito. O programa é opcional: um projeto que não se
-            repete pode ficar em <strong>Sem programa</strong> (escolha no formulário do projeto; para ver só esses, use{' '}
-            <strong>Sem programa</strong> na lista de programas).
+            repete pode ficar em <strong>Sem programa</strong> (escolha no formulário do projeto; para ver só esses, escolha{' '}
+            <strong>Sem programa</strong> no filtro de programa).
           </p>
         )
       },
@@ -312,7 +350,7 @@ const SECTIONS: HelpSection[] = [
         question: 'Como mostro um programa a um parceiro ou financiador?',
         answer: (
           <p>
-            Em <strong>Projetos</strong>, escolha o programa, abra <strong>Página pública</strong>, use{' '}
+            Em <strong>Projetos</strong>, escolha o programa em <strong>Filtros</strong>, abra <strong>Página pública</strong>, use{' '}
             <strong>Gerar link</strong> e mande o link. Ele abre sem login, com os projetos, os resultados e os números
             da equipe, sem dados pessoais. O texto do topo é a ficha do programa, em{' '}
             <strong>Editar programa › Sobre</strong>. <strong>Desligar link</strong> faz ele parar de abrir.
@@ -346,8 +384,19 @@ const SECTIONS: HelpSection[] = [
             Em <strong>Voluntários</strong>, <strong>Novo voluntário</strong> (com o dia em que a pessoa entrou no
             núcleo, para as horas contarem); a página dela abre em seguida: <strong>Dar acesso</strong>. Sai um link de primeiro acesso (vale 7 dias) para mandar por WhatsApp ou
             e-mail: a pessoa cria a senha e, ao entrar, assina o termo de adesão. Quem está sem termo aparece com um{' '}
-            <strong>!</strong> vermelho na foto. Se alguém esquecer a senha, use <strong>Gerar link de acesso</strong>{' '}
+            <strong>!</strong> laranja na foto. Se alguém esquecer a senha, use <strong>Gerar link de acesso</strong>{' '}
             na página do voluntário.
+          </p>
+        )
+      },
+      {
+        question: 'Quais são os perfis de acesso?',
+        answer: (
+          <p>
+            <strong>Administrador</strong> tem acesso completo; <strong>coordenador</strong> gerencia projetos e dados;{' '}
+            <strong>usuário</strong> participa e atualiza a execução. O acesso nasce do cadastro do voluntário, de onde
+            vêm o nome e o e-mail (que é o login), e sai como um link em que a própria pessoa cria a senha. Para quem
+            esqueceu a senha, gere um link novo.
           </p>
         )
       },
@@ -389,6 +438,15 @@ const SECTIONS: HelpSection[] = [
             Em <strong>Configurações › Conectar uma IA</strong>, os administradores veem as conexões de todos do núcleo,
             com o último uso, e podem desconectar qualquer uma. Desativar o acesso de alguém desconecta as IAs dessa
             pessoa.
+          </p>
+        )
+      },
+      {
+        question: 'Quem mudou algo? Onde vejo o histórico?',
+        answer: (
+          <p>
+            Em <strong>Configurações › Histórico</strong> ficam registrados quem criou, alterou ou excluiu algo na
+            plataforma. Nos dados pessoais dos voluntários, o histórico só diz que houve mudança, sem guardar o valor.
           </p>
         )
       }

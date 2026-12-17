@@ -286,10 +286,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 Ao mexer numa destas partes, traga-a para a regra; não copie o desvio para tela nova.
 
 - Espaços de 6, 10, 14 e 18 px em vários arquivos de `styles/` (E1).
-- `.btn` tem 34 px e `.btn--sm` tem 29 px; deveriam ter 32 e 28 px (B7).
 - `.panel` tem sombra e `.panel__body` usa 18 px de espaço interno (S1, E1).
-- `.modal` usa 420, 640 e 860 px; deveria usar 400, 600 e 800 a 968 px (J1). O `.modal__title` usa `--fs-lg`; deveria usar `--fs-xl` (tabela da seção 3).
 - O aviso de rodapé (`ToastContext`) some em 3,5 s e não tem ação "Desfazer" (R2, R3).
 - Nenhum dos 24 `EmptyState` usa `action` (V1, V2).
-- A tarefa aberta (`ActivityFormModal`) separa leitura e edição em duas telas e abre `BlockActivityDialog` por cima de si (FO11, J5).
+- A visita ainda se edita num formulário à parte da tarefa aberta, e bloquear abre `BlockActivityDialog` por cima dela (FO11, J5).
 - `--text-soft` aparece em texto pequeno que precisa ser lido (H4).
