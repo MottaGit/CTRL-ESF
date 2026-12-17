@@ -148,11 +148,47 @@
 .composer-hours .input { width: 96px; }
 .composer-hours .input[type='date'] { width: 170px; }
 .composer-hours .field__hint { margin: 0; }
+/* Registro de andamento fechado: uma linha que abre ao tocar */
+.composer-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: text;
+}
+.composer-collapsed:hover { background: var(--surface-hover); }
+.composer-collapsed:focus-visible { outline: none; box-shadow: var(--focus); }
+.composer-notice { margin: 8px 0 0; }
+.composer-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.composer-bar__end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.composer-chip { display: inline-flex; align-items: center; gap: 4px; }
+.composer-pop { position: relative; }
+.composer-pop__panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.composer-pop__panel .input { width: 170px; }
+.composer-hours-chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); }
+.composer-hours-chip .input { width: 64px; }
 
 /* Tipo do registro de andamento: chips de um toque no "Registrar andamento" e etiqueta no registro publicado. */
-.update-kinds { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; font-size: var(--fs-sm); }
-.update-kinds__label { font-weight: 500; margin-right: 4px; }
-.update-kinds .field__hint { margin: 0 0 0 4px; }
 .update-kind {
   display: inline-block;
   margin-left: 8px;

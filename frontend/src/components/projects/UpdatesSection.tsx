@@ -18,11 +18,11 @@ import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { TextInput } from '../ui/Field';
 import { Alert, ConfirmDialog, EmptyState, Loading } from '../ui/Feedback';
-import { IconEdit, IconTrash, IconUpload } from '../ui/Icons';
+import { IconCalendar, IconChevronDown, IconClose, IconEdit, IconPlus, IconTrash, IconUpload } from '../ui/Icons';
 import { Menu } from '../ui/Menu';
 import { RichTextField, RichTextView, htmlToPlainText } from '../ui/RichText';
 import { StagedFiles, UpdateAttachments } from './UpdateAttachments';
-import { UpdateKindPicker } from './UpdateKindPicker';
+import { usePopover } from '../ui/usePopover';
 
 const ACCEPTED_FILES = 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.dwg,.zip';
 
@@ -50,6 +50,7 @@ interface UpdatesSectionProps {
 export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSectionProps) {
   const composerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (focusComposer) setOpen(true);
     if (focusComposer) composerRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [focusComposer]);
 
@@ -66,8 +67,12 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
   const today = todayInputValue();
   const yesterday = shiftDay(today, -1);
   const [day, setDay] = useState(restoredDraft?.day ?? today);
-  // Tipo do registro (opcional): visita tecnica, obra, acao com a comunidade, entrega final.
-  const [kind, setKind] = useState<ProjectUpdateKind | null>(restoredDraft?.kind ?? null);
+  // O registro novo nao tem mais tipo (as fotos dele vao para "Outras fotos" no Drive); o rascunho antigo pode ter.
+  const kind: ProjectUpdateKind | null = null;
+  // Fechado, o registro e uma linha so; abre ao tocar (ou com rascunho, ou vindo do atalho "Registrar andamento").
+  const [open, setOpen] = useState(Boolean(focusComposer || restoredDraft?.html));
+  const [hoursOpen, setHoursOpen] = useState(Boolean(restoredDraft?.hours));
+  const dayPicker = usePopover();
   const inTeam = project.volunteers.some((member) => member.volunteerId === user?.volunteerId);
   const [plainText, setPlainText] = useState(() => (restoredDraft ? htmlToPlainText(restoredDraft.html) : ''));
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
@@ -140,7 +145,7 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
     setPlainText('');
     setHours('');
     setDay(today);
-    setKind(null);
+    setHoursOpen(false);
     setRestoredDraft(null);
     if (draftKey) clearDraft(draftKey);
   }
@@ -176,11 +181,12 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
       setPlainText('');
       setStagedFiles([]);
       setHours('');
+      setHoursOpen(false);
       setDay(today);
-      setKind(null);
       setRestoredDraft(null);
+      setOpen(false);
       if (draftKey) clearDraft(draftKey);
-      notify(hoursValue ? `Registro publicado, com ${formatHours(hoursValue)} lançadas.` : 'Registro publicado.');
+      notify(hoursValue ? `Registro publicado, com ${formatHours(hoursValue)} lançadas` : 'Registro publicado');
       onChanged();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Não foi possível publicar o registro.');
@@ -194,7 +200,7 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
     setBusy(true);
     try {
       await projectUpdatesApi.remove(removing.id);
-      notify('Registro excluído.');
+      notify('Registro excluído');
       setRemoving(null);
       onChanged();
     } catch (err) {
@@ -207,6 +213,12 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
   return (
     <div>
       <div className="panel composer-panel mb-16" ref={composerRef}>
+        {!open ? (
+          <button type="button" className="composer-collapsed" onClick={() => setOpen(true)}>
+            {user ? <Avatar name={user.name} size={28} /> : null}
+            <span>Registrar andamento…</span>
+          </button>
+        ) : (
         <div className="panel__body">
           <form onSubmit={handlePost}>
             {formError ? (
@@ -215,12 +227,9 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
               </div>
             ) : null}
 
-            <div className="field__label mb-8">
-              Registrar andamento
-            </div>
             <RichTextField
               value={text}
-              autoFocus={focusComposer}
+              autoFocus
               ariaLabel="Registrar andamento"
               placeholder="Conte o que foi feito, o que foi decidido ou o que mudou no projeto…"
               onChange={(html, plain) => {
@@ -243,49 +252,82 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
               onRemove={(index) => setStagedFiles((current) => current.filter((_, i) => i !== index))}
             />
 
-            <p className="field__hint mt-8">
-              {SENSITIVE_DATA_HINT} Fotos de pessoas, só com autorização de uso de imagem.
+            <p className="field__hint composer-notice" title={`${SENSITIVE_DATA_HINT} Fotos de pessoas, só com autorização de uso de imagem.`}>
+              Sem dados sensíveis nem CPF; fotos de pessoas só com autorização de imagem.
             </p>
 
-            <UpdateKindPicker value={kind} onChange={setKind} />
-
-            <div className="composer-hours">
-              <label htmlFor="update-day">Quando aconteceu</label>
-              <TextInput
-                id="update-day"
-                type="date"
-                max={today}
-                value={day}
-                onChange={(event) => setDay(event.target.value)}
-              />
-              {day !== today ? (
-                <button type="button" className="chip" onClick={() => setDay(today)}>
-                  hoje
+            <div className="composer-bar">
+              {/* Dia em que aconteceu: hoje por padrao; o chip abre hoje, ontem ou outro dia. */}
+              <div className="composer-pop" ref={dayPicker.ref}>
+                <button
+                  type="button"
+                  className="chip composer-chip"
+                  aria-haspopup="dialog"
+                  aria-expanded={dayPicker.open}
+                  aria-label={`Quando aconteceu: ${day === today ? 'hoje' : day === yesterday ? 'ontem' : formatDate(day)}`}
+                  onClick={() => dayPicker.setOpen((current) => !current)}
+                >
+                  <IconCalendar size={14} />
+                  {day === today ? 'hoje' : day === yesterday ? 'ontem' : formatDate(day)}
+                  <IconChevronDown size={12} />
                 </button>
-              ) : null}
-              {day !== yesterday ? (
-                <button type="button" className="chip" onClick={() => setDay(yesterday)}>
-                  ontem
-                </button>
-              ) : null}
-            </div>
-
-            {inTeam ? (
-              <div className="composer-hours">
-                <label htmlFor="update-hours">{day === today ? 'Suas horas hoje' : 'Suas horas nesse dia'}</label>
-                <TextInput
-                  id="update-hours"
-                  inputMode="decimal"
-                  placeholder="opcional"
-                  value={hours}
-                  onChange={(event) => setHours(event.target.value)}
-                />
-                <span className="field__hint">entram nas horas do projeto, com este registro como o que você fez</span>
+                {dayPicker.open ? (
+                  <div className="composer-pop__panel" role="dialog" aria-label="Quando aconteceu">
+                    <div className="chip-group">
+                      <button type="button" className="chip" onClick={() => { setDay(today); dayPicker.setOpen(false); }}>
+                        hoje
+                      </button>
+                      <button type="button" className="chip" onClick={() => { setDay(yesterday); dayPicker.setOpen(false); }}>
+                        ontem
+                      </button>
+                    </div>
+                    <TextInput
+                      id="update-day"
+                      type="date"
+                      aria-label="Outro dia"
+                      max={today}
+                      value={day}
+                      onChange={(event) => setDay(event.target.value || today)}
+                    />
+                  </div>
+                ) : null}
               </div>
-            ) : null}
 
-            <div className="row-between mt-12">
-              <Button type="button" small icon={<IconUpload size={15} />} onClick={() => fileInputRef.current?.click()}>
+              {/* Horas do dia (so quem esta na equipe): entram nas horas do projeto, com este registro como o que fez. */}
+              {inTeam ? (
+                hoursOpen ? (
+                  <span className="composer-hours-chip" title="Entram nas horas do projeto, com este registro como o que você fez">
+                    <TextInput
+                      id="update-hours"
+                      inputMode="decimal"
+                      autoFocus={!hours}
+                      aria-label={day === today ? 'Suas horas hoje' : 'Suas horas nesse dia'}
+                      value={hours}
+                      onChange={(event) => setHours(event.target.value)}
+                    />
+                    <span>h</span>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Tirar as horas"
+                      title="Tirar as horas"
+                      onClick={() => {
+                        setHours('');
+                        setHoursOpen(false);
+                      }}
+                    >
+                      <IconClose size={12} />
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" className="chip composer-chip" onClick={() => setHoursOpen(true)}>
+                    <IconPlus size={14} />
+                    horas
+                  </button>
+                )
+              ) : null}
+
+              <Button type="button" small variant="ghost" icon={<IconUpload size={15} />} onClick={() => fileInputRef.current?.click()}>
                 Anexar fotos
               </Button>
               <input
@@ -296,12 +338,21 @@ export function UpdatesSection({ project, onChanged, focusComposer }: UpdatesSec
                 onChange={handleStageFiles}
                 accept={ACCEPTED_FILES}
               />
-              <Button type="submit" variant="primary" small loading={posting}>
-                Publicar registro
-              </Button>
+
+              <div className="composer-bar__end">
+                {plainText.trim() === '' && stagedFiles.length === 0 && hours.trim() === '' ? (
+                  <Button type="button" small variant="ghost" onClick={() => setOpen(false)}>
+                    Cancelar
+                  </Button>
+                ) : null}
+                <Button type="submit" variant="primary" small loading={posting}>
+                  Publicar registro
+                </Button>
+              </div>
             </div>
           </form>
         </div>
+        )}
       </div>
 
       {listError && !page ? (
@@ -467,7 +518,6 @@ function UpdateCard({ update, onChanged, onRemove }: UpdateCardProps) {
                 setDraftPlain(plain);
               }}
             />
-            <UpdateKindPicker value={draftKind} onChange={setDraftKind} />
             <div className="composer-hours">
               <label htmlFor={`update-day-${update.id}`}>Quando aconteceu</label>
               <TextInput
