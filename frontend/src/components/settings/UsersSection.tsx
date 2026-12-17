@@ -70,11 +70,6 @@ export function UsersSection({ canEdit, canGrant }: { canEdit: boolean; canGrant
   return (
     <>
       <div className="toolbar">
-        <p className="field__hint measure">
-          Três perfis: administrador (acesso completo), coordenador (gerencia projetos e dados) e usuário (participa e
-          atualiza a execução). O acesso nasce do cadastro do voluntário, de onde vêm o nome e o e-mail (o login), e
-          sai como um link: a própria pessoa cria a senha. Para quem esqueceu a senha, gere um link novo.
-        </p>
         {canGrant ? (
           <div className="toolbar__right">
             <Button variant="primary" small icon={<IconPlus size={15} />} onClick={() => setGranting(true)}>

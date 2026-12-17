@@ -187,11 +187,6 @@ export function AuditSection() {
         />
       </div>
 
-      <p className="field__hint mb-12">
-        Registro automático de quem criou, alterou ou excluiu algo na plataforma. Dados pessoais de voluntários não têm o
-        valor guardado, só o fato de terem mudado.
-      </p>
-
       {error ? <Alert kind="error">{error}</Alert> : null}
 
       <section className="panel">

@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 34px;
+  height: 32px;
   padding: 0 13px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
@@ -100,7 +100,7 @@
 .btn--danger { border-color: var(--border-strong); color: var(--danger); }
 .btn--danger:hover { background: var(--danger-bg); border-color: var(--danger-border); }
 
-.btn--sm { height: 29px; padding: 0 10px; font-size: var(--fs-sm); }
+.btn--sm { height: 28px; padding: 0 10px; font-size: var(--fs-sm); }
 .btn--block { width: 100%; }
 
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -221,8 +221,8 @@
 
 .input, .select, .textarea {
   width: 100%;
-  min-height: 34px;
-  padding: 7px 10px;
+  min-height: 32px;
+  padding: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);

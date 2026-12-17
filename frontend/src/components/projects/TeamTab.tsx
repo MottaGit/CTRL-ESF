@@ -119,10 +119,6 @@ export function TeamTab({ project, onOpenTasks, onChanged }: TeamTabProps) {
   return (
     <>
       <div className="toolbar">
-        <p className="field__hint measure">
-          Quem participa do projeto e a função de cada um. O responsável pelo projeto e quem recebe uma tarefa entram
-          aqui automaticamente.
-        </p>
         <div className="toolbar__right">
           <Button variant="primary" small icon={<IconPlus size={15} />} onClick={() => setLinkOpen(true)}>
             Vincular voluntário

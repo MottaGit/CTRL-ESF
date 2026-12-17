@@ -81,12 +81,12 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
   width: 100%;
-  max-width: 640px;
+  max-width: 600px;
   display: flex;
   flex-direction: column;
 }
-.modal--wide { max-width: 860px; }
-.modal--narrow { max-width: 420px; }
+.modal--wide { max-width: 800px; }
+.modal--narrow { max-width: 400px; }
 
 .modal__head {
   padding: 16px 20px;
@@ -95,7 +95,7 @@
   align-items: flex-start;
   gap: 12px;
 }
-.modal__title { font-size: var(--fs-lg); font-weight: 600; }
+.modal__title { font-size: var(--fs-xl); font-weight: 600; }
 .modal__subtitle { font-size: var(--fs-sm); color: var(--text-muted); margin-top: 2px; }
 .modal__body { padding: 20px; }
 .modal__foot {
