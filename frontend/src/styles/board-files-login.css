@@ -121,7 +121,27 @@
 @media (hover: none) {
   .board-card__status { display: flex; }
 }
-.board__tip { margin-top: 10px; }
+/* Criacao rapida no fim da coluna */
+.board__add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.board__add:hover { background: var(--surface-hover); color: var(--text); }
+.board__add:focus-visible { outline: none; box-shadow: var(--focus); }
+.board__add-form { display: grid; gap: 8px; margin-top: 8px; }
+.board__add-actions { display: flex; gap: 8px; }
 
 /* ---------------------------------------------------------
    Arquivos e mapa

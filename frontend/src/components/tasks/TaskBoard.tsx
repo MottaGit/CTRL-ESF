@@ -14,12 +14,14 @@ import {
   type DragStartEvent,
   type DraggableSyntheticListeners
 } from '@dnd-kit/core';
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Activity, ActivityStatus } from '../../types/api';
 import { dueDateTitle, formatDate, shortDate } from '../../utils/format';
 import { ActivityCounters } from '../projects/ActivityCounters';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { IconPlus } from '../ui/Icons';
 import { TaskPeople, VisitBadge } from './TaskPeople';
 import { SectorTag, showsSector } from './SectorTag';
 import { DONE_DAYS, compareDone, compareOpen, dueText, isOverdue } from './taskUtils';
@@ -44,13 +46,21 @@ interface TaskBoardProps {
   onOpen: (activity: Activity) => void;
   /** Bloquear pergunta o motivo antes (quem chama decide). */
   onRequestStatus: (activity: Activity, status: ActivityStatus) => void;
+  /**
+   * Criacao rapida no fim das colunas Nao iniciadas e Em andamento (regra Q10): so o titulo, no status da coluna.
+   * Devolve se criou (o campo limpa e continua aberto para a proxima).
+   */
+  onQuickAdd?: (title: string, status: ActivityStatus) => Promise<boolean>;
 }
+
+/** Colunas com "+ Adicionar tarefa": bloquear pede um motivo e concluir nao e criar. */
+const QUICK_ADD: ActivityStatus[] = ['AFazer', 'EmAndamento'];
 
 /**
  * Quadro de tarefas em quatro colunas por status. Arrastar um card para outra coluna muda o status; no celular,
- * segurar o card antes de arrastar (ou usar o selo de status).
+ * segurar o card antes de arrastar (ou usar o selo de status). A explicacao fica na Ajuda, nao na tela.
  */
-export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus }: TaskBoardProps) {
+export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus, onQuickAdd }: TaskBoardProps) {
   const [dragging, setDragging] = useState<Activity | null>(null);
 
   const sensors = useSensors(
@@ -103,6 +113,9 @@ export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus }: T
                     ))}
                   </div>
                 )}
+                {onQuickAdd && QUICK_ADD.includes(column.status) ? (
+                  <QuickAdd onAdd={(title) => onQuickAdd(title, column.status)} />
+                ) : null}
               </BoardColumn>
             );
           })}
@@ -111,12 +124,74 @@ export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus }: T
         {/* O card muda de coluna assim que e solto, entao nao ha animacao de volta. */}
         <DragOverlay dropAnimation={null}>{dragging ? <BoardCard activity={dragging} overlay /> : null}</DragOverlay>
       </DndContext>
-
-      <p className="field__hint board__tip">
-        Arraste um card para outra coluna para mudar o status (no celular, segure o card antes de arrastar ou use o
-        selo de status). Clique no card para abrir a tarefa.
-      </p>
     </>
+  );
+}
+
+/** "+ Adicionar tarefa": abre um campo so de titulo; Enter cria, Esc cancela, e o campo fica aberto para a proxima. */
+function QuickAdd({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function cancel() {
+    setOpen(false);
+    setTitle('');
+    setError(null);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (title.trim().length < 3) {
+      setError('Informe um título com ao menos 3 caracteres.');
+      return;
+    }
+    setBusy(true);
+    const created = await onAdd(title.trim());
+    setBusy(false);
+    if (created) {
+      setTitle('');
+      setError(null);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="board__add" onClick={() => setOpen(true)}>
+        <IconPlus size={14} />
+        Adicionar tarefa
+      </button>
+    );
+  }
+
+  return (
+    <form className="board__add-form" onSubmit={(event) => void submit(event)}>
+      <input
+        className={`input${error ? ' input--invalid' : ''}`}
+        autoFocus
+        aria-label="Título da nova tarefa"
+        placeholder="Título da tarefa"
+        value={title}
+        disabled={busy}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          setError(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') cancel();
+        }}
+      />
+      {error ? <span className="field__error">{error}</span> : null}
+      <div className="board__add-actions">
+        <Button type="submit" small variant="primary" loading={busy}>
+          Adicionar
+        </Button>
+        <Button type="button" small variant="ghost" onClick={cancel}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
   );
 }
 

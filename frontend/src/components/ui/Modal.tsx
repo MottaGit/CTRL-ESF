@@ -16,6 +16,10 @@ interface ModalProps {
    * sem querer) perguntam antes de fechar. O X e o "Cancelar" continuam fechando direto.
    */
   guardChanges?: boolean;
+  /** Cabecalho no lugar do titulo em texto (ex.: titulo editavel no lugar); o `title` continua sendo o nome da janela. */
+  heading?: ReactNode;
+  /** Acoes no cabecalho, antes do X (ex.: o menu "..."). */
+  actions?: ReactNode;
 }
 
 // Modais abertos, do mais antigo ao mais recente: um pode abrir por cima de outro (ex.: "Novo programa" dentro do
@@ -30,7 +34,9 @@ export function Modal({
   footer,
   children,
   closable = true,
-  guardChanges = false
+  guardChanges = false,
+  heading,
+  actions
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   // Algo foi digitado ou escolhido dentro da janela (eventos input/change de qualquer campo, inclusive o editor).
@@ -88,12 +94,18 @@ export function Modal({
     >
       <div className={`modal${sizeClass}`} role="dialog" aria-modal="true" aria-label={title} ref={dialogRef}>
         <div className="modal__head">
-          <div>
-            <div className="modal__title">{title}</div>
+          <div className="modal__heading">
+            {heading ?? <div className="modal__title">{title}</div>}
             {subtitle ? <div className="modal__subtitle">{subtitle}</div> : null}
           </div>
+          {actions ? <div className="modal__actions">{actions}</div> : null}
           {closable ? (
-            <button type="button" className="icon-button ml-auto" onClick={onClose} aria-label="Fechar">
+            <button
+              type="button"
+              className={`icon-button${actions ? '' : ' ml-auto'}`}
+              onClick={onClose}
+              aria-label="Fechar"
+            >
               <IconClose />
             </button>
           ) : null}

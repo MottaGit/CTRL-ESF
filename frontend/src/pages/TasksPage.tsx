@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { activitiesApi, projectsApi, volunteersApi } from '../api/endpoints';
@@ -61,7 +61,7 @@ function uniqueOptions(pairs: Array<[string, string]>) {
  */
 export function TasksPage() {
   const { user, canManage } = useAuth();
-  const { notifyError } = useToast();
+  const { notify, notifyError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -122,13 +122,20 @@ export function TasksPage() {
     }
   }, [searchParams, updateParams]);
 
-  // Link direto para uma tarefa (aviso do sininho, busca): abre a janela dela e tira o parametro da URL. A tarefa pode
-  // nao estar na lista (projeto pausado, concluida ha mais tempo): entao vem da API.
+  // A tarefa aberta fica na URL (?tarefa=id): o link copiado, o aviso do sininho e a busca abrem a mesma tarefa. Ela
+  // pode nao estar na lista (projeto pausado, concluida ha mais tempo): entao vem da API. O parametro sai ao fechar.
   const linkedId = searchParams.get('tarefa');
+  // Ultimo link ja aberto: evita reabrir a tarefa que acabou de fechar enquanto a URL ainda nao mudou.
+  const handledLink = useRef<string | null>(null);
   useEffect(() => {
-    if (!linkedId || loading) return;
+    if (!linkedId) {
+      handledLink.current = null;
+      return;
+    }
+    if (loading || handledLink.current === linkedId) return;
+    handledLink.current = linkedId;
     const comments = searchParams.get('comentarios') === '1';
-    updateParams({ tarefa: null, comentarios: null });
+    if (comments) updateParams({ comentarios: null });
     const listed = activities.find((activity) => activity.id === linkedId);
     const open = (activity: Activity) => {
       setFocusComments(comments);
@@ -139,9 +146,26 @@ export function TasksPage() {
       activitiesApi
         .get(linkedId)
         .then(open)
-        .catch(() => notifyError('Essa tarefa não existe mais: foi excluída.'));
-    // So ao chegar com o link (o parametro sai da URL logo em seguida), depois de a lista carregar.
+        .catch(() => {
+          notifyError('Essa tarefa não existe mais: foi excluída.');
+          updateParams({ tarefa: null });
+        });
+    // So quando o link muda, depois de a lista carregar.
   }, [linkedId, loading, activities, searchParams, updateParams, notifyError]);
+
+  const openTask = useCallback(
+    (activity: Activity) => {
+      handledLink.current = activity.id;
+      setFocusComments(false);
+      setEditing(activity);
+      updateParams({ tarefa: activity.id });
+    },
+    [updateParams]
+  );
+  const closeTask = useCallback(() => {
+    setEditing(null);
+    updateParams({ tarefa: null, comentarios: null });
+  }, [updateParams]);
 
   /** silent: recarrega sem trocar a tela pelo "Carregando" (depois de salvar). */
   const load = useCallback(async (silent = false) => {
@@ -282,6 +306,39 @@ export function TasksPage() {
     else justDone.forget(activity.id);
     if (status === 'Bloqueada') setBlocking(activity);
     else void changeStatus(activity, status);
+  }
+
+  /**
+   * Criacao rapida no quadro: so o titulo, no status da coluna. O resto vem do que a tela mostra (regra FO2): o projeto
+   * e o setor do filtro, e o responsavel do filtro (ou quem cria, em "Minhas").
+   */
+  async function quickAdd(title: string, status: ActivityStatus) {
+    const project = projectFilter && projectFilter !== NO_PROJECT ? projectFilter : null;
+    const mySector = volunteers.find((volunteer) => volunteer.id === myVolunteerId)?.sector;
+    const assignee = mine ? myVolunteerId : assigneeFilter && assigneeFilter !== UNASSIGNED ? assigneeFilter : null;
+    try {
+      const created = await activitiesApi.create({
+        projectId: project,
+        sector: sectorFilter || mySector || (project ? 'Projetos' : 'Gestao'),
+        title,
+        description: null,
+        assignedVolunteerId: assignee,
+        status,
+        priority: 'Media',
+        dueDate: null,
+        blockedReason: null,
+        kind: 'Tarefa',
+        visitShift: null,
+        visitTime: null,
+        companionVolunteerId: null
+      });
+      setActivities((current) => [...current, created]);
+      notify('Tarefa criada');
+      return true;
+    } catch (err) {
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível criar a tarefa.');
+      return false;
+    }
   }
 
   /** Desmarcar ou "Desfazer": volta ao status de antes (com o motivo, se estava bloqueada); sem ele, nao iniciada. */
@@ -512,7 +569,7 @@ export function TasksPage() {
             </section>
           }
         >
-          <TaskBoard activities={visible} hasFilters={hasFilters} onOpen={setEditing} onRequestStatus={requestStatus} />
+          <TaskBoard activities={visible} hasFilters={hasFilters} onOpen={openTask} onRequestStatus={requestStatus} onQuickAdd={quickAdd} />
         </Suspense>
       ) : (
         <TaskList
@@ -520,7 +577,7 @@ export function TasksPage() {
           showDone={cut === 'concluidas'}
           hasFilters={hasFilters}
           before={justDone.before}
-          onOpen={setEditing}
+          onOpen={openTask}
           onRequestStatus={requestStatus}
           onReopen={reopen}
         />
@@ -533,9 +590,9 @@ export function TasksPage() {
           activity={editing}
           volunteers={volunteers}
           focusComments={focusComments}
-          onClose={() => setEditing(null)}
+          onClose={closeTask}
           onSaved={() => {
-            setEditing(null);
+            closeTask();
             void load(true);
           }}
           onExtrasChanged={() => void load(true)}

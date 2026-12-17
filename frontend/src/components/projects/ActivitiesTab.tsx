@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { activitiesApi } from '../../api/endpoints';
 import { useToast } from '../../context/ToastContext';
-import type { Activity, ActivityKind, ActivityStatus, ProjectDetail, Volunteer } from '../../types/api';
+import type { Activity, ActivityStatus, ProjectDetail, Volunteer } from '../../types/api';
 import { ACTIVITY_STATUSES, activityStatusLabel, dueDateTitle, formatDate } from '../../utils/format';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -61,20 +61,25 @@ export function ActivitiesTab({
   const [editing, setEditing] = useState<Activity | null>(null);
   /** A tarefa abre para ler; "Editar" no menu abre direto no formulario. */
   const [formMode, setFormMode] = useState<'view' | 'edit'>('view');
-  // "Nova visita" abre o mesmo formulario, ja no tipo visita.
-  const [newKind, setNewKind] = useState<ActivityKind>('Tarefa');
   const [removing, setRemoving] = useState<Activity | null>(null);
   const [blocking, setBlocking] = useState<Activity | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Link direto para uma tarefa (aviso do sininho, busca): abre a janela dela e tira o parametro da URL.
-  // "atividade" e o nome antigo do parametro, que links ja enviados ainda usam.
+  // A tarefa aberta fica na URL (?tarefa=id): o link copiado, o aviso do sininho e a busca abrem a mesma tarefa.
+  // "atividade" e o nome antigo do parametro, que links ja enviados ainda usam (vira "tarefa").
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedActivityId = searchParams.get('tarefa') ?? searchParams.get('atividade');
   // Aviso de comentario: a janela abre ja nos comentarios.
   const [focusComments, setFocusComments] = useState(false);
+  // Ultimo link ja aberto: evita reabrir a tarefa que acabou de fechar enquanto a URL ainda nao mudou.
+  const handledLink = useRef<string | null>(null);
   useEffect(() => {
-    if (!linkedActivityId) return;
+    if (!linkedActivityId) {
+      handledLink.current = null;
+      return;
+    }
+    if (handledLink.current === linkedActivityId) return;
+    handledLink.current = linkedActivityId;
     const linked = project.activities.find((activity) => activity.id === linkedActivityId);
     if (linked) {
       setEditing(linked);
@@ -88,15 +93,15 @@ export function ActivitiesTab({
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        next.delete('tarefa');
         next.delete('atividade');
         next.delete('comentarios');
+        if (linked) next.set('tarefa', linked.id);
+        else next.delete('tarefa');
         return next;
       },
       { replace: true }
     );
-    // So ao chegar com o link (os parametros saem da URL logo em seguida).
-    // A lista de tarefas entra para achar a tarefa quando o projeto termina de carregar.
+    // So quando o link muda. A lista de tarefas entra para achar a tarefa quando o projeto termina de carregar.
   }, [linkedActivityId, project.activities, setSearchParams]);
 
   const [statusFilter, setStatusFilter] = useState<ActivityStatus | ''>('');
@@ -158,11 +163,35 @@ export function ActivitiesTab({
     });
   }
 
-  function openForm(activity: Activity | null, mode: 'view' | 'edit' = 'view', kind: ActivityKind = 'Tarefa') {
+  /** Abre a tarefa (ou a nova); a tarefa existente vai para a URL, para o link copiado abrir a mesma. */
+  function openForm(activity: Activity | null, mode: 'view' | 'edit' = 'view') {
     setEditing(activity);
-    setNewKind(kind);
     setFormMode(mode);
     setFormOpen(true);
+    if (activity) {
+      handledLink.current = activity.id;
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('tarefa', activity.id);
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  }
+
+  function closeForm() {
+    setFormOpen(false);
+    setFocusComments(false);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('tarefa');
+        return next;
+      },
+      { replace: true }
+    );
   }
 
   async function changeStatus(activity: Activity, status: ActivityStatus, blockedReason: string | null = null) {
@@ -259,9 +288,6 @@ export function ActivitiesTab({
               {hasFilters ? ` · mostrando ${visible.length}` : ''}
             </span>
           ) : null}
-          <Button small icon={<IconPlus size={15} />} onClick={() => openForm(null, 'view', 'Visita')}>
-            Nova visita
-          </Button>
           <Button variant="primary" small icon={<IconPlus size={15} />} onClick={() => openForm(null)}>
             Nova tarefa
           </Button>
@@ -333,14 +359,9 @@ export function ActivitiesTab({
           team={project.volunteers}
           volunteers={volunteers}
           focusComments={focusComments}
-          initialKind={newKind}
-          onClose={() => {
-            setFormOpen(false);
-            setFocusComments(false);
-          }}
+          onClose={closeForm}
           onSaved={() => {
-            setFormOpen(false);
-            setFocusComments(false);
+            closeForm();
             onChanged();
           }}
           onExtrasChanged={onChanged}

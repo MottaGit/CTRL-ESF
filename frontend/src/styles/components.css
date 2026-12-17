@@ -439,3 +439,29 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   color: var(--text-muted);
 }
 .activities__count { font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* ---------------------------------------------------------
+   Edicao no lugar (InlineEdit): o texto vira campo com a mesma letra
+   --------------------------------------------------------- */
+.inline-edit {
+  display: block;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.inline-edit:hover:not(:disabled) { background: var(--surface-soft); }
+.inline-edit:focus-visible { outline: none; box-shadow: var(--focus); }
+.inline-edit:disabled { cursor: default; }
+.inline-edit--empty { color: var(--text-muted); }
+.inline-edit__form { display: grid; gap: 8px; }
+.inline-edit__field { font: inherit; }
+.inline-edit__actions { display: flex; gap: 8px; }
