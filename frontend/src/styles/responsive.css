@@ -151,7 +151,8 @@
  * aparelho fecha (Modal.tsx). A confirmacao (estreita) continua pequena, no meio.
  */
 @media (max-width: 900px) {
-  .modal-backdrop--full { padding: 0; align-items: stretch; }
+  /* flex-start, nao stretch: esticada, a janela ficaria com a altura da tela e o conteudo comprido passaria do fundo. */
+  .modal-backdrop--full { padding: 0; align-items: flex-start; }
   .modal-backdrop--full > .modal {
     max-width: none;
     min-height: 100dvh;
