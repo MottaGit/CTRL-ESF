@@ -8,10 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Esf.Api.Services;
 
 /// <summary>
-/// Avisos do sininho. Os de acao (atribuicao, bloqueio, conclusao, reabertura, equipe, responsavel) sao
-/// registrados pelos outros servicos junto com a propria acao, no mesmo SaveChanges; ninguem recebe aviso do
-/// que ele mesmo fez. Os lembretes de prazo ("vence amanha" e "vence hoje") sao gerados quando a pessoa
-/// consulta os avisos, entao nao precisam de rotina agendada.
+/// Avisos do sininho. Os de acao (atribuicao, bloqueio, conclusao, reabertura, equipe, responsavel, comentario) sao
+/// registrados pelos outros servicos junto com a propria acao, no mesmo SaveChanges, para quem esta na tarefa e quem a
+/// segue; ninguem recebe aviso do que ele mesmo fez. Os lembretes de prazo ("vence amanha", "vence hoje") e o aviso
+/// de atrasada vem da rotina de hora em hora (ReminderWorker); os de prazo tambem nascem quando a pessoa consulta os
+/// avisos, para nao esperar a rotina. Cada um tem uma chave e nasce uma vez so.
 /// </summary>
 public class NotificationService
 {
@@ -26,8 +27,15 @@ public class NotificationService
 
     private const int MaxUnreadListed = 50;
 
+    /// <summary>Avisos de prazo: somem da lista quando a tarefa e concluida, arquivada ou excluida.</summary>
     private static readonly NotificationType[] DueTypes =
-        { NotificationType.ActivityDueTomorrow, NotificationType.ActivityDueToday };
+        { NotificationType.ActivityDueTomorrow, NotificationType.ActivityDueToday, NotificationType.ActivityOverdue };
+
+    /// <summary>
+    /// O aviso de atrasada nasce no dia seguinte ao prazo; se a rotina ficou parada, ainda nasce ate este numero de
+    /// dias depois. Tarefas atrasadas ha mais tempo (de antes de existir o aviso) nao geram aviso novo.
+    /// </summary>
+    public const int LateWindowDays = 3;
 
     private readonly EsfDbContext _db;
     private readonly ICurrentUser _currentUser;
@@ -58,14 +66,25 @@ public class NotificationService
     }
 
     /// <summary>
-    /// Avisa o responsavel (e, na visita, o acompanhante) quando outra pessoa bloqueia, conclui ou reabre a tarefa.
-    /// except: quem ja recebeu outro aviso agora (acabou de entrar na tarefa).
+    /// Avisa quem esta na tarefa (responsavel e, na visita, o acompanhante) e quem segue a tarefa ou o projeto dela
+    /// quando outra pessoa bloqueia, conclui ou reabre a tarefa. except: quem ja recebeu outro aviso agora (acabou de
+    /// entrar na tarefa).
     /// </summary>
     public async Task ActivityStatusChangedAsync(Activity activity, ActivityStatus previous,
         IReadOnlyCollection<Guid>? except = null)
     {
-        var people = ActivityPeople.Of(activity).Where(id => except is null || !except.Contains(id)).ToList();
-        if (people.Count == 0 || activity.Status == previous) return;
+        if (activity.Status == previous) return;
+        // Entre "nao iniciada", "em andamento" e o desbloqueio, nao ha aviso; so ao reabrir uma concluida.
+        if (activity.Status is ActivityStatus.AFazer or ActivityStatus.EmAndamento && previous != ActivityStatus.Concluida)
+            return;
+
+        var followers = await Following.OfActivityAsync(_db, activity, withProject: true);
+        var people = ActivityPeople.Of(activity)
+            .Concat(followers)
+            .Distinct()
+            .Where(id => except is null || !except.Contains(id))
+            .ToList();
+        if (people.Count == 0) return;
         var actor = await GetActorAsync();
 
         NotificationType type;
@@ -82,8 +101,6 @@ public class NotificationService
                 message = $"{actor.Name} concluiu \"{activity.Title}\"";
                 break;
             default:
-                // Entre "nao iniciada", "em andamento" e o desbloqueio, nao ha aviso; so ao reabrir uma concluida.
-                if (previous != ActivityStatus.Concluida) return;
                 type = NotificationType.ActivityReopened;
                 message = $"{actor.Name} reabriu \"{activity.Title}\"";
                 break;
@@ -95,8 +112,8 @@ public class NotificationService
     }
 
     /// <summary>
-    /// Comentario numa atividade: avisa quem foi mencionado e (num comentario novo) o responsavel pela atividade,
-    /// se ele nao foi mencionado. Ninguem e avisado do proprio comentario.
+    /// Comentario numa atividade: avisa quem foi mencionado e (num comentario novo) quem esta na tarefa e quem a segue,
+    /// se nao foi mencionado. Ninguem e avisado do proprio comentario.
     /// </summary>
     public async Task CommentedAsync(Activity activity, string text, IReadOnlyCollection<Guid> mentioned, bool notifyAssignee)
     {
@@ -109,7 +126,9 @@ public class NotificationService
                 $"{actor.Name} mencionou você em \"{activity.Title}\": {snippet}", activity.ProjectId, activity.Id, context);
 
         if (!notifyAssignee) return;
-        foreach (var volunteerId in ActivityPeople.Of(activity).Where(id => !mentioned.Contains(id)))
+        // Quem segue so o projeto nao recebe cada comentario (seria demais); quem segue a tarefa, sim.
+        var followers = await Following.OfActivityAsync(_db, activity, withProject: false);
+        foreach (var volunteerId in ActivityPeople.Of(activity).Concat(followers).Distinct().Where(id => !mentioned.Contains(id)))
             await AddAsync(volunteerId, NotificationType.ActivityCommented,
                 $"{actor.Name} comentou em \"{activity.Title}\": {snippet}", activity.ProjectId, activity.Id, context);
     }
@@ -121,8 +140,42 @@ public class NotificationService
             $"{actor.Name} adicionou você à equipe de \"{await ProjectNameAsync(projectId)}\"", projectId, null, null);
     }
 
+    /// <summary>Tarefa nova num projeto: avisa quem segue o projeto (menos quem ja recebeu o aviso de atribuicao).</summary>
+    public async Task ActivityCreatedAsync(Activity activity)
+    {
+        if (activity.ProjectId is not { } projectId) return;
+        var people = ActivityPeople.Of(activity);
+        var followers = (await Following.OfProjectAsync(_db, projectId)).Where(id => !people.Contains(id)).ToList();
+        if (followers.Count == 0) return;
+
+        var actor = await GetActorAsync();
+        var context = await ContextOfAsync(activity);
+        foreach (var volunteerId in followers)
+            await AddAsync(volunteerId, NotificationType.ActivityCreated, $"{actor.Name} criou \"{activity.Title}\"",
+                projectId, activity.Id, context);
+    }
+
+    /// <summary>Alguem passou um item do checklist para a pessoa.</summary>
+    public async Task ChecklistItemAssignedAsync(Activity activity, string itemText, Guid volunteerId)
+    {
+        var actor = await GetActorAsync();
+        var item = itemText.Length <= 80 ? itemText : itemText[..79] + "…";
+        await AddAsync(volunteerId, NotificationType.ChecklistItemAssigned,
+            $"{actor.Name} passou para você \"{item}\" em \"{activity.Title}\"", activity.ProjectId, activity.Id,
+            await ContextOfAsync(activity));
+    }
+
+    /// <summary>Quem esta logado passa a seguir a tarefa (quem cria ou comenta); grava no proximo SaveChanges.</summary>
+    public async Task ActorFollowsAsync(Guid activityId)
+    {
+        var actor = await GetActorAsync();
+        if (actor.VolunteerId is { } volunteerId) await Following.FollowActivityAsync(_db, activityId, volunteerId);
+    }
+
+    /// <summary>O responsavel pelo projeto passa a segui-lo (recebe os avisos das tarefas dele) e e avisado.</summary>
     public async Task ProjectOwnerAsync(Guid volunteerId, Guid projectId, string projectName)
     {
+        await Following.FollowProjectAsync(_db, projectId, volunteerId);
         var actor = await GetActorAsync();
         await AddAsync(volunteerId, NotificationType.ProjectOwner,
             $"{actor.Name} definiu você como responsável por \"{projectName}\"", projectId, null, null);
@@ -194,63 +247,142 @@ public class NotificationService
         _db.Notifications.AsNoTracking().Where(n => n.VolunteerId == volunteerId
             && (!DueTypes.Contains(n.Type) || (n.Activity != null && n.Activity.Status != ActivityStatus.Concluida)));
 
+    /// <summary>Tarefa com prazo, como os lembretes precisam (sem carregar a tarefa inteira).</summary>
+    private record DueActivity(Guid Id, string Title, DateOnly DueDate, Guid? ProjectId, string? ProjectName,
+        VolunteerSector Sector, ActivityKind Kind, Shift? VisitShift, Guid? AssignedVolunteerId, Guid? CompanionVolunteerId);
+
+    private static IQueryable<DueActivity> DueQuery(IQueryable<Activity> activities, DateOnly from, DateOnly to) =>
+        activities
+            .AsNoTracking()
+            .Current()
+            .Where(a => a.Status != ActivityStatus.Concluida && a.DueDate != null && a.DueDate >= from && a.DueDate <= to)
+            .Select(a => new DueActivity(a.Id, a.Title, a.DueDate!.Value, a.ProjectId,
+                a.Project != null ? a.Project.Name : null, a.Sector, a.Kind, a.VisitShift, a.AssignedVolunteerId,
+                a.CompanionVolunteerId));
+
+    private static string DueKey(DueActivity activity, DateOnly today) => activity.DueDate < today
+        ? $"late:{activity.Id:N}:{activity.DueDate:yyyy-MM-dd}"
+        : $"due:{activity.Id:N}:{activity.DueDate:yyyy-MM-dd}:{(activity.DueDate == today ? "hoje" : "amanha")}";
+
+    /// <summary>Lembrete (vence hoje ou amanha) ou aviso de atrasada, pronto para gravar.</summary>
+    private static Notification DueNotification(DueActivity activity, DateOnly today, Guid volunteerId)
+    {
+        var late = activity.DueDate < today;
+        var isToday = activity.DueDate == today;
+        var visit = activity.Kind == ActivityKind.Visita;
+        // Visita nao "vence": e o dia dela.
+        var message = late
+            ? visit
+                ? $"Visita \"{activity.Title}\" de {activity.DueDate:dd/MM} ainda não foi concluída"
+                : $"\"{activity.Title}\" passou do prazo ({activity.DueDate:dd/MM})"
+            : visit
+                ? $"Visita \"{activity.Title}\" {(isToday ? "hoje" : "amanhã")}{ShiftPhrase(activity.VisitShift)}"
+                : $"\"{activity.Title}\" vence {(isToday ? "hoje" : "amanhã")}";
+
+        return new Notification
+        {
+            VolunteerId = volunteerId,
+            Type = late ? NotificationType.ActivityOverdue
+                : isToday ? NotificationType.ActivityDueToday : NotificationType.ActivityDueTomorrow,
+            Message = Truncate(message, 400),
+            Context = Truncate(activity.ProjectName ?? SectorNames.Label(activity.Sector), 200),
+            ProjectId = activity.ProjectId,
+            ActivityId = activity.Id,
+            Key = DueKey(activity, today),
+            CreatedAt = DateTime.UtcNow
+        };
+    }
+
+    private static IEnumerable<Guid> PeopleOf(DueActivity activity) =>
+        new[] { activity.AssignedVolunteerId, activity.CompanionVolunteerId }
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct();
+
     /// <summary>Gera (uma vez so) os lembretes das atividades da pessoa que vencem hoje ou amanha.</summary>
     private async Task EnsureDueRemindersAsync(Guid volunteerId)
     {
         var today = Mapping.Today;
-        var tomorrow = today.AddDays(1);
-
-        var due = await _db.Activities
-            .AsNoTracking()
-            .Involving(volunteerId)
-            .Current()
-            .Where(a => a.Status != ActivityStatus.Concluida && (a.DueDate == today || a.DueDate == tomorrow))
-            .Select(a => new
-            {
-                a.Id, a.Title, a.DueDate, a.ProjectId, ProjectName = a.Project != null ? a.Project.Name : null, a.Sector,
-                a.Kind, a.VisitShift
-            })
-            .ToListAsync();
+        var due = await DueQuery(_db.Activities.Involving(volunteerId), today, today.AddDays(1)).ToListAsync();
         if (due.Count == 0) return;
 
-        string KeyFor(Guid activityId, DateOnly date) => $"due:{activityId:N}:{date:yyyy-MM-dd}:{(date == today ? "hoje" : "amanha")}";
-
-        var keys = due.Select(a => KeyFor(a.Id, a.DueDate!.Value)).ToList();
+        var keys = due.Select(a => DueKey(a, today)).ToList();
         var existing = await _db.Notifications
             .Where(n => n.VolunteerId == volunteerId && n.Key != null && keys.Contains(n.Key))
             .Select(n => n.Key!)
             .ToListAsync();
 
-        foreach (var activity in due)
-        {
-            var key = KeyFor(activity.Id, activity.DueDate!.Value);
-            if (existing.Contains(key)) continue;
+        foreach (var activity in due.Where(a => !existing.Contains(DueKey(a, today))))
+            _db.Notifications.Add(DueNotification(activity, today, volunteerId));
 
-            var isToday = activity.DueDate == today;
-            _db.Notifications.Add(new Notification
-            {
-                VolunteerId = volunteerId,
-                Type = isToday ? NotificationType.ActivityDueToday : NotificationType.ActivityDueTomorrow,
-                // Visita nao "vence": e o dia dela.
-                Message = activity.Kind == ActivityKind.Visita
-                    ? $"Visita \"{activity.Title}\" {(isToday ? "hoje" : "amanhã")}{ShiftPhrase(activity.VisitShift)}"
-                    : $"\"{activity.Title}\" vence {(isToday ? "hoje" : "amanhã")}",
-                Context = activity.ProjectName ?? SectorNames.Label(activity.Sector),
-                ProjectId = activity.ProjectId,
-                ActivityId = activity.Id,
-                Key = key,
-                CreatedAt = DateTime.UtcNow
-            });
+        await SaveRemindersAsync();
+    }
+
+    /// <summary>
+    /// Rotina de hora em hora (ReminderWorker), num contexto com AllOrganizations: em todos os nucleos, os lembretes de
+    /// "vence amanha" e "vence hoje" para quem esta na tarefa e, do dia seguinte ao prazo ate LateWindowDays depois, o
+    /// aviso de atrasada para quem esta na tarefa e quem segue a tarefa ou o projeto dela. Devolve quantos avisos nasceram.
+    /// </summary>
+    public async Task<int> GenerateRemindersAsync(DateOnly today)
+    {
+        var due = await DueQuery(_db.Activities, today.AddDays(-LateWindowDays), today.AddDays(1)).ToListAsync();
+        if (due.Count == 0) return 0;
+
+        // Seguidores das atrasadas (da tarefa e do projeto), de uma vez.
+        var late = due.Where(a => a.DueDate < today).ToList();
+        var lateIds = late.Select(a => a.Id).ToList();
+        var lateProjects = late.Where(a => a.ProjectId.HasValue).Select(a => a.ProjectId!.Value).Distinct().ToList();
+        var taskFollowers = await _db.ActivityFollowers.AsNoTracking()
+            .Where(f => lateIds.Contains(f.ActivityId))
+            .Select(f => new { f.ActivityId, f.VolunteerId })
+            .ToListAsync();
+        var projectFollowers = await _db.ProjectFollowers.AsNoTracking()
+            .Where(f => lateProjects.Contains(f.ProjectId))
+            .Select(f => new { f.ProjectId, f.VolunteerId })
+            .ToListAsync();
+
+        var wanted = due.SelectMany(activity =>
+        {
+            var people = PeopleOf(activity);
+            if (activity.DueDate < today)
+                people = people
+                    .Concat(taskFollowers.Where(f => f.ActivityId == activity.Id).Select(f => f.VolunteerId))
+                    .Concat(projectFollowers.Where(f => f.ProjectId == activity.ProjectId).Select(f => f.VolunteerId))
+                    .Distinct();
+            return people.Select(volunteerId => (Activity: activity, VolunteerId: volunteerId));
+        }).ToList();
+        if (wanted.Count == 0) return 0;
+
+        var keys = due.Select(a => DueKey(a, today)).Distinct().ToList();
+        var existing = (await _db.Notifications.AsNoTracking()
+                .Where(n => n.Key != null && keys.Contains(n.Key))
+                .Select(n => new { n.VolunteerId, n.Key })
+                .ToListAsync())
+            .Select(n => (n.VolunteerId, n.Key!))
+            .ToHashSet();
+
+        var created = 0;
+        foreach (var (activity, volunteerId) in wanted)
+        {
+            if (existing.Contains((volunteerId, DueKey(activity, today)))) continue;
+            _db.Notifications.Add(DueNotification(activity, today, volunteerId));
+            created++;
         }
 
+        if (created > 0) await SaveRemindersAsync();
+        return created;
+    }
+
+    private async Task SaveRemindersAsync()
+    {
         try
         {
             await _db.SaveChangesAsync();
         }
         catch (DbUpdateException)
         {
-            // Duas consultas ao mesmo tempo (o sininho e a lista) tentaram criar o mesmo lembrete: o indice unico
-            // segura a duplicata e o que ja foi gravado vale.
+            // Duas consultas ao mesmo tempo (o sininho e a lista, ou a rotina) tentaram criar o mesmo lembrete: o indice
+            // unico segura a duplicata e o que ja foi gravado vale.
             _db.ChangeTracker.Clear();
         }
     }

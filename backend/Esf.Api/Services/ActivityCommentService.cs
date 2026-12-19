@@ -81,6 +81,8 @@ public class ActivityCommentService
         };
         _db.ActivityComments.Add(comment);
         await _notifications.CommentedAsync(activity, comment.Text, mentions, notifyAssignee: true);
+        // Quem comenta passa a seguir a tarefa (fica sabendo das respostas e do que acontecer com ela).
+        await _notifications.ActorFollowsAsync(activity.Id);
         await TouchProjectAsync(activity.ProjectId);
         await _db.SaveChangesAsync();
 

@@ -80,7 +80,16 @@ public enum NotificationType
     ReportFinished = 10,
 
     /// <summary>Planilha (exportacao ou importacao) terminou quando a pessoa ja tinha saido da tela.</summary>
-    SpreadsheetFinished = 11
+    SpreadsheetFinished = 11,
+
+    /// <summary>Tarefa passou do prazo sem ser concluida (rotina diaria; vai ao responsavel e a quem segue).</summary>
+    ActivityOverdue = 12,
+
+    /// <summary>Tarefa nova num projeto que a pessoa segue.</summary>
+    ActivityCreated = 13,
+
+    /// <summary>Alguem passou para a pessoa um item do checklist de uma tarefa.</summary>
+    ChecklistItemAssigned = 14
 }
 
 /// <summary>Miniatura e versao do PDF de uma foto (ver Reports/ImagePreviews), geradas em segundo plano.</summary>

@@ -10,6 +10,8 @@ public record DashboardDto(
     IReadOnlyList<ActivityDto> MyTasks,
     // Projetos em planejamento ou em andamento em que a pessoa e responsavel ou esta na equipe.
     IReadOnlyList<HomeProjectDto> MyProjects,
+    // Passos de checklist da pessoa (nao feitos) em tarefas em aberto, prazo mais proximo primeiro.
+    IReadOnlyList<MyChecklistItemDto> MyChecklistItems,
     OrgSummaryDto Org,
     // Voluntarios ativos sem nenhuma tarefa em aberto: primeiro quem tambem nao esta em nenhum projeto.
     IReadOnlyList<IdleVolunteerDto> Idle,

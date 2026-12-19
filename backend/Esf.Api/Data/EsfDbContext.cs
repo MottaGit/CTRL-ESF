@@ -29,6 +29,13 @@ public class EsfDbContext : DbContext
     /// </summary>
     public bool AllOrganizations { get; set; }
 
+    /// <summary>
+    /// Mostra tambem as tarefas arquivadas (e o que e delas: checklist, comentarios, anexos). Desligado, elas somem de
+    /// todas as consultas (quadro, Inicio, contagens, relatorios, busca, IA); so a lista "Arquivadas", a tarefa aberta
+    /// por link e o restaurar/excluir ligam.
+    /// </summary>
+    public bool IncludeArchivedActivities { get; set; }
+
     /// <summary>Quem esta logado (ou quem pediu a tarefa em segundo plano): o historico de alteracoes grava em nome dele.</summary>
     public Guid? CurrentUserId => _currentUser?.Id;
 
@@ -55,6 +62,8 @@ public class EsfDbContext : DbContext
     public DbSet<ProgramTemplateActivity> ProgramTemplateActivities => Set<ProgramTemplateActivity>();
     public DbSet<ActivityChecklistItem> ActivityChecklistItems => Set<ActivityChecklistItem>();
     public DbSet<ActivityComment> ActivityComments => Set<ActivityComment>();
+    public DbSet<ActivityFollower> ActivityFollowers => Set<ActivityFollower>();
+    public DbSet<ProjectFollower> ProjectFollowers => Set<ProjectFollower>();
     public DbSet<ProgramTemplateIndicator> ProgramTemplateIndicators => Set<ProgramTemplateIndicator>();
     public DbSet<ProgramPartner> ProgramPartners => Set<ProgramPartner>();
     public DbSet<AccessLink> AccessLinks => Set<AccessLink>();
@@ -69,6 +78,7 @@ public class EsfDbContext : DbContext
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         StampOrganization();
+        StampActivityCreator();
         RecordIndicatorHistory();
         QueueDriveSync();
         return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -77,6 +87,7 @@ public class EsfDbContext : DbContext
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         StampOrganization();
+        StampActivityCreator();
         RecordIndicatorHistory();
         QueueDriveSync();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -210,6 +221,18 @@ public class EsfDbContext : DbContext
                 ? fromProject
                 : CurrentOrganizationId ?? throw AppException.Forbidden("Só quem é de um núcleo pode cadastrar dados nele.");
         }
+    }
+
+    /// <summary>
+    /// Tarefa nova guarda quem criou (a pessoa logada, ou quem pediu a tarefa em segundo plano): assim tela, IA, modelo
+    /// do programa e planilha ficam todos com o "criada por".
+    /// </summary>
+    private void StampActivityCreator()
+    {
+        if (CurrentUserId is not { } userId) return;
+        foreach (var entry in ChangeTracker.Entries<Activity>()
+                     .Where(e => e.State == EntityState.Added && e.Entity.CreatedByUserId == null))
+            entry.Entity.CreatedByUserId = userId;
     }
 
     /// <summary>Funcao esf_fold do banco: minusculas e sem acento (busca geral). So vale dentro de consultas.</summary>
@@ -408,6 +431,27 @@ public class EsfDbContext : DbContext
             e.HasIndex(x => new { x.ActivityId, x.Position });
             e.HasOne(x => x.Activity).WithMany(a => a.ChecklistItems).HasForeignKey(x => x.ActivityId)
                 .OnDelete(DeleteBehavior.Cascade);
+            // "Seus itens" no Inicio: os passos de cada pessoa.
+            e.HasIndex(x => x.AssignedVolunteerId);
+            e.HasOne(x => x.AssignedVolunteer).WithMany().HasForeignKey(x => x.AssignedVolunteerId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<ActivityFollower>(e =>
+        {
+            e.HasKey(x => new { x.ActivityId, x.VolunteerId });
+            e.HasIndex(x => x.VolunteerId);
+            e.HasOne(x => x.Activity).WithMany(a => a.Followers).HasForeignKey(x => x.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Volunteer).WithMany().HasForeignKey(x => x.VolunteerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ProjectFollower>(e =>
+        {
+            e.HasKey(x => new { x.ProjectId, x.VolunteerId });
+            e.HasIndex(x => x.VolunteerId);
+            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Volunteer).WithMany().HasForeignKey(x => x.VolunteerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<ActivityComment>(e =>
@@ -480,6 +524,7 @@ public class EsfDbContext : DbContext
             e.HasIndex(x => x.ProjectId);
             e.HasIndex(x => x.UserId);
             e.HasIndex(x => x.OrganizationId);
+            e.HasIndex(x => x.ActivityId);
         });
 
         b.Entity<SignedDocument>(e =>
@@ -650,7 +695,9 @@ public class EsfDbContext : DbContext
         b.Entity<Project>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         b.Entity<AuditEntry>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
 
-        b.Entity<Activity>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        // A tarefa arquivada tambem some, menos quando a consulta pede (IncludeArchivedActivities).
+        b.Entity<Activity>().HasQueryFilter(x => (AllOrganizations || x.OrganizationId == CurrentOrganizationId)
+                                                 && (IncludeArchivedActivities || x.ArchivedAt == null));
         b.Entity<Indicator>().HasQueryFilter(x => AllOrganizations || x.Project!.OrganizationId == CurrentOrganizationId);
         b.Entity<IndicatorValueChange>()
             .HasQueryFilter(x => AllOrganizations || x.Indicator!.Project!.OrganizationId == CurrentOrganizationId);
@@ -665,6 +712,10 @@ public class EsfDbContext : DbContext
             .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);
         b.Entity<ActivityComment>()
             .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);
+        b.Entity<ActivityFollower>()
+            .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);
+        b.Entity<ProjectFollower>()
+            .HasQueryFilter(x => AllOrganizations || x.Project!.OrganizationId == CurrentOrganizationId);
 
         b.Entity<VolunteerStatusChange>()
             .HasQueryFilter(x => AllOrganizations || x.Volunteer!.OrganizationId == CurrentOrganizationId);

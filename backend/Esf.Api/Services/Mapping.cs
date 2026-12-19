@@ -72,7 +72,12 @@ public static class Mapping
             a.CompanionVolunteerId,
             a.CompanionVolunteer?.Name,
             PhotoUrl(a.CompanionVolunteer?.PhotoStoredName),
-            a.Sector);
+            a.Sector,
+            a.ArchivedAt);
+
+    /// <summary>Item do checklist (com o nome de quem cuida, se AssignedVolunteer foi carregado).</summary>
+    public static ChecklistItemDto ToDto(ActivityChecklistItem i) =>
+        new(i.Id, i.Text, i.Done, i.DoneAt, i.AssignedVolunteerId, i.AssignedVolunteer?.Name, i.DueDate);
 
     public static IndicatorDto ToDto(Indicator i) =>
         new(i.Id, i.ProjectId, i.Name, i.Unit, i.Value, i.CreatedAt, i.NationalIndicatorId, i.ValueUpdatedAt);

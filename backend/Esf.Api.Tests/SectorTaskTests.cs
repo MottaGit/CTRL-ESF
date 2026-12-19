@@ -209,6 +209,7 @@ public class SectorTaskTests
         var file = await new ProjectFileService(db, Storage(db)).UploadToActivityAsync(task.Id, File("doacoes.txt"), null, f.A.AdminUserId);
         var storedName = (await db.ProjectFiles.FirstAsync(x => x.Id == file.Id)).StoredName;
 
+        await activities.ArchiveAsync(task.Id);
         await activities.DeleteAsync(task.Id);
 
         Assert.False(await db.ProjectFiles.AnyAsync(x => x.Id == file.Id));

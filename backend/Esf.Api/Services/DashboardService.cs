@@ -15,6 +15,9 @@ public class DashboardService
     /// <summary>Limite de "Minhas tarefas" (a tela agrupa por prazo e mostra as primeiras).</summary>
     private const int MyTasksLimit = 50;
 
+    /// <summary>Limite de "Seus itens" (passos de checklist da pessoa).</summary>
+    private const int MyItemsLimit = 30;
+
     private readonly EsfDbContext _db;
 
     public DashboardService(EsfDbContext db) => _db = db;
@@ -92,7 +95,29 @@ public class DashboardService
                 .ToList();
         }
 
-        return new DashboardDto(mine, myTasks, myProjects, org, idle, await SetupAsync());
+        var myItems = myVolunteerId.HasValue ? await MyChecklistItemsAsync(myVolunteerId.Value) : new List<MyChecklistItemDto>();
+
+        return new DashboardDto(mine, myTasks, myProjects, myItems, org, idle, await SetupAsync());
+    }
+
+    /// <summary>
+    /// "Seus itens": passos de checklist passados para a pessoa, ainda nao feitos, em tarefas em aberto que estao valendo.
+    /// Com prazo primeiro (o mais proximo antes), depois os sem prazo na ordem do checklist.
+    /// </summary>
+    private async Task<List<MyChecklistItemDto>> MyChecklistItemsAsync(Guid volunteerId)
+    {
+        var open = _db.Activities.AsNoTracking().Current().Where(a => a.Status != ActivityStatus.Concluida);
+        return await _db.ActivityChecklistItems
+            .AsNoTracking()
+            .Where(i => i.AssignedVolunteerId == volunteerId && !i.Done && open.Any(a => a.Id == i.ActivityId))
+            .OrderBy(i => i.DueDate == null)
+            .ThenBy(i => i.DueDate)
+            .ThenBy(i => i.Activity!.Title)
+            .ThenBy(i => i.Position)
+            .Take(MyItemsLimit)
+            .Select(i => new MyChecklistItemDto(i.Id, i.Text, i.DueDate, i.ActivityId, i.Activity!.Title,
+                i.Activity.ProjectId, i.Activity.Project != null ? i.Activity.Project.Name : null, i.Activity.Sector))
+            .ToListAsync();
     }
 
     /// <summary>

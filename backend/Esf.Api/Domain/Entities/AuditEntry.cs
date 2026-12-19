@@ -27,6 +27,12 @@ public class AuditEntry
     /// <summary>Projeto relacionado, para filtrar o historico por projeto.</summary>
     public Guid? ProjectId { get; set; }
 
+    /// <summary>
+    /// Tarefa relacionada (a propria tarefa, um item do checklist, um comentario ou um anexo dela): a linha do tempo da
+    /// tarefa mostra estas entradas a quem ve a tarefa.
+    /// </summary>
+    public Guid? ActivityId { get; set; }
+
     /// <summary>Campos alterados em JSON: [{ "field": "Status", "before": "...", "after": "..." }].</summary>
     public string? Changes { get; set; }
 

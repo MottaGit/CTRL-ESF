@@ -43,10 +43,25 @@ public class Activity : IOrganizationOwned
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// Usuario que criou (preenchido no SaveChanges; vazio nas criadas sem ninguem logado, como a demonstracao). Sem
+    /// chave estrangeira, como o historico: o acesso pode ser excluido depois.
+    /// </summary>
+    public Guid? CreatedByUserId { get; set; }
+
+    /// <summary>
+    /// Arquivada: some do quadro, do Inicio, das contagens e dos relatorios (filtro global do EsfDbContext) e volta com
+    /// "Restaurar". So a arquivada pode ser excluida de vez.
+    /// </summary>
+    public DateTime? ArchivedAt { get; set; }
+
     public ICollection<ActivityChecklistItem> ChecklistItems { get; set; } = new List<ActivityChecklistItem>();
 
     /// <summary>Arquivos anexados na atividade (tambem aparecem na aba Arquivos do projeto).</summary>
     public ICollection<ProjectFile> Attachments { get; set; } = new List<ProjectFile>();
 
     public ICollection<ActivityComment> Comments { get; set; } = new List<ActivityComment>();
+
+    /// <summary>Quem segue a tarefa (recebe os avisos dela sem ser o responsavel).</summary>
+    public ICollection<ActivityFollower> Followers { get; set; } = new List<ActivityFollower>();
 }

@@ -78,6 +78,18 @@ public static class DbSeeder
                 DoneAt = item.DoneOn.HasValue ? At(item.DoneOn.Value) : null
             }).ToList();
 
+        // Passos com quem cuida e prazo (aparecem em "Seus itens", no Inicio de quem cuida).
+        List<ActivityChecklistItem> WithPeople(List<ActivityChecklistItem> items,
+            params (int Index, Volunteer Volunteer, int DueIn)[] steps)
+        {
+            foreach (var step in steps)
+            {
+                items[step.Index].AssignedVolunteer = step.Volunteer;
+                items[step.Index].DueDate = Day(step.DueIn);
+            }
+            return items;
+        }
+
         void Team(Project project, params (Volunteer Volunteer, string Role)[] members) =>
             db.ProjectVolunteers.AddRange(members.Select(m => new ProjectVolunteer
             {
@@ -635,7 +647,9 @@ public static class DbSeeder
             {
                 Project = bRosangela, Title = "Projeto e orçamento", Status = ActivityStatus.EmAndamento, Priority = ActivityPriority.Media,
                 AssignedVolunteer = vLeonardo, DueDate = Day(-3),
-                ChecklistItems = Checklist(("Planta do banheiro sobre o alicerce", -8), ("Detalhe da caixa d'água de 500 litros", null), ("Orçamento com três cotações", null))
+                ChecklistItems = WithPeople(
+                    Checklist(("Planta do banheiro sobre o alicerce", -8), ("Detalhe da caixa d'água de 500 litros", null), ("Orçamento com três cotações", null)),
+                    (1, vLeonardo, 1), (2, vFausto, 4))
             },
             new Activity
             {
@@ -1060,8 +1074,30 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
         await ProjectTeam.SyncAllAsync(db);
+        await SeedFollowersAsync(db);
         logger.LogInformation("Dados iniciais criados: {Nucleos} nucleos, {Users} usuarios, {Volunteers} voluntarios, {Projects} projetos.",
             db.Organizations.Local.Count, db.Users.Local.Count, db.Volunteers.Local.Count, db.Projects.Local.Count);
+    }
+
+    /// <summary>
+    /// Como na plataforma: o responsavel de cada projeto segue o projeto e quem comentou segue a tarefa (a demonstracao
+    /// grava sem ninguem logado, entao isso nao acontece sozinho).
+    /// </summary>
+    private static async Task SeedFollowersAsync(EsfDbContext db)
+    {
+        var owners = await db.Projects
+            .Where(p => p.OwnerVolunteerId != null)
+            .Select(p => new { p.Id, Owner = p.OwnerVolunteerId!.Value })
+            .ToListAsync();
+        db.ProjectFollowers.AddRange(owners.Select(p => new ProjectFollower { ProjectId = p.Id, VolunteerId = p.Owner }));
+
+        var commenters = await db.ActivityComments
+            .Where(c => c.AuthorUser != null && c.AuthorUser.VolunteerId != null)
+            .Select(c => new { c.ActivityId, Volunteer = c.AuthorUser!.VolunteerId!.Value })
+            .Distinct()
+            .ToListAsync();
+        db.ActivityFollowers.AddRange(commenters.Select(c => new ActivityFollower { ActivityId = c.ActivityId, VolunteerId = c.Volunteer }));
+        await db.SaveChangesAsync();
     }
 
     /// <summary>CPF de demonstracao com os digitos verificadores certos, diferente para cada numero.</summary>

@@ -41,12 +41,63 @@ public record ActivityDto(
     string? CompanionVolunteerName,
     string? CompanionVolunteerPhotoUrl,
     // Setor que cuida da tarefa.
+    VolunteerSector Sector,
+    // Arquivada em (null: valendo). A arquivada so aparece na lista "Arquivadas" e aberta por link.
+    DateTime? ArchivedAt);
+
+public record ChecklistItemDto(
+    Guid Id,
+    string Text,
+    bool Done,
+    DateTime? DoneAt,
+    // Quem cuida do passo e o prazo dele (opcionais).
+    Guid? AssignedVolunteerId,
+    string? AssignedVolunteerName,
+    DateOnly? DueDate);
+
+/// <summary>O que fica dentro da atividade: checklist, anexos, comentarios e quem criou.</summary>
+public record ActivityDetailsDto(
+    List<ChecklistItemDto> Checklist,
+    List<ProjectFileDto> Attachments,
+    List<CommentDto> Comments,
+    // Quem criou a tarefa (null: criada antes de a plataforma guardar, ou pela demonstracao).
+    string? CreatedByName,
+    // A pessoa logada segue a tarefa (recebe os avisos dela). CanFollow: o acesso tem voluntario vinculado.
+    bool Following,
+    bool CanFollow);
+
+/// <summary>Seguir uma tarefa ou um projeto: o estado para a pessoa logada.</summary>
+public record FollowDto(bool Following);
+
+public class SetFollowRequest
+{
+    public bool Following { get; set; }
+}
+
+/// <summary>Passo de checklist de alguem, para o bloco "Seus itens" do Inicio.</summary>
+public record MyChecklistItemDto(
+    Guid Id,
+    string Text,
+    DateOnly? DueDate,
+    Guid ActivityId,
+    string ActivityTitle,
+    Guid? ProjectId,
+    string? ProjectName,
     VolunteerSector Sector);
 
-public record ChecklistItemDto(Guid Id, string Text, bool Done, DateTime? DoneAt);
+/// <summary>Quem cuida do passo e o prazo dele; vazio tira.</summary>
+public class PlanChecklistItemRequest
+{
+    public Guid? AssignedVolunteerId { get; set; }
+    public DateOnly? DueDate { get; set; }
+}
 
-/// <summary>O que fica dentro da atividade: checklist, anexos e comentarios.</summary>
-public record ActivityDetailsDto(List<ChecklistItemDto> Checklist, List<ProjectFileDto> Attachments, List<CommentDto> Comments);
+/// <summary>Nova ordem do checklist: todos os itens da tarefa, do primeiro ao ultimo.</summary>
+public class ReorderChecklistRequest
+{
+    [Required(ErrorMessage = "Informe a ordem dos itens.")]
+    public List<Guid> ItemIds { get; set; } = new();
+}
 
 public record MentionDto(Guid VolunteerId, string Name);
 
@@ -84,6 +135,12 @@ public class SaveChecklistItemRequest
     [Required(ErrorMessage = "Escreva o item.")]
     [StringLength(300, MinimumLength = 1, ErrorMessage = "O item deve ter até 300 caracteres.")]
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>Opcional: quem cuida do passo.</summary>
+    public Guid? AssignedVolunteerId { get; set; }
+
+    /// <summary>Opcional: prazo do passo.</summary>
+    public DateOnly? DueDate { get; set; }
 }
 
 /// <summary>Marcar/desmarcar e/ou reescrever um item (o que vier vazio fica como esta).</summary>

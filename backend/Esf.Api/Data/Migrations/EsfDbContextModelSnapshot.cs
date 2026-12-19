@@ -65,6 +65,9 @@ namespace Esf.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("AssignedVolunteerId")
                         .HasColumnType("uuid");
 
@@ -80,6 +83,9 @@ namespace Esf.Api.Data.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
@@ -139,6 +145,9 @@ namespace Esf.Api.Data.Migrations
                     b.Property<Guid>("ActivityId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssignedVolunteerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -147,6 +156,9 @@ namespace Esf.Api.Data.Migrations
 
                     b.Property<DateTime?>("DoneAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer");
@@ -157,6 +169,8 @@ namespace Esf.Api.Data.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedVolunteerId");
 
                     b.HasIndex("ActivityId", "Position");
 
@@ -197,6 +211,24 @@ namespace Esf.Api.Data.Migrations
                     b.HasIndex("ActivityId", "CreatedAt");
 
                     b.ToTable("ActivityComments");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.ActivityFollower", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VolunteerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ActivityId", "VolunteerId");
+
+                    b.HasIndex("VolunteerId");
+
+                    b.ToTable("ActivityFollowers");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.AiAccessKey", b =>
@@ -283,6 +315,9 @@ namespace Esf.Api.Data.Migrations
                     b.Property<int>("Action")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("At")
                         .HasColumnType("timestamp with time zone");
 
@@ -321,6 +356,8 @@ namespace Esf.Api.Data.Migrations
                         .HasColumnType("character varying(80)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("At");
 
@@ -1135,6 +1172,24 @@ namespace Esf.Api.Data.Migrations
                     b.ToTable("ProjectFiles");
                 });
 
+            modelBuilder.Entity("Esf.Api.Domain.Entities.ProjectFollower", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VolunteerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ProjectId", "VolunteerId");
+
+                    b.HasIndex("VolunteerId");
+
+                    b.ToTable("ProjectFollowers");
+                });
+
             modelBuilder.Entity("Esf.Api.Domain.Entities.ProjectHourEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1616,7 +1671,14 @@ namespace Esf.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Esf.Api.Domain.Entities.Volunteer", "AssignedVolunteer")
+                        .WithMany()
+                        .HasForeignKey("AssignedVolunteerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Activity");
+
+                    b.Navigation("AssignedVolunteer");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.ActivityComment", b =>
@@ -1635,6 +1697,25 @@ namespace Esf.Api.Data.Migrations
                     b.Navigation("Activity");
 
                     b.Navigation("AuthorUser");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.ActivityFollower", b =>
+                {
+                    b.HasOne("Esf.Api.Domain.Entities.Activity", "Activity")
+                        .WithMany("Followers")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Esf.Api.Domain.Entities.Volunteer", "Volunteer")
+                        .WithMany()
+                        .HasForeignKey("VolunteerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("Volunteer");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.AiAccessKey", b =>
@@ -1846,6 +1927,25 @@ namespace Esf.Api.Data.Migrations
                     b.Navigation("UploadedByUser");
                 });
 
+            modelBuilder.Entity("Esf.Api.Domain.Entities.ProjectFollower", b =>
+                {
+                    b.HasOne("Esf.Api.Domain.Entities.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Esf.Api.Domain.Entities.Volunteer", "Volunteer")
+                        .WithMany()
+                        .HasForeignKey("VolunteerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Volunteer");
+                });
+
             modelBuilder.Entity("Esf.Api.Domain.Entities.ProjectHourEntry", b =>
                 {
                     b.HasOne("Esf.Api.Domain.Entities.Project", "Project")
@@ -1970,6 +2070,8 @@ namespace Esf.Api.Data.Migrations
                     b.Navigation("ChecklistItems");
 
                     b.Navigation("Comments");
+
+                    b.Navigation("Followers");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.Indicator", b =>

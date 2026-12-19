@@ -46,6 +46,15 @@ public partial class AuditService
         var hasMore = rows.Count > PageSize;
         rows = rows.Take(PageSize).ToList();
 
+        return new AuditPageDto(await ToDtosAsync(rows), hasMore);
+    }
+
+    /// <summary>
+    /// Linhas do historico como a tela mostra: nomes atuais de quem fez e das pessoas, programas e projetos citados
+    /// (usado tambem pela linha do tempo da tarefa).
+    /// </summary>
+    public async Task<List<AuditEntryDto>> ToDtosAsync(List<Domain.Entities.AuditEntry> rows)
+    {
         var changes = rows.ToDictionary(r => r.Id, r => r.Changes is null
             ? new List<AuditChange>()
             : JsonSerializer.Deserialize<List<AuditChange>>(r.Changes) ?? new List<AuditChange>());
@@ -85,7 +94,7 @@ public partial class AuditService
         var projectIds = rows.Where(r => r.ProjectId.HasValue).Select(r => r.ProjectId!.Value).Distinct().ToList();
         var projects = await _db.Projects.Where(p => projectIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name);
 
-        var items = rows.Select(r => new AuditEntryDto(
+        return rows.Select(r => new AuditEntryDto(
                 r.Id,
                 r.At,
                 r.UserId,
@@ -99,7 +108,5 @@ public partial class AuditService
                 changes[r.Id].Select(c => new AuditChange(c.Field, Resolve(c.Before), Resolve(c.After))).ToList(),
                 r.Via))
             .ToList();
-
-        return new AuditPageDto(items, hasMore);
     }
 }

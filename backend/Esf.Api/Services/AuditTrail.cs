@@ -58,7 +58,7 @@ public static class AuditTrail
             ["AssignedVolunteerId"] = "Responsável", ["DueDate"] = "Prazo", ["BlockedReason"] = "O que está travando",
             ["Description"] = "Descrição", ["Kind"] = "Tipo", ["VisitShift"] = "Turno da visita",
             ["VisitTime"] = "Hora da visita", ["CompanionVolunteerId"] = "Acompanhante",
-            ["Sector"] = "Setor", ["ProjectId"] = "Projeto"
+            ["Sector"] = "Setor", ["ProjectId"] = "Projeto", ["ArchivedAt"] = "Arquivada"
         },
         [typeof(Volunteer)] = new()
         {
@@ -93,7 +93,10 @@ public static class AuditTrail
             ["Name"] = "Nome", ["Role"] = "Papel", ["ContactName"] = "Pessoa de contato", ["Email"] = "E-mail",
             ["Phone"] = "Telefone", ["Notes"] = "Observações"
         },
-        [typeof(ActivityChecklistItem)] = new() { ["Text"] = "Item", ["Done"] = "Feito" },
+        [typeof(ActivityChecklistItem)] = new()
+        {
+            ["Text"] = "Item", ["Done"] = "Feito", ["AssignedVolunteerId"] = "Responsável", ["DueDate"] = "Prazo"
+        },
         [typeof(ActivityComment)] = new() { ["Text"] = "Texto" },
         [typeof(ProjectVolunteer)] = new() { ["RoleInProject"] = "Função" },
         [typeof(SignedDocument)] = new() { ["SignedOn"] = "Assinado em" },
@@ -164,6 +167,14 @@ public static class AuditTrail
             if (action == AuditAction.Updated && changes.Count == 0) continue;
 
             var (type, label, id, projectId) = Describe(entry.Entity);
+            var activityId = entry.Entity switch
+            {
+                Activity a => a.Id,
+                ActivityChecklistItem c => c.ActivityId,
+                ActivityComment c => c.ActivityId,
+                ProjectFile f => f.ActivityId,
+                _ => (Guid?)null
+            };
             db.AuditEntries.Add(new AuditEntry
             {
                 // Cada nucleo ve so o proprio historico; o da gestao nacional fica sem nucleo.
@@ -176,6 +187,7 @@ public static class AuditTrail
                 EntityId = id,
                 EntityLabel = Truncate(label, 300),
                 ProjectId = projectId,
+                ActivityId = activityId,
                 Changes = changes.Count > 0 ? JsonSerializer.Serialize(changes) : null,
                 Via = db.CurrentVia is { } via ? Truncate(via, 80) : null
             });

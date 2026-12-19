@@ -90,6 +90,8 @@ public sealed class TwoNucleos
             new ProjectVolunteer { ProjectId = project.Id, VolunteerId = volunteer.Id },
             new ActivityChecklistItem { ActivityId = activity.Id, Text = $"Item {slug}" },
             new ActivityComment { ActivityId = activity.Id, Text = $"Comentario {slug}", AuthorUserId = admin.Id },
+            new ActivityFollower { ActivityId = activity.Id, VolunteerId = volunteer.Id },
+            new ProjectFollower { ProjectId = project.Id, VolunteerId = volunteer.Id },
             new VolunteerStatusChange { VolunteerId = volunteer.Id, Status = VolunteerStatus.Ativo, StartsOn = today.AddDays(-30) },
             new Notification { VolunteerId = volunteer.Id, ProjectId = project.Id, Type = NotificationType.ActivityAssigned, Message = $"Aviso {slug}" },
             new SignedDocument

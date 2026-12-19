@@ -97,6 +97,10 @@ builder.Services.AddScoped<DriveSyncService>();
 builder.Services.AddScoped<DriveSettingsService>();
 builder.Services.AddHostedService<DriveSyncWorker>();
 
+// Lembretes de prazo e avisos de tarefa atrasada, de hora em hora, para todos os nucleos.
+builder.Services.AddHostedService<ReminderWorker>();
+builder.Services.AddScoped<FollowService>();
+
 // ---------- autenticacao e autorizacao ----------
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
