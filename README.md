@@ -73,10 +73,15 @@ Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem se
 SUB=$(az account show --query id -o tsv)
 APPID=$(az ad app create --display-name esf-ctrl-github-deploy --query appId -o tsv)
 az ad sp create --id $APPID
-az ad app federated-credential create --id $APPID --parameters '{"name":"github-main","issuer":"https://token.actions.githubusercontent.com","subject":"repo:MottaGit/CTRL-ESF:ref:refs/heads/main","audiences":["api://AzureADTokenExchange"]}'
+az ad app federated-credential create --id $APPID --parameters '{"name":"github-main-ids","issuer":"https://token.actions.githubusercontent.com","subject":"repo:MottaGit@66978224/CTRL-ESF@1498568642:ref:refs/heads/main","audiences":["api://AzureADTokenExchange"]}'
 az role assignment create --assignee $APPID --role Contributor --scope /subscriptions/$SUB/resourceGroups/rg-ctrl-esf
 echo "AZURE_CLIENT_ID=$APPID  AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)  AZURE_SUBSCRIPTION_ID=$SUB"
 ```
+
+O GitHub se apresenta ao Azure com os números da conta e do repositório no subject
+(`repo:MottaGit@66978224/CTRL-ESF@1498568642:ref:refs/heads/main`), e a credencial precisa ter esse mesmo texto; com
+`repo:MottaGit/CTRL-ESF:...` o login falha com `AADSTS700213` ("No matching federated identity record"). O subject
+certo aparece nessa mensagem de erro do passo "Login no Azure".
 
 No GitHub, em Settings › Secrets and variables › Actions, crie os secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` e
 `AZURE_SUBSCRIPTION_ID` com os valores impressos. Os nomes dos recursos ficam no bloco `env` do workflow. Variáveis da
