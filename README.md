@@ -12,10 +12,15 @@ acesso liberado pelo núcleo.
 - **Início:** as tarefas, os itens de checklist, os projetos e os aniversariantes de quem está logado.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
+- **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das
+  tarefas, as visitas e o início e a previsão de término dos projetos abertos (atrasado em vermelho); "Minhas" mostra
+  só as tarefas e os projetos da pessoa. Arrastar uma tarefa para outro dia muda o prazo (com Desfazer), o "+" de um
+  dia cria uma tarefa com aquele prazo, e as sem prazo ficam embaixo para ganhar um dia. Endereço `/agenda`
+  (`?de`, `?escala=semana`, `?dia`, `?tarefa`); o antigo `/tarefas?visao=calendario` leva para lá.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
   metas e resultados somados. O programa é opcional; o projeto sem programa escolhe o próprio ícone e cor.
-- **Tarefas:** dos projetos e dos setores do núcleo, em lista, quadro (kanban, com criação rápida no fim da
-  coluna) ou calendário (prazos e visitas; arrastar muda a data), com responsável, prazo, checklist (cada item com
+- **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban, com criação rápida no fim da
+  coluna), com responsável, prazo, checklist (cada item com
   responsável e prazo, e "Virar tarefa"), anexos, comentários com menção, linha do tempo do que mudou e visitas.
   "Nova tarefa" em qualquer tela (tecla C); responsável, prazo e urgência mudam pelo "⋯" da linha ou do cartão.
   Tarefa se arquiva (com Desfazer) e volta pelo filtro "Arquivadas"; só a coordenação exclui de vez, e só a

@@ -165,7 +165,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   `history={false}`.
 - Tarefas entre telas (`utils/taskEvents.ts`): `requestNewTask` abre "Nova tarefa" (a tela Tarefas atende com os
   filtros dela; nas outras, o `NewTaskHost` do `AppLayout`) e `emitTasksChanged`/`useTasksChanged` avisam as telas
-  abertas para recarregar depois de criar, restaurar ou virar item em tarefa.
+  abertas para recarregar depois de criar, restaurar ou virar item em tarefa. A tarefa aberta pelo endereço
+  (`?tarefa=id`, com o "voltar" fechando) é o `useTaskInUrl` (`components/tasks/`), usado por Tarefas e Agenda.
 - Filtros, abas e visões ficam na query string da URL; links antigos são mantidos com redirecionamentos (ver README).
 - CSS em `styles/`, um arquivo por área (`layout.css`, `components.css`, `widgets.css`, `responsive.css`…), todos
   importados por `globals.css` numa ordem que importa (no empate vale a regra de depois); tokens em `:root`

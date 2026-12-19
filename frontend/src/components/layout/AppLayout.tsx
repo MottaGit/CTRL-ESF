@@ -1,10 +1,10 @@
 import { Suspense, useEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { organizationApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
 import { OfflineBanner } from '../../offline/OfflineBanner';
 import { Loading } from '../ui/Feedback';
-import { IconMenu } from '../ui/Icons';
+import { IconCalendarDays, IconMenu } from '../ui/Icons';
 import { AccountMenu } from './AccountMenu';
 import { BottomBar } from './BottomBar';
 import { GlobalSearch } from './GlobalSearch';
@@ -22,6 +22,7 @@ const titles: Array<{ match: RegExp; title: string }> = [
   { match: /^\/projetos/, title: 'Projetos' },
   { match: /^\/programas/, title: 'Projetos' },
   { match: /^\/tarefas/, title: 'Tarefas' },
+  { match: /^\/agenda/, title: 'Agenda' },
   { match: /^\/voluntarios/, title: 'Voluntários' },
   { match: /^\/relatorios/, title: 'Relatórios' },
   { match: /^\/configuracoes/, title: 'Configurações' },
@@ -75,11 +76,20 @@ export function AppLayout() {
           <span className="header__title">{title}</span>
           <span className="header__spacer" />
 
-          {/* Busca e avisos sao do dia a dia do nucleo. */}
+          {/* Busca, agenda e avisos sao do dia a dia do nucleo. A Agenda nao tem item no menu: fica aqui, a um toque de
+              qualquer tela, tambem no celular. */}
           {hasNucleo ? (
             <>
               <GlobalSearch />
               <NewTaskButton />
+              <NavLink
+                to="/agenda"
+                className={({ isActive }) => `icon-button header__agenda${isActive ? ' header__agenda--active' : ''}`}
+                aria-label="Agenda"
+                title="Agenda"
+              >
+                <IconCalendarDays size={19} />
+              </NavLink>
               <NotificationBell />
             </>
           ) : null}

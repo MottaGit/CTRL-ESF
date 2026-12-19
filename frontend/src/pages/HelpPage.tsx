@@ -171,13 +171,16 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
-        question: 'Como vejo os prazos e as visitas num calendário?',
+        question: 'Como vejo os prazos, as visitas e as datas dos projetos num calendário?',
         answer: (
           <p>
-            Em <strong>Tarefas</strong>, escolha <strong>Calendário</strong>, por mês ou por semana. Cada tarefa aparece
-            no dia do prazo, e a visita no dia dela. Arraste para outro dia para mudar a data (no celular, segure antes
-            de arrastar); as sem prazo ficam embaixo, prontas para ganhar um dia. O <strong>+</strong> de um dia cria uma
-            tarefa com aquele prazo. No celular, o mês mostra quantas há em cada dia: toque no dia para ver a lista.
+            Toque no ícone de calendário no topo, ao lado do sininho: abre a <strong>Agenda</strong>, por mês ou por
+            semana. Cada tarefa aparece no dia do prazo, a visita no dia dela, e cada projeto aberto no dia em que começa
+            e no dia previsto para terminar (em vermelho, se passou). Em <strong>Minhas</strong>, só o que é seu. Arraste
+            uma tarefa para outro dia para mudar a data (no celular, segure antes de arrastar); as sem prazo ficam
+            embaixo, prontas para ganhar um dia. O <strong>+</strong> de um dia cria uma tarefa com aquele prazo. As
+            datas do projeto mudam em <strong>Editar projeto</strong>. No celular, o mês mostra quantas coisas há em
+            cada dia: toque no dia para ver a lista.
           </p>
         )
       },
@@ -187,7 +190,7 @@ const SECTIONS: HelpSection[] = [
           <p>
             A aba <strong>Tarefas</strong> do projeto mostra o resumo e os próximos prazos. Para mexer nelas, toque em{' '}
             <strong>Abrir no quadro</strong> ou <strong>Ver em lista</strong>: a tela Tarefas abre já filtrada pelo
-            projeto, mesmo pausado, com o quadro, a lista e o calendário.
+            projeto, mesmo pausado, com o quadro e a lista.
           </p>
         )
       },

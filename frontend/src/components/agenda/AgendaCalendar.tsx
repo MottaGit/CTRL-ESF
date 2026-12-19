@@ -11,16 +11,42 @@ import {
   type DragEndEvent,
   type DragStartEvent
 } from '@dnd-kit/core';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Activity } from '../../types/api';
 import { formatDate, shiftLabel, todayInputValue } from '../../utils/format';
+import { programHex } from '../../utils/programs';
+import { ProgramIcon, ProgramMark } from '../programs/ProgramMark';
+import { compareOpen, isOverdue, peopleLabel } from '../tasks/taskUtils';
 import { Button } from '../ui/Button';
 import { IconChevronLeft, IconChevronRight, IconMapPin, IconPlus } from '../ui/Icons';
-import { compareOpen, isOverdue, peopleLabel } from './taskUtils';
 
 export type CalendarMode = 'mes' | 'semana';
 
-/** Quantas tarefas o dia mostra no mes antes do "+N"; a semana mostra todas. */
+/** Data de um projeto na agenda: o inicio ou a previsao de termino. */
+export interface AgendaProjectDate {
+  projectId: string;
+  name: string;
+  /** yyyy-mm-dd */
+  day: string;
+  kind: 'inicio' | 'fim';
+  icon: string;
+  color: string;
+  /** A previsao de termino passou e o projeto continua aberto. */
+  late: boolean;
+}
+
+/** O que um dia mostra: datas de projeto primeiro, depois as tarefas. */
+type Entry = { type: 'project'; date: AgendaProjectDate } | { type: 'task'; activity: Activity };
+
+function entryKey(entry: Entry) {
+  return entry.type === 'task' ? entry.activity.id : `${entry.date.projectId}:${entry.date.kind}`;
+}
+
+function isLateEntry(entry: Entry) {
+  return entry.type === 'task' ? isOverdue(entry.activity) : entry.date.late;
+}
+
+/** Quantos itens o dia mostra no mes antes do "+N"; a semana mostra todos. */
 const MONTH_VISIBLE = 3;
 /** Quantas tarefas sem prazo aparecem antes do "Mostrar mais". */
 const UNDATED_VISIBLE = 12;
@@ -75,14 +101,17 @@ function title(mode: CalendarMode, anchor: string) {
   return `${short(days[0])} a ${short(days[6])} de ${days[6].slice(0, 4)}`;
 }
 
-interface TaskCalendarProps {
+interface AgendaCalendarProps {
   /** Tarefas ja filtradas pela tela. */
   activities: Activity[];
+  /** Inicio e previsao de termino dos projetos abertos. */
+  projectDates: AgendaProjectDate[];
   mode: CalendarMode;
   /** Dia de referencia: o mes ou a semana mostrados (yyyy-mm-dd). */
   anchor: string;
   onNavigate: (mode: CalendarMode, anchor: string) => void;
   onOpen: (activity: Activity) => void;
+  onOpenProject: (projectId: string) => void;
   /** Soltar num dia: o prazo (ou o dia da visita) muda para ele. */
   onMove: (activity: Activity, day: string) => void;
   /** "Nova tarefa" ja com o prazo no dia. */
@@ -90,11 +119,22 @@ interface TaskCalendarProps {
 }
 
 /**
- * Calendario de prazos e visitas, em mes ou semana. Cada tarefa aparece no dia do prazo (a visita, no dia dela);
- * arrastar para outro dia muda a data, e as sem prazo ficam embaixo, prontas para ganhar um dia. Tocar num dia mostra
- * a lista dele (no celular, a grade do mes so tem os pontinhos).
+ * Calendario da Agenda, em mes ou semana: cada tarefa no dia do prazo (a visita, no dia dela) e o inicio e a previsao de
+ * termino de cada projeto aberto. Arrastar uma tarefa para outro dia muda a data (as datas do projeto mudam em Editar
+ * projeto), e as sem prazo ficam embaixo, prontas para ganhar um dia. Tocar num dia mostra a lista dele (no celular, a
+ * grade do mes so tem a contagem).
  */
-export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onMove, onCreate }: TaskCalendarProps) {
+export function AgendaCalendar({
+  activities,
+  projectDates,
+  mode,
+  anchor,
+  onNavigate,
+  onOpen,
+  onOpenProject,
+  onMove,
+  onCreate
+}: AgendaCalendarProps) {
   const today = todayInputValue();
   const days = visibleDays(mode, anchor);
   const [selected, setSelected] = useState<string | null>(null);
@@ -111,13 +151,13 @@ export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onM
           ? `${anchor.slice(0, 7)}-01`
           : days[0];
 
-  const byDay = new Map<string, Activity[]>();
-  for (const activity of activities) {
-    if (!activity.dueDate) continue;
-    const day = activity.dueDate.slice(0, 10);
-    byDay.set(day, [...(byDay.get(day) ?? []), activity]);
-  }
-  byDay.forEach((list) => list.sort(compareCalendar));
+  const byDay = new Map<string, Entry[]>();
+  const add = (day: string, entry: Entry) => byDay.set(day, [...(byDay.get(day) ?? []), entry]);
+  [...projectDates].sort((a, b) => a.name.localeCompare(b.name)).forEach((date) => add(date.day, { type: 'project', date }));
+  [...activities]
+    .filter((activity) => activity.dueDate)
+    .sort(compareCalendar)
+    .forEach((activity) => add(activity.dueDate!.slice(0, 10), { type: 'task', activity }));
   const undated = activities.filter((activity) => !activity.dueDate && activity.status !== 'Concluida').sort(compareOpen);
 
   const sensors = useSensors(
@@ -153,7 +193,7 @@ export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onM
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDragging(null)}
     >
-      <section className="panel calendar" aria-label="Calendário de tarefas">
+      <section className="panel calendar" aria-label="Agenda">
         <div className="calendar__bar">
           <div className="calendar__nav">
             <Button
@@ -218,13 +258,17 @@ export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onM
                 today={day === today}
                 selected={day === focusDay}
                 count={list.length}
-                lateCount={list.filter(isOverdue).length}
+                lateCount={list.filter(isLateEntry).length}
                 onSelect={() => setSelected(day)}
                 onCreate={() => onCreate(day)}
               >
-                {shown.map((activity) => (
-                  <DraggableChip key={activity.id} activity={activity} onOpen={() => onOpen(activity)} />
-                ))}
+                {shown.map((entry) =>
+                  entry.type === 'task' ? (
+                    <DraggableChip key={entryKey(entry)} activity={entry.activity} onOpen={() => onOpen(entry.activity)} />
+                  ) : (
+                    <ProjectChip key={entryKey(entry)} date={entry.date} onOpen={() => onOpenProject(entry.date.projectId)} />
+                  )
+                )}
                 {list.length > shown.length ? (
                   <button type="button" className="calendar__more" onClick={() => setSelected(day)}>
                     +{list.length - shown.length}
@@ -235,7 +279,7 @@ export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onM
           })}
         </div>
 
-        {/* No mes, a lista do dia escolhido: no celular e o que mostra as tarefas; no computador, o "+N" do dia cheio.
+        {/* No mes, a lista do dia escolhido: no celular e o que mostra o dia; no computador, o "+N" do dia cheio.
             A semana ja mostra tudo. */}
         {mode === 'mes' ? (
         <div className="calendar__agenda">
@@ -248,12 +292,16 @@ export function TaskCalendar({ activities, mode, anchor, onNavigate, onOpen, onM
             </Button>
           </div>
           {focusList.length === 0 ? (
-            <p className="calendar__empty">Nada com prazo neste dia.</p>
+            <p className="calendar__empty">Nada marcado neste dia.</p>
           ) : (
             <ul className="calendar__list">
-              {focusList.map((activity) => (
-                <li key={activity.id}>
-                  <AgendaRow activity={activity} onOpen={() => onOpen(activity)} />
+              {focusList.map((entry) => (
+                <li key={entryKey(entry)}>
+                  {entry.type === 'task' ? (
+                    <AgendaRow activity={entry.activity} onOpen={() => onOpen(entry.activity)} />
+                  ) : (
+                    <ProjectRow date={entry.date} onOpen={() => onOpenProject(entry.date.projectId)} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -326,7 +374,7 @@ function CalendarDay({ day, mode, outside, today, selected, count, lateCount, on
         <button
           type="button"
           className="calendar__date"
-          aria-label={`${label}${count ? `: ${count} ${count === 1 ? 'tarefa' : 'tarefas'}` : ''}`}
+          aria-label={`${label}${count ? `: ${count} ${count === 1 ? 'item' : 'itens'}` : ''}`}
           aria-pressed={selected}
           onClick={onSelect}
         >
@@ -404,6 +452,41 @@ function Chip({ activity, onOpen, overlay, dragging, chipRef, dragProps }: ChipP
     <button ref={chipRef} type="button" className={classes} title={details} onClick={onOpen} {...dragProps}>
       {visit ? <IconMapPin size={12} /> : null}
       <span className="cal-chip__title">{activity.title}</span>
+    </button>
+  );
+}
+
+/** Data de projeto no dia: icone e cor do projeto, sem arrastar (as datas do projeto mudam em Editar projeto). */
+function ProjectChip({ date, onOpen }: { date: AgendaProjectDate; onOpen: () => void }) {
+  const style = { '--program-color': programHex(date.color) } as CSSProperties;
+  const what = date.kind === 'inicio' ? 'Início' : 'Fim';
+  return (
+    <button
+      type="button"
+      className={`cal-chip cal-chip--project${date.late ? ' cal-chip--late' : ''}`}
+      style={style}
+      title={`${date.kind === 'inicio' ? 'Início' : 'Previsão de término'} do projeto ${date.name}${date.late ? ' · atrasado' : ''}`}
+      onClick={onOpen}
+    >
+      <ProgramIcon icon={date.icon} size={12} />
+      <span className="cal-chip__title">
+        {what}: {date.name}
+      </span>
+    </button>
+  );
+}
+
+/** Linha da lista do dia para a data de um projeto. */
+function ProjectRow({ date, onOpen }: { date: AgendaProjectDate; onOpen: () => void }) {
+  return (
+    <button type="button" className="calendar__row" onClick={onOpen}>
+      <ProgramMark icon={date.icon} color={date.color} size={20} />
+      <span className="calendar__row-main">
+        <span className="calendar__row-title">{date.name}</span>
+        <span className={`calendar__row-meta${date.late ? ' calendar__row-meta--late' : ''}`}>
+          {date.kind === 'inicio' ? 'Início do projeto' : date.late ? 'Previsão de término · atrasado' : 'Previsão de término'}
+        </span>
+      </span>
     </button>
   );
 }

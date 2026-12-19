@@ -632,6 +632,10 @@
 .cal-chip--Concluida .cal-chip__title { text-decoration: line-through; }
 .cal-chip--late { border-left-color: var(--danger); color: var(--danger); font-weight: 500; }
 .cal-chip--dragging { opacity: 0.4; }
+/* Inicio ou fim de projeto (Agenda): borda e icone da cor do projeto. */
+.cal-chip--project { border-left-color: var(--program-color); background: var(--surface-soft); }
+.cal-chip--project svg { flex-shrink: 0; color: var(--program-color); }
+.cal-chip--project.cal-chip--late { border-left-color: var(--danger); }
 .cal-chip--overlay { box-shadow: var(--shadow-pop); cursor: grabbing; max-width: 220px; }
 
 .calendar__agenda, .calendar__undated { display: grid; gap: 8px; }
@@ -659,6 +663,8 @@
 .calendar__row-main { display: grid; gap: 2px; min-width: 0; }
 .calendar__row-title { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; overflow-wrap: anywhere; }
 .calendar__row-meta { font-size: var(--fs-xs); color: var(--text-muted); }
+.calendar__row-meta--late { color: var(--danger); }
+.calendar__row .program-mark { flex-shrink: 0; margin-top: 2px; }
 .calendar__row--done .calendar__row-title { color: var(--text-muted); text-decoration: line-through; }
 .calendar__undated-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; }
 .calendar__undated .link-button { justify-self: start; }

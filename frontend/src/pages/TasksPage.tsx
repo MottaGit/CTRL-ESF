@@ -1,30 +1,27 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { activitiesApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { BlockActivityDialog } from '../components/projects/BlockActivityDialog';
 import { ActivityFormModal } from '../components/projects/ActivityFormModal';
 import { ArchivedTaskList } from '../components/tasks/ArchivedTaskList';
-import type { CalendarMode } from '../components/tasks/TaskCalendar';
 import { TaskList } from '../components/tasks/TaskList';
 import type { QuickAction } from '../components/tasks/TaskQuickMenu';
 import { involves, isOverdue, normalize, payloadOf, peopleOf, useJustDone, withStatus } from '../components/tasks/taskUtils';
+import { useTaskInUrl } from '../components/tasks/useTaskInUrl';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
 import { Alert, ConfirmDialog, LoadError, Loading } from '../components/ui/Feedback';
 import { FilterSheet } from '../components/ui/FilterSheet';
-import { IconBoard, IconCalendarDays, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
+import { IconBoard, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Activity, ActivityStatus, SaveActivityPayload, Volunteer, VolunteerSector } from '../types/api';
-import { UNLINKED_MESSAGE, VOLUNTEER_SECTORS, sectorLabel, shortDate, todayInputValue } from '../utils/format';
+import { UNLINKED_MESSAGE, VOLUNTEER_SECTORS, sectorLabel, shortDate } from '../utils/format';
 import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
 
-// O quadro (e a biblioteca de arrastar e soltar) e o calendario so sao baixados quando alguem abre a visao.
+// O quadro (e a biblioteca de arrastar e soltar) so e baixado quando alguem abre a visao.
 const TaskBoard = lazy(() => import('../components/tasks/TaskBoard').then((module) => ({ default: module.TaskBoard })));
-const TaskCalendar = lazy(() =>
-  import('../components/tasks/TaskCalendar').then((module) => ({ default: module.TaskCalendar }))
-);
 
 /** Valor do filtro de responsavel para tarefas sem ninguem atribuido. */
 const UNASSIGNED = 'nenhum';
@@ -67,7 +64,8 @@ function uniqueOptions(pairs: Array<[string, string]>) {
 /**
  * Tarefas de todos os setores: as sem projeto (so do setor) e as dos projetos em planejamento ou em andamento (e as
  * concluidas dos ultimos 30 dias), em lista (por prazo) ou em quadro (por status). Visao e filtros (setor, programa,
- * projeto, responsavel) ficam na URL; ?tarefa=id abre a tarefa (link dos avisos e da busca).
+ * projeto, responsavel) ficam na URL; ?tarefa=id abre a tarefa (link dos avisos e da busca). Os prazos num calendario
+ * ficam na Agenda (icone do topo).
  */
 export function TasksPage() {
   const { user, canManage } = useAuth();
@@ -79,14 +77,11 @@ export function TasksPage() {
   const [activeProjects, setActiveProjects] = useState<Array<{ id: string; name: string; programId: string | null }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Activity | null>(null);
-  /** Tarefa nova, com o que o pedido trouxe (ex.: o dia clicado no calendario). */
+  // A tarefa aberta fica na URL (?tarefa=id): o link copiado, o aviso do sininho e a busca abrem a mesma tarefa.
+  const { editing, focusComments, openTask, closeTask } = useTaskInUrl(activities, loading);
+  /** Tarefa nova, com o que o pedido trouxe (ex.: o projeto aberto). */
   const [creating, setCreating] = useState<NewTaskRequest | null>(null);
   const navigate = useNavigate();
-  // A tarefa aberta por esta tela entrou no historico (o "voltar" fecha): fechar pela tela volta uma entrada.
-  const openedHere = useRef(false);
-  /** Aberta por link (aviso, busca): ja nos comentarios, quando o aviso era de um. */
-  const [focusComments, setFocusComments] = useState(false);
   /** Tarefa esperando o motivo do bloqueio. */
   const [blocking, setBlocking] = useState<Activity | null>(null);
   /** Arquivada esperando a confirmacao de "Excluir de vez". */
@@ -113,13 +108,10 @@ export function TasksPage() {
   );
 
   const myVolunteerId = user?.volunteerId ?? null;
-  // Arquivadas: so em lista (nao tem coluna no quadro nem dia no calendario).
+  // Arquivadas: so em lista (nao tem coluna no quadro).
   const archivedView = searchParams.get('recorte') === 'arquivadas';
   const view = archivedView ? 'lista' : (searchParams.get('visao') ?? 'lista');
   const showBoard = view === 'quadro';
-  const showCalendar = view === 'calendario';
-  const calendarMode: CalendarMode = searchParams.get('escala') === 'semana' ? 'semana' : 'mes';
-  const calendarDay = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('dia') ?? '') ? searchParams.get('dia')! : todayInputValue();
   // Sem escolha na URL: o voluntario comeca vendo as dele; a coordenacao, todas.
   const scopeParam = searchParams.get('de');
   const wantsMine = scopeParam ? scopeParam === 'minhas' : !canManage && Boolean(myVolunteerId);
@@ -145,67 +137,17 @@ export function TasksPage() {
     }
   }, [searchParams, updateParams]);
 
-  // A tarefa aberta fica na URL (?tarefa=id): o link copiado, o aviso do sininho e a busca abrem a mesma tarefa. Ela
-  // pode nao estar na lista (projeto pausado, concluida ha mais tempo): entao vem da API. O parametro sai ao fechar.
-  const linkedId = searchParams.get('tarefa');
-  // Ultimo link ja aberto: evita reabrir a tarefa que acabou de fechar enquanto a URL ainda nao mudou.
-  const handledLink = useRef<string | null>(null);
+  // Links antigos: a visao Calendario virou a Agenda (com o mesmo mes ou semana, de quem e a tarefa aberta).
   useEffect(() => {
-    if (!linkedId) {
-      handledLink.current = null;
-      return;
-    }
-    if (loading || handledLink.current === linkedId) return;
-    handledLink.current = linkedId;
-    const comments = searchParams.get('comentarios') === '1';
-    if (comments) updateParams({ comentarios: null });
-    const listed = activities.find((activity) => activity.id === linkedId);
-    const open = (activity: Activity) => {
-      setFocusComments(comments);
-      setEditing(activity);
-    };
-    if (listed) open(listed);
-    else
-      activitiesApi
-        .get(linkedId)
-        .then(open)
-        .catch(() => {
-          notifyError('Essa tarefa não existe mais: foi excluída.');
-          updateParams({ tarefa: null });
-        });
-    // So quando o link muda, depois de a lista carregar.
-  }, [linkedId, loading, activities, searchParams, updateParams, notifyError]);
-
-  // Abrir a tarefa poe ?tarefa=id no historico: o "voltar" do navegador (e do celular) fecha a janela.
-  const openTask = useCallback(
-    (activity: Activity) => {
-      handledLink.current = activity.id;
-      setFocusComments(false);
-      setEditing(activity);
-      openedHere.current = true;
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current);
-        next.set('tarefa', activity.id);
-        return next;
-      });
-    },
-    [setSearchParams]
-  );
-  const closeTask = useCallback(() => {
-    setEditing(null);
-    if (openedHere.current) {
-      openedHere.current = false;
-      navigate(-1);
-    } else updateParams({ tarefa: null, comentarios: null });
-  }, [navigate, updateParams]);
-
-  // Voltou (o parametro saiu da URL): a janela fecha.
-  useEffect(() => {
-    if (!linkedId) {
-      openedHere.current = false;
-      setEditing(null);
-    }
-  }, [linkedId]);
+    if (searchParams.get('visao') !== 'calendario') return;
+    const next = new URLSearchParams();
+    ['de', 'escala', 'dia', 'tarefa'].forEach((key) => {
+      const value = searchParams.get(key);
+      if (value) next.set(key, value);
+    });
+    const query = next.toString();
+    navigate(`/agenda${query ? `?${query}` : ''}`, { replace: true });
+  }, [searchParams, navigate]);
 
   // Filtrando por um projeto, a API manda todas as tarefas dele (mesmo pausado ou concluido, e concluidas antigas);
   // na lista "Arquivadas", so as arquivadas.
@@ -234,7 +176,7 @@ export function TasksPage() {
 
   // Tarefa criada pelo topo, restaurada pelo "Desfazer" de um aviso, item que virou tarefa: recarrega.
   useTasksChanged(() => void load(true));
-  // "Nova tarefa" (topo, atalho C, calendario): aqui ela ja vem com os filtros da tela.
+  // "Nova tarefa" (topo, atalho C): aqui ela ja vem com os filtros da tela.
   useNewTaskHandler((request) => setCreating(request));
 
   useEffect(() => {
@@ -408,7 +350,7 @@ export function TasksPage() {
   const dropActivity = (id: string) => setActivities((current) => current.filter((item) => item.id !== id));
 
   /**
-   * Muda um campo sem abrir a tarefa (menu rapido, arrastar no calendario): a tela muda na hora, o pedido vai depois e
+   * Muda um campo sem abrir a tarefa (menu rapido): a tela muda na hora, o pedido vai depois e
    * o aviso oferece "Desfazer", que regrava a tarefa como estava (regras R3 e R4).
    */
   async function saveChanges(activity: Activity, changes: Partial<SaveActivityPayload>, message: string) {
@@ -711,16 +653,6 @@ export function TasksPage() {
               <IconBoard size={15} />
               <span className="segmented__text">Quadro</span>
             </button>
-            <button
-              type="button"
-              className={`segmented__option${showCalendar ? ' segmented__option--active' : ''}`}
-              aria-pressed={showCalendar}
-              aria-label="Calendário"
-              onClick={() => updateParams({ visao: 'calendario', recorte: archivedView ? null : cut })}
-            >
-              <IconCalendarDays size={15} />
-              <span className="segmented__text">Calendário</span>
-            </button>
           </div>
         </div>
       </div>
@@ -772,28 +704,6 @@ export function TasksPage() {
           onRestore={(activity) => void restoreTask(activity)}
           onDelete={setDeleting}
         />
-      ) : showCalendar ? (
-        <Suspense
-          fallback={
-            <section className="panel">
-              <Loading label="Carregando o calendário…" />
-            </section>
-          }
-        >
-          <TaskCalendar
-            activities={visible}
-            mode={calendarMode}
-            anchor={calendarDay}
-            onNavigate={(mode, day) =>
-              updateParams({ escala: mode === 'semana' ? 'semana' : null, dia: day === todayInputValue() ? null : day })
-            }
-            onOpen={openTask}
-            onMove={(activity, day) =>
-              void saveChanges(activity, { dueDate: day }, `${activity.kind === 'Visita' ? 'Visita' : 'Prazo'}: ${shortDate(day)}`)
-            }
-            onCreate={(day) => setCreating({ dueDate: day })}
-          />
-        </Suspense>
       ) : showBoard ? (
         <Suspense
           fallback={
@@ -867,7 +777,7 @@ export function TasksPage() {
       {creating ? (
         <ActivityFormModal
           // O pedido pode trazer o projeto; filtrando por um projeto, ele ja vem escolhido; por um programa, so os
-          // projetos dele aparecem. O setor do filtro e o dia clicado no calendario tambem ja vem escolhidos.
+          // projetos dele aparecem. O setor do filtro tambem ja vem escolhido.
           projectId={
             creating.projectId ??
             (projectFilter && projectFilter !== NO_PROJECT

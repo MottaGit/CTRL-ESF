@@ -91,6 +91,10 @@
   .stat__go { top: 10px; right: 8px; }
   .stat__value { font-size: var(--fs-xl); }
   .header__user-name, .header__user-role { display: none; }
+  /* Topo com busca, agenda, avisos e conta: menos espaco entre eles e o avatar sem a seta, para o nome da tela caber. */
+  .header { gap: 8px; }
+  .header__user { padding-left: 8px; }
+  .account__chevron { display: none; }
   .page-head { flex-direction: column; }
   .page-head__actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
 }

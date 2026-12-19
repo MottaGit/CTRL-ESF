@@ -16,7 +16,7 @@ este arquivo diz **como a tela deve ser**.
 
 ## 1. Estrutura da página
 
-- **P1** O app tem três faixas fixas: menu lateral à esquerda, barra fina no topo (busca, avisos, conta) e o conteúdo. —
+- **P1** O app tem três faixas fixas: menu lateral à esquerda, barra fina no topo (busca, agenda, avisos, conta) e o conteúdo. —
   Jira, Linear, Notion, Asana
 - **P2** O cabeçalho da página segue esta ordem: trilha (opcional), título `h1`, ações à direita na mesma linha do título,
   abas logo abaixo e a barra de ferramentas embaixo das abas. Só um cabeçalho por página, nunca dentro de janela. — ADS (Jira/Trello)
@@ -164,8 +164,10 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **F5** Busca, filtros, visão e aba ficam na URL: o link copiado reabre a mesma tela. — Linear; Trello e Jira (filtro persiste)
 - **F6** Campo de busca tem lupa e rótulo acessível; o texto de exemplo diz o que é buscado ("Buscar tarefa ou projeto").
   No computador, o resultado atualiza enquanto digita, com espera de 300 ms. — ADS; casa (NN/g)
-- **F7** Lista | Quadro | Calendário é um controle segmentado no canto direito da barra, com o mesmo filtro nas três
-  visões. — Jira, Trello, Linear, Asana, Notion (várias visões dos mesmos dados); casa (controle segmentado, já usado no projeto)
+- **F7** Lista | Quadro é um controle segmentado no canto direito da barra, com o mesmo filtro nas duas visões. O
+  calendário não é visão de Tarefas: é a Agenda (ícone do topo), que junta prazos, visitas e datas dos projetos. —
+  Jira, Trello, Linear, Asana, Notion (várias visões dos mesmos dados); casa (controle segmentado, já usado no projeto;
+  Agenda à parte porque mistura tarefas e projetos)
 - **F8** No celular, os filtros abrem num painel (`FilterSheet`) com o botão "Ver N resultados". — Trello (celular); casa (NN/g)
 
 ## 10. Formulários e edição

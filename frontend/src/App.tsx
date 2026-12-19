@@ -17,6 +17,7 @@ function page<M, K extends keyof M>(load: () => Promise<M>, name: K) {
   return lazy(() => load().then((module) => ({ default: module[name] as ComponentType })));
 }
 
+const AgendaPage = page(() => import('./pages/AgendaPage'), 'AgendaPage');
 const AuthorizePage = page(() => import('./pages/AuthorizePage'), 'AuthorizePage');
 const FirstAccessPage = page(() => import('./pages/FirstAccessPage'), 'FirstAccessPage');
 const HelpPage = page(() => import('./pages/HelpPage'), 'HelpPage');
@@ -73,6 +74,7 @@ export function App() {
                 <Route path="/projetos" element={<ProjectsPage />} />
                 <Route path="/projetos/:id" element={<ProjectDetailPage />} />
                 <Route path="/tarefas" element={<TasksPage />} />
+                <Route path="/agenda" element={<AgendaPage />} />
                 <Route path="/programas" element={<Navigate to="/projetos" replace />} />
                 <Route path="/programas/:id" element={<ProgramRedirect />} />
                 <Route path="/programas/:id/editar" element={<ProgramEditPage />} />
