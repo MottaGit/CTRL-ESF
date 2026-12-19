@@ -29,8 +29,9 @@ const SECTIONS: HelpSection[] = [
           <>
             <p>
               A barra de baixo leva a <strong>Início</strong>, <strong>Projetos</strong>, <strong>Tarefas</strong> e{' '}
-              <strong>+ Registrar</strong>; o resto do menu abre nas três linhas, no canto de cima. Para ter o ícone{' '}
-              <strong>CtrlESF</strong> na tela, como um aplicativo:
+              <strong>+ Criar</strong> (nova tarefa ou registro de andamento); o resto do menu abre nas três linhas, no
+              canto de cima. As janelas ocupam a tela toda, e o <strong>voltar</strong> do aparelho fecha a janela aberta.
+              Para ter o ícone <strong>CtrlESF</strong> na tela, como um aplicativo:
             </p>
             <ul>
               <li>
@@ -58,7 +59,8 @@ const SECTIONS: HelpSection[] = [
         question: 'Como encontro um projeto, uma tarefa ou uma pessoa?',
         answer: (
           <p>
-            Na busca do topo (no celular, a lupa). No computador, <strong>Ctrl K</strong> leva direto para ela.
+            Na busca do topo (no celular, a lupa). No computador, <strong>/</strong> ou <strong>Ctrl K</strong> leva
+            direto para ela.
           </p>
         )
       }
@@ -72,7 +74,18 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             No Início, em <strong>Minhas tarefas</strong>, e na tela <strong>Tarefas</strong>, com{' '}
-            <strong>Minhas</strong> marcado.
+            <strong>Minhas</strong> marcado. Os itens de checklist que estão com você (em tarefas de outras pessoas
+            também) aparecem no Início, em <strong>Seus itens</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Como crio uma tarefa de qualquer tela?',
+        answer: (
+          <p>
+            No computador, <strong>Nova tarefa</strong> fica no topo de todas as telas, e a tecla <strong>C</strong> faz
+            o mesmo. No celular, toque no <strong>+</strong> da barra de baixo e escolha <strong>Nova tarefa</strong>.
+            Aberta de dentro de um projeto, a tarefa já nasce nele; na tela Tarefas, com os filtros ligados.
           </p>
         )
       },
@@ -94,8 +107,8 @@ const SECTIONS: HelpSection[] = [
           <p>
             Marque a caixinha ao lado dela, ou abra a tarefa e toque em <strong>Concluir</strong>, no topo da coluna da
             direita. Marcou sem querer? <strong>Desfazer</strong>, ao lado, volta como estava. Para outro status, como{' '}
-            <strong>Bloqueada</strong>, abra a tarefa e troque o status. Tarefa sem responsável que você vai fazer? Abra
-            e toque em <strong>Assumir</strong>.
+            <strong>Bloqueada</strong>, abra a tarefa e troque o status. Tarefa sem responsável que você vai fazer? Toque
+            em <strong>Assumir</strong>, no lugar do responsável, na lista, no quadro ou na própria tarefa.
           </p>
         )
       },
@@ -105,9 +118,42 @@ const SECTIONS: HelpSection[] = [
           <p>
             Abra a tarefa. Clique no título ou na descrição para mudar ali mesmo (<strong>Enter</strong> salva,{' '}
             <strong>Esc</strong> cancela). Responsável, prazo, onde fica e <strong>Urgente</strong> ficam na coluna da
-            direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. No menu{' '}
-            <strong>⋯</strong> ficam <strong>Copiar link</strong> (o link abre a mesma tarefa) e{' '}
-            <strong>Excluir tarefa</strong>.
+            direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. Sem abrir,
+            o <strong>⋯</strong> de cada linha e de cada cartão muda o responsável, o prazo e o urgente, ou arquiva; o
+            aviso de baixo tem <strong>Desfazer</strong>. Dentro da tarefa, o menu <strong>⋯</strong> tem{' '}
+            <strong>Copiar link</strong> (o link abre a mesma tarefa) e <strong>Arquivar tarefa</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Arquivei uma tarefa. Como recupero?',
+        answer: (
+          <p>
+            Logo depois, toque em <strong>Desfazer</strong> no aviso de baixo. Mais tarde, em <strong>Tarefas</strong>,
+            abra <strong>Filtros</strong> › <strong>Situação</strong> › <strong>Arquivadas</strong> e toque em{' '}
+            <strong>Restaurar</strong>: a tarefa volta como estava. A tarefa arquivada sai do quadro, do Início e das
+            contas do projeto. Só a coordenação exclui de vez, e só uma tarefa arquivada.
+          </p>
+        )
+      },
+      {
+        question: 'O que mudou numa tarefa, e quem mudou?',
+        answer: (
+          <p>
+            Abra a tarefa e, em <strong>Atividade</strong>, ligue <strong>Mostrar detalhes</strong>: as mudanças (status,
+            responsável, prazo, checklist, anexos) entram entre os comentários, com quem fez e quando. Quem criou a tarefa
+            aparece no fim da coluna da direita.
+          </p>
+        )
+      },
+      {
+        question: 'Como divido uma tarefa em passos com responsável?',
+        answer: (
+          <p>
+            No <strong>Checklist</strong> da tarefa, o <strong>⋯</strong> de cada item tem{' '}
+            <strong>Responsável e prazo</strong> (a pessoa recebe um aviso e vê o item no Início),{' '}
+            <strong>Virar tarefa</strong> (quando o passo cresceu) e a troca de ordem; no computador, também dá para
+            arrastar o item pela alça.
           </p>
         )
       },
@@ -121,6 +167,27 @@ const SECTIONS: HelpSection[] = [
             <strong>Não iniciadas</strong> ou <strong>Em andamento</strong>, digite o título e aperte{' '}
             <strong>Enter</strong>: a tarefa entra nessa coluna, com o projeto e o responsável do filtro ligado (em{' '}
             <strong>Minhas</strong>, fica com você). Em Bloqueadas não há, porque bloquear pede o motivo.
+          </p>
+        )
+      },
+      {
+        question: 'Como vejo os prazos e as visitas num calendário?',
+        answer: (
+          <p>
+            Em <strong>Tarefas</strong>, escolha <strong>Calendário</strong>, por mês ou por semana. Cada tarefa aparece
+            no dia do prazo, e a visita no dia dela. Arraste para outro dia para mudar a data (no celular, segure antes
+            de arrastar); as sem prazo ficam embaixo, prontas para ganhar um dia. O <strong>+</strong> de um dia cria uma
+            tarefa com aquele prazo. No celular, o mês mostra quantas há em cada dia: toque no dia para ver a lista.
+          </p>
+        )
+      },
+      {
+        question: 'Onde estão as tarefas do projeto?',
+        answer: (
+          <p>
+            A aba <strong>Tarefas</strong> do projeto mostra o resumo e os próximos prazos. Para mexer nelas, toque em{' '}
+            <strong>Abrir no quadro</strong> ou <strong>Ver em lista</strong>: a tela Tarefas abre já filtrada pelo
+            projeto, mesmo pausado, com o quadro, a lista e o calendário.
           </p>
         )
       },
@@ -225,8 +292,21 @@ const SECTIONS: HelpSection[] = [
         question: 'Para que serve o sininho?',
         answer: (
           <p>
-            Avisa o que envolve você: tarefas novas ou vencendo, menções com @, comentários nas suas tarefas e entrada
-            num projeto. Tocar no aviso leva ao lugar certo.
+            Avisa o que envolve você: tarefas novas, vencendo ou atrasadas, itens de checklist para você, menções com @,
+            comentários nas tarefas que você segue e entrada num projeto. Tocar no aviso leva ao lugar certo. Os
+            lembretes de prazo chegam sozinhos, mesmo sem você abrir a plataforma; e-mail a plataforma não manda.
+          </p>
+        )
+      },
+      {
+        question: 'Como acompanho uma tarefa ou um projeto que não é meu?',
+        answer: (
+          <p>
+            Toque em <strong>Seguir</strong>: na tarefa, fica no fim da coluna da direita; no projeto, no topo (no celular,
+            no <strong>⋯</strong>). Quem segue uma tarefa recebe os comentários, a conclusão, o bloqueio e o atraso dela;
+            quem segue um projeto recebe as tarefas novas e as concluídas. Quem cria, comenta ou é responsável já segue a
+            tarefa, e o responsável pelo projeto já segue o projeto. <strong>Seguindo</strong> desliga. Quem é responsável
+            pela tarefa (ou acompanha a visita) recebe os avisos dela enquanto estiver nela.
           </p>
         )
       },

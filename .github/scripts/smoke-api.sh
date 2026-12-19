@@ -155,7 +155,23 @@ if [[ -n $loose ]]; then
   call "$admin" GET "/api/activities/$loose"
   call "$admin" GET /api/activities/board
   expect "any(.[]; .id == \"$loose\")" 'A tarefa sem projeto não apareceu no quadro de tarefas.'
+  # Linha do tempo, seguir, arquivar e restaurar (quem cria ja segue).
+  call "$admin" GET "/api/activities/$loose/history"
+  expect 'any(.[]; .entityType == "Tarefa")' 'A linha do tempo da tarefa veio sem a criação.'
+  call "$admin" GET "/api/activities/$loose/details"
+  expect '.following == true' 'Quem criou a tarefa não ficou seguindo.'
+  call "$admin" PUT "/api/activities/$loose/follow" "${JSON[@]}" -d '{"following":false}'
+  call "$admin" POST "/api/activities/$loose/archive"
+  call "$admin" GET /api/activities/archived
+  expect "any(.[]; .id == \"$loose\")" 'A tarefa arquivada não apareceu nas arquivadas.'
+  call "$admin" GET /api/activities/board
+  expect "all(.[]; .id != \"$loose\")" 'A tarefa arquivada continuou no quadro.'
+  call "$admin" POST "/api/activities/$loose/restore"
+  archived_loose=$loose
 fi
+# Quadro de um projeto so (aba Tarefas do projeto) e seguir o projeto.
+call "$admin" GET "/api/activities/board?projectId=$project"
+call "$admin" GET "/api/projects/$project/follow"
 # Projeto sem programa: volta sem programa e aparece no filtro "Sem programa".
 call "$admin" POST /api/projects "${JSON[@]}" \
   -d "{\"name\":\"Projeto avulso do CI\",\"programId\":null,\"startDate\":\"$today\",\"status\":\"Planejamento\"}"
@@ -244,6 +260,8 @@ deny "$user" GET /api/spreadsheets/template
 deny "$user" POST /api/spreadsheets/export
 deny "$user" GET /api/drive
 deny "$user" GET /api/national/panel
+# Excluir de vez uma tarefa e so da coordenacao (o voluntario arquiva).
+deny "$user" DELETE "/api/activities/${archived_loose:-00000000-0000-0000-0000-000000000000}"
 # Relatorio de outra pessoa do mesmo nucleo: so quem pediu ve e baixa.
 deny "$user" GET "/api/jobs/$report_job/download" 404
 

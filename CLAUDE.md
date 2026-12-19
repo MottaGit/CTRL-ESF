@@ -98,6 +98,14 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   Nada do Drive volta para a plataforma, e excluir projeto ou programa não apaga nada lá. O Google fica atrás de
   `IDriveClient` (`Drive/`; `GoogleDriveClient` com a chave `GoogleDrive:ServiceAccountJson`); nos testes,
   `FakeDriveClient`. Termos e autorizações de imagem nunca vão para o Drive.
+- **Tarefa arquivada:** `Activity.ArchivedAt` preenchido. O filtro global da `Activity` esconde a arquivada (e, pela
+  navegação, o checklist, os comentários, os seguidores e as contas dela) de toda consulta; só quem liga
+  `IncludeArchivedActivities` a vê (lista "Arquivadas", abrir e restaurar). Excluir de vez só vale para a arquivada.
+- **Avisos (sininho, sem e-mail):** vão para voluntários (`NotificationService`). Quem segue fica em
+  `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
+  responsável segue a tarefa, o responsável pelo projeto segue o projeto. O `ReminderWorker` (`BackgroundService`, de
+  hora em hora, `AllOrganizations`) cria os lembretes de prazo e o aviso de atraso; a chave única
+  `(VolunteerId, Key)` impede aviso repetido.
 - **Servidor MCP (IAs):** `/mcp` é uma rota da própria API (`Mcp/McpSetup.cs`, SDK `ModelContextProtocol.AspNetCore`,
   sem estado), só com chave de IA (`AiAccessKey`, esquema `AiKeyAuthentication`, política `Mcp`; o JWT da tela não
   entra lá e a chave não entra no `/api`). A chave vira as mesmas claims do JWT com perfil e núcleo lidos do banco a
@@ -152,7 +160,12 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   resposta do pedido mais recente vale (senão uma resposta lenta do filtro anterior sobrescreve a nova).
 - Janelas: `components/ui/Modal.tsx`. Janela de formulário nova recebe `guardChanges` (clique fora e Esc perguntam
   antes de descartar o que foi digitado). O texto do registro de andamento vira rascunho no aparelho
-  (`utils/drafts.ts`, apagado no "Sair").
+  (`utils/drafts.ts`, apagado no "Sair"). No celular, a janela que não é estreita ocupa a tela e põe uma entrada no
+  histórico, que o "voltar" tira; quem já controla pelo endereço (a tarefa da tela Tarefas, `?tarefa=id`) passa
+  `history={false}`.
+- Tarefas entre telas (`utils/taskEvents.ts`): `requestNewTask` abre "Nova tarefa" (a tela Tarefas atende com os
+  filtros dela; nas outras, o `NewTaskHost` do `AppLayout`) e `emitTasksChanged`/`useTasksChanged` avisam as telas
+  abertas para recarregar depois de criar, restaurar ou virar item em tarefa.
 - Filtros, abas e visões ficam na query string da URL; links antigos são mantidos com redirecionamentos (ver README).
 - CSS em `styles/`, um arquivo por área (`layout.css`, `components.css`, `widgets.css`, `responsive.css`…), todos
   importados por `globals.css` numa ordem que importa (no empate vale a regra de depois); tokens em `:root`

@@ -145,8 +145,9 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   sem prioridade por último)
 - **L4** Concluídas ficam fora da lista padrão e aparecem pelo filtro. A recém-concluída fica riscada no lugar com
   "Desfazer" até a pessoa sair da tela. — Asana (filtro Incompletas; concluída some ou fica acinzentada)
-- **L5** Na linha só se muda o que é de um toque (concluir, status); o resto se edita abrindo o item. — casa (NN/g: edição
-  dentro da tabela só em tabela estreita)
+- **L5** Na linha e no cartão só se muda o que é de um toque: concluir, status e, pelo menu "⋯" (`TaskQuickMenu`),
+  responsável, prazo, urgência e arquivar, sempre com "Desfazer". O resto se edita abrindo o item. — Trello (edição
+  rápida do cartão), Linear (menu de contexto); casa (NN/g: edição dentro da tabela só em tabela estreita)
 - **L6** Passar o mouse destaca a linha inteira, e a linha inteira abre o item. — casa (NN/g: destaque da linha); ADS (S3)
 - **L7** Cabeçalho de tabela fica preso no topo quando a tabela passa de uma tela. — casa (NN/g; os cinco não documentam)
 - **L8** Grupo grande mostra os primeiros itens e "Mostrar mais N" no fim; nada de paginação numerada. — Notion (carregar mais)
@@ -163,8 +164,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **F5** Busca, filtros, visão e aba ficam na URL: o link copiado reabre a mesma tela. — Linear; Trello e Jira (filtro persiste)
 - **F6** Campo de busca tem lupa e rótulo acessível; o texto de exemplo diz o que é buscado ("Buscar tarefa ou projeto").
   No computador, o resultado atualiza enquanto digita, com espera de 300 ms. — ADS; casa (NN/g)
-- **F7** Lista | Quadro é um controle segmentado no canto direito da barra, com o mesmo filtro nas duas visões. — Jira,
-  Trello, Linear, Asana, Notion (várias visões dos mesmos dados); casa (controle segmentado, já usado no projeto)
+- **F7** Lista | Quadro | Calendário é um controle segmentado no canto direito da barra, com o mesmo filtro nas três
+  visões. — Jira, Trello, Linear, Asana, Notion (várias visões dos mesmos dados); casa (controle segmentado, já usado no projeto)
 - **F8** No celular, os filtros abrem num painel (`FilterSheet`) com o botão "Ver N resultados". — Trello (celular); casa (NN/g)
 
 ## 10. Formulários e edição
@@ -269,7 +270,9 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 
 - **M1** Alvo de toque com pelo menos 44 × 44 px. Campo com letra de 16 px e 44 px de altura (letra menor faz o iPhone
   ampliar a tela). — casa (regra já existente; Apple)
-- **M2** Item aberto ocupa a tela toda, e o "voltar" do aparelho fecha. — casa (NN/g: janela de tela cheia no celular)
+- **M2** Janela de conteúdo ou de formulário ocupa a tela toda, e o "voltar" do aparelho fecha (o `Modal` faz sozinho;
+  quem já põe o item no endereço, como `?tarefa=id`, passa `history={false}`). A confirmação (estreita) continua
+  pequena. — casa (NN/g: janela de tela cheia no celular)
 - **M3** Toda tela é conferida em 375 px de largura antes de ser entregue. — casa
 
 ## 17. Antes de entregar uma tela
@@ -287,7 +290,6 @@ Ao mexer numa destas partes, traga-a para a regra; não copie o desvio para tela
 
 - Espaços de 6, 10, 14 e 18 px em vários arquivos de `styles/` (E1).
 - `.panel` tem sombra e `.panel__body` usa 18 px de espaço interno (S1, E1).
-- O aviso de rodapé (`ToastContext`) some em 3,5 s e não tem ação "Desfazer" (R2, R3).
-- Nenhum dos 24 `EmptyState` usa `action` (V1, V2).
+- Quase nenhum `EmptyState` usa `action` (só o da aba Tarefas do projeto) (V1, V2).
 - A visita ainda se edita num formulário à parte da tarefa aberta, e bloquear abre `BlockActivityDialog` por cima dela (FO11, J5).
 - `--text-soft` aparece em texto pequeno que precisa ser lido (H4).

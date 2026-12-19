@@ -9,13 +9,17 @@ acesso liberado pelo núcleo.
 
 ## Principais funcionalidades
 
-- **Início:** as tarefas, os projetos e os aniversariantes de quem está logado.
+- **Início:** as tarefas, os itens de checklist, os projetos e os aniversariantes de quem está logado.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
   metas e resultados somados.
-- **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban, com criação rápida no fim da
-  coluna), com responsável, prazo, checklist, anexos, comentários com menção e visitas.
+- **Tarefas:** dos projetos e dos setores do núcleo, em lista, quadro (kanban, com criação rápida no fim da
+  coluna) ou calendário (prazos e visitas; arrastar muda a data), com responsável, prazo, checklist (cada item com
+  responsável e prazo, e "Virar tarefa"), anexos, comentários com menção, linha do tempo do que mudou e visitas.
+  "Nova tarefa" em qualquer tela (tecla C); responsável, prazo e urgência mudam pelo "⋯" da linha ou do cartão.
+  Tarefa se arquiva (com Desfazer) e volta pelo filtro "Arquivadas"; só a coordenação exclui de vez, e só a
+  arquivada. A aba Tarefas do projeto resume e abre a tela Tarefas filtrada pelo projeto.
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.
@@ -26,8 +30,12 @@ acesso liberado pelo núcleo.
 - **Planilhas:** exportação e importação de projetos e voluntários em Excel.
 - **Google Drive:** cópia automática dos arquivos e registros para o Drive compartilhado do núcleo.
 - **Conexão com IA:** Claude ou ChatGPT podem consultar e atualizar a plataforma, com as permissões de quem conectou.
-- **Também:** busca geral, avisos, histórico de alterações, uso no celular, consulta sem internet e privacidade
-  conforme a LGPD (aceite dos termos e anonimização de voluntários).
+- **Avisos:** no sininho, sem e-mail. Cada pessoa segue tarefas e projetos (quem cria, comenta ou é responsável segue
+  a tarefa sozinho; o responsável pelo projeto segue o projeto) e recebe os comentários, conclusões, bloqueios e
+  tarefas novas deles. Uma rotina do servidor, de hora em hora, cria os lembretes de prazo (hoje e amanhã) e o aviso
+  de atraso, mesmo para quem não abre a plataforma.
+- **Também:** busca geral, histórico de alterações, uso no celular (janelas em tela cheia, que o "voltar" do aparelho
+  fecha), consulta sem internet e privacidade conforme a LGPD (aceite dos termos e anonimização de voluntários).
 
 ## Núcleos e perfis de acesso
 
@@ -36,8 +44,8 @@ Vários núcleos (Porto Alegre, Curitiba…) usam a mesma plataforma, e cada um 
 | Perfil | O que pode fazer |
 | --- | --- |
 | **Administrador** | tudo no núcleo, inclusive usuários, configurações e exclusão de projetos |
-| **Coordenador** | criar e editar projetos, programas, voluntários e indicadores; dar acesso a voluntários |
-| **Usuário** | consultar o núcleo; criar e atualizar tarefas, registros de andamento, indicadores e arquivos |
+| **Coordenador** | criar e editar projetos, programas, voluntários e indicadores; dar acesso a voluntários; excluir de vez tarefas arquivadas |
+| **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; registros de andamento, indicadores e arquivos |
 | **Gestão nacional** | área Nacional: núcleos, indicadores nacionais e painel consolidado |
 
 ## Tecnologia
