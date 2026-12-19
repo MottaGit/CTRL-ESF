@@ -1,18 +1,29 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { IconClose } from '../components/ui/Icons';
 
+/** Botao dentro do aviso (ex.: "Desfazer"); clicar fecha o aviso. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface Toast {
   id: number;
   message: string;
   kind: 'default' | 'error';
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
-  notify: (message: string) => void;
+  /** Com action, o aviso fica 8 s (tempo de achar o botao). */
+  notify: (message: string, action?: ToastAction) => void;
   notifyError: (message: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+
+// Quanto tempo cada aviso fica: o com acao precisa de tempo para a pessoa ler e clicar.
+const DURATION = { default: 3500, action: 8000, error: 6000 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -22,17 +33,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const push = useCallback(
-    (message: string, kind: Toast['kind']) => {
+    (message: string, kind: Toast['kind'], action?: ToastAction) => {
       const id = Date.now() + Math.random();
-      setToasts((current) => [...current, { id, message, kind }]);
-      window.setTimeout(() => dismiss(id), kind === 'error' ? 6000 : 3500);
+      setToasts((current) => [...current, { id, message, kind, action }]);
+      const duration = kind === 'error' ? DURATION.error : action ? DURATION.action : DURATION.default;
+      window.setTimeout(() => dismiss(id), duration);
     },
     [dismiss]
   );
 
   const value = useMemo<ToastContextValue>(
     () => ({
-      notify: (message: string) => push(message, 'default'),
+      notify: (message: string, action?: ToastAction) => push(message, 'default', action),
       notifyError: (message: string) => push(message, 'error')
     }),
     [push]
@@ -45,7 +57,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast${toast.kind === 'error' ? ' toast--error' : ''}`} role="status">
             <span>{toast.message}</span>
-            <button type="button" className="toast__close" onClick={() => dismiss(toast.id)} aria-label="Fechar aviso">
+            {toast.action ? (
+              <button
+                type="button"
+                className="toast__action"
+                onClick={() => {
+                  dismiss(toast.id);
+                  toast.action?.onClick();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`toast__close${toast.action ? '' : ' ml-auto'}`}
+              onClick={() => dismiss(toast.id)}
+              aria-label="Fechar aviso"
+            >
               <IconClose size={14} />
             </button>
           </div>

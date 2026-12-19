@@ -180,7 +180,20 @@
   align-items: flex-start;
 }
 .toast--error { background: var(--danger-strong); }
-.toast__close { margin-left: auto; background: transparent; border: 0; color: inherit; opacity: 0.7; cursor: pointer; }
+.toast__close { background: transparent; border: 0; color: inherit; opacity: 0.7; cursor: pointer; }
+/* "Desfazer" e outras acoes do aviso: texto em destaque antes do X. */
+.toast__action {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
 /* Cabecalho da janela com titulo editavel e o menu "..." antes do X */
 .modal__heading { flex: 1 1 auto; min-width: 0; }

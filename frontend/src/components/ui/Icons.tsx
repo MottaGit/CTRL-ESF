@@ -360,3 +360,49 @@ export const IconEyeOff = (p: IconProps) =>
     </>,
     p
   );
+
+/** Arquivar: caixa com tampa (tarefa sai das listas e volta com "Restaurar"). */
+export const IconArchive = (p: IconProps) =>
+  svg(
+    <>
+      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+      <path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9" />
+      <path d="M10 13h4" />
+    </>,
+    p
+  );
+
+/** Restaurar: seta voltando. */
+export const IconRestore = (p: IconProps) =>
+  svg(
+    <>
+      <path d="M4 10a8 8 0 1 1 2.3 5.7" />
+      <path d="M4 4v6h6" />
+    </>,
+    p
+  );
+
+/** Alca para arrastar (seis pontos). */
+export const IconGrip = (p: IconProps) =>
+  svg(
+    <>
+      <circle cx="9" cy="6" r="1" />
+      <circle cx="15" cy="6" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="9" cy="18" r="1" />
+      <circle cx="15" cy="18" r="1" />
+    </>,
+    p
+  );
+
+/** Virar tarefa: seta saindo de uma caixa. */
+export const IconPromote = (p: IconProps) =>
+  svg(
+    <>
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9 9" />
+      <path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+    </>,
+    p
+  );
