@@ -5,15 +5,17 @@ import type { HomeProject, ProjectListItem } from '../../types/api';
 import { ProgramMark } from '../programs/ProgramMark';
 import { TextInput } from '../ui/Field';
 import { Loading } from '../ui/Feedback';
-import { IconChecklist, IconHome, IconPlus, IconProjects, IconSearch } from '../ui/Icons';
+import { requestNewTask } from '../../utils/taskEvents';
+import { IconChecklist, IconEdit, IconHome, IconPlus, IconProjects, IconSearch } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
 
 /** Busca sem diferenciar maiusculas nem acentos. */
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /**
- * Barra fixa embaixo da tela no celular: Inicio, Projetos, Tarefas e "Registrar" (escolhe o projeto e abre o
- * registro de andamento dele). No computador ela nao aparece; o menu lateral faz esse papel.
+ * Barra fixa embaixo da tela no celular: Inicio, Projetos, Tarefas e "Criar" (nova tarefa ou registro de andamento,
+ * que escolhe o projeto e abre o registro dele). No computador ela nao aparece; o menu lateral e o "Nova tarefa" do
+ * topo fazem esse papel.
  */
 export function BottomBar() {
   const { pathname } = useLocation();
@@ -45,7 +47,7 @@ export function BottomBar() {
           <span className="bottom-bar__ring">
             <IconPlus size={20} />
           </span>
-          Registrar
+          Criar
         </button>
       </nav>
 
@@ -54,8 +56,47 @@ export function BottomBar() {
   );
 }
 
-/** "Registrar andamento em qual projeto?": os da pessoa primeiro, depois os demais em andamento. */
+/**
+ * "+" da barra: primeiro o que criar (tarefa ou registro de andamento); no registro, em qual projeto (os da pessoa
+ * primeiro, depois os demais em andamento). Tudo na mesma janela, sem abrir outra por cima (regra J5).
+ */
 function RegisterPicker({ onClose }: { onClose: () => void }) {
+  const [step, setStep] = useState<'escolher' | 'registro'>('escolher');
+
+  if (step === 'escolher') {
+    return (
+      <Modal title="Criar" size="narrow" onClose={onClose}>
+        <div className="create-choice">
+          <button
+            type="button"
+            className="create-choice__option"
+            onClick={() => {
+              onClose();
+              requestNewTask();
+            }}
+          >
+            <IconChecklist size={22} />
+            <span>
+              <strong>Nova tarefa</strong>
+              <span className="create-choice__hint">Algo a fazer, com responsável e prazo</span>
+            </span>
+          </button>
+          <button type="button" className="create-choice__option" onClick={() => setStep('registro')}>
+            <IconEdit size={22} />
+            <span>
+              <strong>Registrar andamento</strong>
+              <span className="create-choice__hint">O que aconteceu num projeto, com fotos</span>
+            </span>
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+  return <ProjectPicker onClose={onClose} />;
+}
+
+/** "Registrar andamento em qual projeto?": os da pessoa primeiro, depois os demais em andamento. */
+function ProjectPicker({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [mine, setMine] = useState<HomeProject[] | null>(null);
   const [all, setAll] = useState<ProjectListItem[] | null>(null);

@@ -8,6 +8,7 @@ import { IconMenu } from '../ui/Icons';
 import { AccountMenu } from './AccountMenu';
 import { BottomBar } from './BottomBar';
 import { GlobalSearch } from './GlobalSearch';
+import { NewTaskButton, NewTaskHost } from './NewTask';
 import { NotificationBell } from './NotificationBell';
 import { TermsGate } from './TermsGate';
 import { Sidebar } from './Sidebar';
@@ -78,6 +79,7 @@ export function AppLayout() {
           {hasNucleo ? (
             <>
               <GlobalSearch />
+              <NewTaskButton />
               <NotificationBell />
             </>
           ) : null}
@@ -95,7 +97,12 @@ export function AppLayout() {
           </Suspense>
         </main>
 
-        {hasNucleo ? <BottomBar /> : null}
+        {hasNucleo ? (
+          <>
+            <BottomBar />
+            <NewTaskHost />
+          </>
+        ) : null}
 
         <TermsGate />
       </div>

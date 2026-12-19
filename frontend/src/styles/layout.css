@@ -250,3 +250,10 @@
 }
 .section__head h2 { font-size: var(--fs-md); }
 .section__head .section__actions { margin-left: auto; display: flex; gap: 8px; }
+
+/* "Nova tarefa" do topo (atalho C): no celular, o "+" da barra de baixo faz esse papel (mesma largura em que ela
+   aparece). Com .btn no seletor para vencer o display do botao, que vem depois. */
+.header__new { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .btn.header__new { display: none; }
+}

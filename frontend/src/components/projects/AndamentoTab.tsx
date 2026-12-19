@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Activity, ProjectDetail } from '../../types/api';
 import { dueDateTitle } from '../../utils/format';
 import { Avatar } from '../ui/Avatar';
-import { dueText, peopleLabel } from '../tasks/taskUtils';
+import { dueText, peopleLabel, projectTasksPath } from '../tasks/taskUtils';
 import { UpdatesSection } from './UpdatesSection';
 
 /** Quantas tarefas e pessoas aparecem na lateral antes do "Ver todas". */
@@ -61,7 +61,7 @@ function NextTasks({ project, onOpenTab }: { project: ProjectDetail; onOpenTab: 
         <ul className="side-list">
           {open.slice(0, SIDE_TASKS).map((activity) => (
             <li key={activity.id}>
-              <Link className="side-list__item" to={`/projetos/${project.id}?aba=tarefas&tarefa=${activity.id}`}>
+              <Link className="side-list__item" to={projectTasksPath(project.id, { tarefa: activity.id })}>
                 <span className="side-list__title">{activity.title}</span>
                 <span className="side-list__meta">
                   {activity.kind === 'Visita' ? 'Visita: ' : ''}

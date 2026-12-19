@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { searchApi } from '../../api/endpoints';
+import { isTyping, modalOpen } from '../../utils/keyboard';
+import { projectTasksPath, taskPath } from '../tasks/taskUtils';
 import type { SearchResults } from '../../types/api';
 import { activityStatusLabel, formatDate, projectStatusLabel, sectorLabel } from '../../utils/format';
 import { ProgramMark } from '../programs/ProgramMark';
@@ -35,7 +37,7 @@ function flatten(results: SearchResults): ResultItem[] {
       group: 'Tarefas',
       label: a.title,
       meta: `${a.projectName ?? `Setor ${sectorLabel(a.sector)}`} · ${activityStatusLabel(a.status)}`,
-      to: a.projectId ? `/projetos/${a.projectId}?aba=tarefas&tarefa=${a.id}` : `/tarefas?tarefa=${a.id}`,
+      to: a.projectId ? projectTasksPath(a.projectId, { tarefa: a.id }) : taskPath(a.id),
       icon: <span className="global-search__glyph">✓</span>
     })),
     ...results.volunteers.map((v) => ({
@@ -91,10 +93,17 @@ export function GlobalSearch() {
   const items = useMemo(() => (results ? flatten(results) : []), [results]);
   const term = query.trim();
 
-  // Ctrl+K / ⌘K em qualquer tela.
+  // Ctrl+K / ⌘K em qualquer tela; "/" fora de campo de texto e sem janela aberta (regra N3).
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      const slash =
+        event.key === '/' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !isTyping(event.target) &&
+        !modalOpen();
+      if (slash || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
         event.preventDefault();
         setOpen(true);
         window.setTimeout(() => input.current?.focus(), 0);

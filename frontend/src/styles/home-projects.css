@@ -386,6 +386,27 @@
   cursor: pointer;
 }
 .register-picker button:hover { background: var(--surface-soft); }
+/* "+" da barra do celular: o que criar. */
+.create-choice { display: grid; gap: 8px; }
+.create-choice__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.create-choice__option:hover { background: var(--surface-hover); }
+.create-choice__option > svg { flex: 0 0 auto; color: var(--accent-text); }
+.create-choice__option > span { display: grid; gap: 2px; }
+.create-choice__hint { font-size: var(--fs-sm); color: var(--text-muted); }
 .composer-panel { scroll-margin-top: 76px; }
 @media (max-width: 760px) {
   /* Os avisos de confirmacao sobem acima da barra de baixo. */
@@ -471,6 +492,9 @@
   /* Minhas | Todas, Filtros e Lista | Quadro nao cabem com texto numa linha: Lista e Quadro ficam so com o icone. */
   .task-toolbar .segmented__text { display: none; }
   .task-toolbar .toolbar__right .segmented__option { padding: 0 10px; }
+  /* Com Lista | Quadro | Calendario e um filtro ligado ("Filtros (1)"), a linha passava de 375 px: o botao fica so
+     com o texto. */
+  .task-toolbar .filter-sheet__toggle svg { display: none; }
 }
 
 /* Etiquetas dos filtros ligados, cada uma com o x que tira o filtro. */

@@ -14,6 +14,7 @@ import { AvailabilityCallout } from '../components/volunteers/Availability';
 import { ProgramMark } from '../components/programs/ProgramMark';
 import { SectorTag } from '../components/tasks/SectorTag';
 import { ActivityCounters } from '../components/projects/ActivityCounters';
+import { stepDue } from '../components/projects/ActivityExtras';
 import { ActivityFormModal } from '../components/projects/ActivityFormModal';
 import { groupByDue } from '../components/tasks/TaskList';
 import { VisitBadge } from '../components/tasks/TaskPeople';
@@ -26,15 +27,17 @@ import { Progress } from '../components/ui/Progress';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { keepForOffline } from '../offline/offline';
-import type { Activity, Dashboard, HomeProject, IdleVolunteer, SetupStatus, Volunteer } from '../types/api';
+import type { Activity, Dashboard, HomeProject, IdleVolunteer, MyChecklistItem, SetupStatus, Volunteer } from '../types/api';
 import {
   UNLINKED_MESSAGE,
   birthdayLabel,
   birthdayOffset,
   displayName,
   dueDateTitle,
+  sectorLabel,
   timeAgoPhrase
 } from '../utils/format';
+import { useTasksChanged } from '../utils/taskEvents';
 
 /** Quantas das minhas tarefas aparecem no Inicio (o resto fica em Tarefas). */
 const MY_TASKS_VISIBLE = 8;
@@ -64,18 +67,26 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<Activity | null>(null);
+  // "Seus itens" fica na tela durante a visita depois de aparecer: marcar o ultimo item nao some com ele (o item fica
+  // riscado, e desmarcar desfaz).
+  const [hasChecklist, setHasChecklist] = useState(false);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      setData(await dashboardApi.get());
+      const loaded = await dashboardApi.get();
+      setData(loaded);
+      if (loaded.myChecklistItems.length > 0) setHasChecklist(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível carregar o início.');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  // Tarefa criada pelo "Nova tarefa" do topo, restaurada ou que virou de um item: o Inicio se atualiza.
+  useTasksChanged(() => void load(true));
 
   useEffect(() => {
     void load();
@@ -138,6 +149,9 @@ export function HomePage() {
       <div className="grid-sidebar home">
         <div className="home__col">
           <MyTasksPanel tasks={data.myTasks} total={data.mine?.open ?? 0} onOpen={setOpened} onChanged={() => void load(true)} />
+          {hasChecklist ? (
+            <MyChecklistPanel items={data.myChecklistItems} onOpen={setOpened} onChanged={() => void load(true)} />
+          ) : null}
           {canManage ? <IdlePanel people={data.idle} /> : null}
         </div>
 
@@ -428,6 +442,96 @@ function MyTasksPanel({ tasks, total, onOpen, onChanged }: MyTasksPanelProps) {
           ) : null}
         </div>
       )}
+    </section>
+  );
+}
+
+interface MyChecklistPanelProps {
+  items: MyChecklistItem[];
+  onOpen: (activity: Activity) => void;
+  onChanged: () => void;
+}
+
+/**
+ * Seus itens: passos de checklist que estao com a pessoa (em tarefas de outros ou nas dela), pelo prazo. Marcar conclui
+ * o passo na hora, riscado no lugar com "Desfazer"; clicar abre a tarefa do passo.
+ */
+function MyChecklistPanel({ items, onOpen, onChanged }: MyChecklistPanelProps) {
+  const { notifyError } = useToast();
+  // Marcados nesta visita: ficam riscados (a API so manda os pendentes).
+  const [checked, setChecked] = useState<Map<string, MyChecklistItem>>(() => new Map());
+
+  async function toggle(item: MyChecklistItem, done: boolean) {
+    setChecked((current) => {
+      const next = new Map(current);
+      if (done) next.set(item.id, item);
+      else next.delete(item.id);
+      return next;
+    });
+    try {
+      await activitiesApi.updateChecklistItem(item.id, { done });
+      onChanged();
+    } catch (err) {
+      setChecked((current) => {
+        const next = new Map(current);
+        if (done) next.delete(item.id);
+        else next.set(item.id, item);
+        return next;
+      });
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível atualizar o item.');
+    }
+  }
+
+  async function open(item: MyChecklistItem) {
+    try {
+      onOpen(await activitiesApi.get(item.activityId));
+    } catch (err) {
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível abrir a tarefa.');
+    }
+  }
+
+  const shown = [...items.filter((item) => !checked.has(item.id)), ...checked.values()];
+
+  return (
+    <section className="panel">
+      <div className="panel__head">
+        <h2>Seus itens</h2>
+        <span className="tab__count num">{items.length}</span>
+      </div>
+      <ul className="task-list__items">
+        {shown.map((item) => {
+          const done = checked.has(item.id);
+          const due = item.dueDate ? stepDue(item.dueDate, done) : null;
+          return (
+            <li key={item.id} className={`task-row${done ? ' task-row--done' : ''}`}>
+              <label className="check-hit" title={done ? 'Desmarcar item' : 'Marcar como feito'}>
+                <input
+                  type="checkbox"
+                  className="task-row__check"
+                  checked={done}
+                  aria-label={done ? `Desmarcar "${item.text}"` : `Marcar "${item.text}" como feito`}
+                  onChange={(event) => void toggle(item, event.target.checked)}
+                />
+              </label>
+              <button type="button" className="task-row__main" onClick={() => void open(item)}>
+                <span className="task-row__title">{item.text}</span>
+                <span className="task-row__meta">
+                  <span className="task-row__project">
+                    {item.activityTitle} · {item.projectName ?? `Setor ${sectorLabel(item.sector)}`}
+                  </span>
+                </span>
+              </button>
+              {done ? (
+                <button type="button" className="task-row__undo" onClick={() => void toggle(item, false)}>
+                  Desfazer
+                </button>
+              ) : due ? (
+                <span className={`task-row__due checklist__due${due.tone}`}>{due.text}</span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

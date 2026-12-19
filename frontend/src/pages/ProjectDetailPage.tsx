@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { programsApi, projectsApi, volunteersApi } from '../api/endpoints';
+import { activitiesApi, programsApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { AboutTab } from '../components/projects/AboutTab';
-import { ActivitiesTab } from '../components/projects/ActivitiesTab';
 import { AndamentoTab } from '../components/projects/AndamentoTab';
 import { CloseProjectDialog } from '../components/projects/CloseProjectDialog';
 import { FilesTab } from '../components/projects/FilesTab';
 import { ProjectFormModal } from '../components/projects/ProjectFormModal';
 import { ProjectStatusStrip } from '../components/projects/ProjectStatusStrip';
+import { ProjectTasksSummary } from '../components/projects/ProjectTasksSummary';
 import { TeamTab } from '../components/projects/TeamTab';
+import { projectTasksPath } from '../components/tasks/taskUtils';
 import { ReportDialog } from '../components/reports/ReportDialog';
 import { NeutralBadge, StatusSelect } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Alert, Loading } from '../components/ui/Feedback';
-import { IconCalendar, IconCheck, IconChevronLeft, IconDownload, IconEdit, IconFolder } from '../components/ui/Icons';
+import { IconBell, IconCalendar, IconCheck, IconChevronLeft, IconDownload, IconEdit, IconFolder } from '../components/ui/Icons';
 import { Menu } from '../components/ui/Menu';
 import { ScrollTabs } from '../components/ui/ScrollTabs';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +23,7 @@ import { useToast } from '../context/ToastContext';
 import type { Program, ProjectDetail, ProjectStatus, Volunteer } from '../types/api';
 import { deadlineLabel, isPastProjectStatus } from '../utils/format';
 import { projectsListPath } from '../utils/listState';
+import { useTasksChanged } from '../utils/taskEvents';
 import { useLatestRequest } from '../utils/useLatestRequest';
 
 type TabKey = 'updates' | 'activities' | 'team' | 'files' | 'about';
@@ -71,17 +73,34 @@ export function ProjectDetailPage() {
   const tab = tabFromParam(searchParams.get('aba'));
   // "Registrar" (Inicio, barra do celular): abre no Andamento com o cursor no campo de registro.
   const [registering] = useState(() => searchParams.get('registrar') === '1');
-  const onlyLateActivities = searchParams.get('filtro') === 'atrasadas';
-  const activityAssignee = searchParams.get('responsavel') ?? '';
 
-  /** Troca de aba; na aba Tarefas, os filtros "so atrasadas" e de responsavel vao junto na URL. */
+  /**
+   * Troca de aba. As tarefas atrasadas (faixa de situacao) e as de uma pessoa (Equipe) abrem na tela Tarefas, ja
+   * filtradas pelo projeto: e la que se mexe nelas.
+   */
   function openTab(key: TabKey, filter?: 'atrasadas', assignee?: string) {
+    if (key === 'activities' && (filter || assignee)) {
+      navigate(projectTasksPath(id, filter ? { recorte: filter } : { responsavel: assignee! }));
+      return;
+    }
     const next = new URLSearchParams();
     if (key !== 'updates') next.set('aba', TAB_PARAMS[key]);
-    if (filter) next.set('filtro', filter);
-    if (assignee) next.set('responsavel', assignee);
     setSearchParams(next, { replace: true });
   }
+
+  // Links antigos da aba Tarefas (aviso, busca, link copiado): a tarefa e os filtros agora moram na tela Tarefas.
+  useEffect(() => {
+    const linked = searchParams.get('tarefa') ?? searchParams.get('atividade');
+    const lateFilter = searchParams.get('filtro') === 'atrasadas';
+    const assignee = searchParams.get('responsavel');
+    if (tab !== 'activities' || (!linked && !lateFilter && !assignee)) return;
+    const extra: Record<string, string> = {};
+    if (linked) extra.tarefa = linked;
+    if (linked && searchParams.get('comentarios') === '1') extra.comentarios = '1';
+    if (lateFilter) extra.recorte = 'atrasadas';
+    if (assignee) extra.responsavel = assignee === 'sem' ? 'nenhum' : assignee;
+    navigate(projectTasksPath(id, extra), { replace: true });
+  }, [tab, searchParams, id, navigate]);
 
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
@@ -112,6 +131,32 @@ export function ProjectDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Tarefa criada pelo "Nova tarefa" (topo ou aba Tarefas): os numeros do projeto se atualizam.
+  useTasksChanged(() => void load());
+
+  // Seguir o projeto: recebe no sininho as tarefas novas e as concluidas dele. Sem voluntario vinculado, nao aparece.
+  const [following, setFollowing] = useState<boolean | null>(null);
+  useEffect(() => {
+    setFollowing(null);
+    activitiesApi
+      .projectFollow(id)
+      .then((state) => setFollowing(state.following))
+      .catch(() => setFollowing(null));
+  }, [id]);
+
+  async function toggleFollow() {
+    if (following === null) return;
+    const next = !following;
+    setFollowing(next);
+    try {
+      await activitiesApi.setProjectFollow(id, next);
+      notify(next ? 'Você vai receber os avisos deste projeto' : 'Você deixou de seguir o projeto');
+    } catch (err) {
+      setFollowing(!next);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível mudar o seguir do projeto.');
+    }
+  }
 
   useEffect(() => {
     volunteersApi.list(undefined, true).then(setVolunteers).catch(() => undefined);
@@ -222,6 +267,17 @@ export function ProjectDetailPage() {
         </div>
 
         <div className="page-head__actions">
+          {following !== null ? (
+            <Button
+              className={canManage ? 'only-desktop' : undefined}
+              icon={<IconBell size={15} />}
+              aria-pressed={following}
+              title={following ? 'Você recebe no sininho as tarefas novas e concluídas do projeto' : 'Receber no sininho as tarefas novas e concluídas do projeto'}
+              onClick={() => void toggleFollow()}
+            >
+              {following ? 'Seguindo' : 'Seguir'}
+            </Button>
+          ) : null}
           {/* No celular, com o Editar ao lado, o relatorio vai para o "..." e sobra espaco para o conteudo. */}
           <Button
             className={canManage ? 'only-desktop' : undefined}
@@ -238,7 +294,18 @@ export function ProjectDetailPage() {
               <span className="only-mobile">
                 <Menu
                   label={`Mais ações de ${project.name}`}
-                  items={[{ label: 'Gerar relatório', icon: <IconDownload size={14} />, onSelect: () => setReporting(true) }]}
+                  items={[
+                    ...(following !== null
+                      ? [
+                          {
+                            label: following ? 'Deixar de seguir' : 'Seguir projeto',
+                            icon: <IconBell size={14} />,
+                            onSelect: () => void toggleFollow()
+                          }
+                        ]
+                      : []),
+                    { label: 'Gerar relatório', icon: <IconDownload size={14} />, onSelect: () => setReporting(true) }
+                  ]}
                 />
               </span>
             </>
@@ -282,18 +349,7 @@ export function ProjectDetailPage() {
       {tab === 'updates' ? (
         <AndamentoTab project={project} onChanged={() => void load()} onOpenTab={openTab} focusComposer={registering} />
       ) : null}
-      {tab === 'activities' ? (
-        <ActivitiesTab
-          project={project}
-          volunteers={volunteers}
-          onlyLate={onlyLateActivities}
-          assignee={activityAssignee}
-          onUrlFiltersChange={(filters) =>
-            openTab('activities', filters.onlyLate ? 'atrasadas' : undefined, filters.assignee)
-          }
-          onChanged={() => void load()}
-        />
-      ) : null}
+      {tab === 'activities' ? <ProjectTasksSummary project={project} /> : null}
       {tab === 'team' ? (
         <TeamTab
           project={project}
@@ -314,7 +370,7 @@ export function ProjectDetailPage() {
           onClosed={handleClosed}
           onOpenTasks={() => {
             setClosing(null);
-            openTab('activities');
+            navigate(projectTasksPath(id));
           }}
         />
       ) : null}

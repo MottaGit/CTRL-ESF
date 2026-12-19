@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import { notificationsApi } from '../../api/endpoints';
 import type { AppNotification } from '../../types/api';
 import { UNLINKED_MESSAGE, timeAgo } from '../../utils/format';
+import { projectTasksPath, taskPath } from '../tasks/taskUtils';
 import { Loading } from '../ui/Feedback';
 import { IconBell } from '../ui/Icons';
 import { usePopover } from '../ui/usePopover';
@@ -12,20 +13,20 @@ import { usePopover } from '../ui/usePopover';
 const POLL_MS = 60_000;
 
 /**
- * Para onde o aviso leva: a propria tarefa (na aba Tarefas do projeto ou, sem projeto, na tela Tarefas), quando e de
- * uma; senao, o projeto. Os
- * de relatorio e planilha prontos levam a tela com a lista "Gerados recentemente", de onde se baixa.
+ * Para onde o aviso leva: a propria tarefa, na tela Tarefas (filtrada pelo projeto dela, quando tem um), quando e de
+ * uma; senao, o projeto. Os de relatorio e planilha prontos levam a tela com a lista "Gerados recentemente", de onde se
+ * baixa.
  */
 function linkFor(notification: AppNotification) {
   if (notification.type === 'ReportFinished') return '/relatorios';
   if (notification.type === 'SpreadsheetFinished') return '/configuracoes?aba=planilhas';
   // Aviso de comentario ou mencao: a tarefa abre ja nos comentarios.
-  const comments =
-    notification.type === 'CommentMention' || notification.type === 'ActivityCommented' ? '&comentarios=1' : '';
-  if (notification.activityId && !notification.projectId) return `/tarefas?tarefa=${notification.activityId}${comments}`;
-  if (!notification.projectId) return null;
-  if (!notification.activityId) return `/projetos/${notification.projectId}`;
-  return `/projetos/${notification.projectId}?aba=tarefas&tarefa=${notification.activityId}${comments}`;
+  const comments: Record<string, string> =
+    notification.type === 'CommentMention' || notification.type === 'ActivityCommented' ? { comentarios: '1' } : {};
+  if (notification.activityId && notification.projectId)
+    return projectTasksPath(notification.projectId, { ...comments, tarefa: notification.activityId });
+  if (notification.activityId) return taskPath(notification.activityId, comments);
+  return notification.projectId ? `/projetos/${notification.projectId}` : null;
 }
 
 /**
