@@ -4,11 +4,11 @@ import { activitiesApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { clearDraft, commentDraftKey, loadCommentDraft, saveCommentDraft } from '../../utils/drafts';
-import type { ActivityComment, Mention, Mentionable } from '../../types/api';
+import type { ActivityComment, AuditEntry, Mention, Mentionable } from '../../types/api';
 import { SENSITIVE_DATA_HINT, formatDateTime, timeAgo } from '../../utils/format';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
-import { ConfirmDialog } from '../ui/Feedback';
+import { ConfirmDialog, Loading } from '../ui/Feedback';
 import { linkify } from '../ui/Linkify';
 
 /** Sem acento e em minusculas, para achar "Joao" digitando "joão" e vice-versa. */
@@ -16,7 +16,6 @@ const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').to
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Texto do comentario com as mencoes (@Nome) destacadas. */
 /** Texto do comentario com as mencoes destacadas e os enderecos virando links. */
 function withMentions(text: string, mentions: Mention[]): ReactNode {
   if (mentions.length === 0) return linkify(text);
@@ -32,18 +31,79 @@ function withMentions(text: string, mentions: Mention[]): ReactNode {
   );
 }
 
+// "Mostrar detalhes" fica como a pessoa deixou, neste aparelho.
+const DETAILS_KEY = 'esf.tarefa.detalhes';
+
+/** O passo do checklist sem o titulo da tarefa que o historico poe na frente ("Tarefa: passo"). */
+function stepText(label: string, activityTitle: string) {
+  for (const prefix of [`${activityTitle}: `, 'Tarefa: ']) if (label.startsWith(prefix)) return label.slice(prefix.length);
+  return label;
+}
+
+/** Frase de uma linha do historico, dentro da tarefa: "mudou o prazo", "marcou como feito: Trena"... */
+function describeChange(entry: AuditEntry, activityTitle: string): { text: string; changes: AuditEntry['changes'] } {
+  if (entry.entityType === 'Checklist') {
+    const step = `“${stepText(entry.entityLabel, activityTitle)}”`;
+    if (entry.action === 'Created') return { text: `incluiu no checklist ${step}`, changes: [] };
+    if (entry.action === 'Deleted') return { text: `tirou do checklist ${step}`, changes: [] };
+    const doneChange = entry.changes.find((change) => change.field === 'Feito');
+    if (doneChange && entry.changes.length === 1)
+      return { text: `${doneChange.after === 'sim' ? 'marcou como feito' : 'desmarcou'} ${step}`, changes: [] };
+    return { text: `mudou no checklist ${step}`, changes: entry.changes };
+  }
+  if (entry.entityType === 'Arquivo') {
+    if (entry.action === 'Created') return { text: `anexou “${entry.entityLabel}”`, changes: [] };
+    if (entry.action === 'Deleted') return { text: `removeu o anexo “${entry.entityLabel}”`, changes: [] };
+    return { text: `mudou o anexo “${entry.entityLabel}”`, changes: entry.changes };
+  }
+  if (entry.action === 'Created') return { text: 'criou a tarefa', changes: [] };
+  if (entry.action === 'Deleted') return { text: 'excluiu a tarefa', changes: [] };
+  const archived = entry.changes.find((change) => change.field === 'Arquivada');
+  if (archived) {
+    const rest = entry.changes.filter((change) => change !== archived);
+    return { text: archived.after === '—' ? 'restaurou a tarefa' : 'arquivou a tarefa', changes: rest };
+  }
+  if (entry.changes.length === 1) {
+    const [change] = entry.changes;
+    return { text: `mudou ${change.field.toLowerCase()}`, changes: entry.changes };
+  }
+  return { text: 'mudou a tarefa', changes: entry.changes };
+}
+
 interface ActivityCommentsProps {
   activityId: string;
+  /** Titulo da tarefa (para tirar do texto dos passos na linha do tempo). */
+  activityTitle: string;
   initial: ActivityComment[];
   onChanged: () => void;
   /** Veio de um aviso de comentario: rola a janela ate aqui. */
   focus?: boolean;
-  /** Etiqueta de quem vem primeiro na lista do  a equipe do projeto ou, na tarefa sem projeto, o setor. */
+  /** Etiqueta de quem vem primeiro na lista do @: a equipe do projeto ou, na tarefa sem projeto, o setor. */
   teamLabel?: string;
+  /** Tarefa arquivada: le, mas nao comenta. */
+  readOnly?: boolean;
+  /** Muda quando a tarefa mudou na janela: o historico recarrega, se estiver aberto. */
+  refreshKey?: number;
 }
 
-/** Comentarios da atividade: lista, escrever com @mencao, editar e apagar. */
-export function ActivityComments({ activityId, initial, onChanged, focus = false, teamLabel = 'equipe' }: ActivityCommentsProps) {
+type TimelineItem =
+  | { kind: 'comment'; at: string; comment: ActivityComment }
+  | { kind: 'change'; at: string; entry: AuditEntry };
+
+/**
+ * Atividade da tarefa: comentarios (escrever com @mencao, editar e apagar) e, com "Mostrar detalhes", o que mudou na
+ * tarefa, no checklist e nos anexos, tudo numa linha do tempo.
+ */
+export function ActivityComments({
+  activityId,
+  activityTitle,
+  initial,
+  onChanged,
+  focus = false,
+  teamLabel = 'equipe',
+  readOnly = false,
+  refreshKey = 0
+}: ActivityCommentsProps) {
   const { notifyError } = useToast();
   const { user } = useAuth();
   const [comments, setComments] = useState(initial);
@@ -55,15 +115,40 @@ export function ActivityComments({ activityId, initial, onChanged, focus = false
   const listRef = useRef<HTMLUListElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
-  // A lista abre no comentario mais recente (o fim); vindo de um aviso, a janela rola ate os comentarios.
+  const [showDetails, setShowDetails] = useState(() => localStorage.getItem(DETAILS_KEY) === '1');
+  const [history, setHistory] = useState<AuditEntry[] | null>(null);
+  const [historyError, setHistoryError] = useState(false);
+
+  function toggleDetails() {
+    const next = !showDetails;
+    setShowDetails(next);
+    localStorage.setItem(DETAILS_KEY, next ? '1' : '0');
+  }
+
+  // Historico: so com "Mostrar detalhes"; recarrega quando a tarefa muda na janela ou chega comentario novo.
+  useEffect(() => {
+    if (!showDetails) return;
+    let active = true;
+    setHistoryError(false);
+    activitiesApi
+      .history(activityId)
+      .then((entries) => active && setHistory(entries))
+      .catch(() => active && setHistoryError(true));
+    return () => {
+      active = false;
+    };
+  }, [showDetails, activityId, refreshKey, comments.length]);
+
+  // A lista abre no mais recente (o fim); vindo de um aviso, a janela rola ate os comentarios.
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
     if (focus) sectionRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [focus]);
 
   useEffect(() => {
+    if (readOnly) return;
     activitiesApi.mentionable(activityId).then(setPeople).catch(() => undefined);
-  }, [activityId]);
+  }, [activityId, readOnly]);
 
   async function add(text: string, mentions: string[]) {
     const created = await activitiesApi.addComment(activityId, { text, mentionedVolunteerIds: mentions });
@@ -93,17 +178,63 @@ export function ActivityComments({ activityId, initial, onChanged, focus = false
     }
   }
 
+  const items: TimelineItem[] = [
+    ...comments.map((comment) => ({ kind: 'comment' as const, at: comment.createdAt, comment })),
+    ...(showDetails && history ? history.map((entry) => ({ kind: 'change' as const, at: entry.at, entry })) : [])
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
   return (
     <section className="extras__section" ref={sectionRef}>
       <div className="extras__head">
-        <h3>Comentários</h3>
-        {comments.length > 0 ? <span className="extras__count num">{comments.length}</span> : null}
+        <h3>Atividade</h3>
+        {comments.length > 0 ? (
+          <span className="extras__count num" title="Comentários">
+            {comments.length}
+          </span>
+        ) : null}
+        <button type="button" className="link-button ml-auto" aria-pressed={showDetails} onClick={toggleDetails}>
+          {showDetails ? 'Ocultar detalhes' : 'Mostrar detalhes'}
+        </button>
       </div>
 
-      {comments.length > 0 ? (
+      {showDetails && !history && !historyError ? <Loading label="Carregando o histórico…" /> : null}
+      {showDetails && historyError ? <p className="field__hint">Não foi possível carregar o histórico da tarefa.</p> : null}
+
+      {items.length > 0 ? (
         <ul className="comments" ref={listRef}>
-          {comments.map((comment) =>
-            editingId === comment.id ? (
+          {items.map((item) => {
+            if (item.kind === 'change') {
+              const { text, changes } = describeChange(item.entry, activityTitle);
+              return (
+                <li key={`h-${item.entry.id}`} className="timeline-change">
+                  <span className="timeline-change__dot" aria-hidden="true" />
+                  <div className="timeline-change__body">
+                    <span>
+                      <strong>{item.entry.userName}</strong>
+                      {item.entry.via ? <span className="text-muted"> (via IA)</span> : null} {text}
+                      <span className="timeline-change__when" title={formatDateTime(item.entry.at)}>
+                        {' '}
+                        · {timeAgo(item.entry.at)}
+                      </span>
+                    </span>
+                    {changes.length > 0 ? (
+                      <ul className="timeline-change__list">
+                        {changes.map((change, index) => (
+                          <li key={index}>
+                            {change.field}:{' '}
+                            {change.before === change.after
+                              ? 'alterado (valor não guardado)'
+                              : `${change.before} → ${change.after}`}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            }
+            const comment = item.comment;
+            return editingId === comment.id ? (
               <li key={comment.id}>
                 <CommentComposer
                   people={people}
@@ -125,7 +256,7 @@ export function ActivityComments({ activityId, initial, onChanged, focus = false
                     {comment.editedAt ? <span title={formatDateTime(comment.editedAt)}>(editado)</span> : null}
                   </div>
                   <p className="comment__text">{withMentions(comment.text, comment.mentions)}</p>
-                  {comment.canEdit || comment.canDelete ? (
+                  {!readOnly && (comment.canEdit || comment.canDelete) ? (
                     <div className="comment__actions">
                       {comment.canEdit ? (
                         <button type="button" onClick={() => setEditingId(comment.id)}>
@@ -141,13 +272,13 @@ export function ActivityComments({ activityId, initial, onChanged, focus = false
                   ) : null}
                 </div>
               </li>
-            )
-          )}
+            );
+          })}
           <li ref={listEnd} aria-hidden="true" className="comments__end" />
         </ul>
       ) : null}
 
-      {editingId === null ? (
+      {editingId === null && !readOnly ? (
         <CommentComposer
           people={people}
           teamLabel={teamLabel}

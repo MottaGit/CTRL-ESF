@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { Activity, ActivityPriority, ActivityStatus } from '../../types/api';
+import type { Activity, ActivityPriority, ActivityStatus, SaveActivityPayload } from '../../types/api';
 import { daysFromToday, dueDateLabel, visitDayLabel } from '../../utils/format';
 
 /** A pessoa esta na tarefa: responsavel ou, na visita, acompanhante. */
@@ -85,4 +85,38 @@ export function withStatus(activity: Activity, status: ActivityStatus, blockedRe
 /** Busca sem diferenciar maiusculas nem acentos. */
 export function normalize(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** O que a API recebe para regravar a tarefa como esta, antes de trocar um campo (edicao no lugar, menu rapido). */
+export function payloadOf(activity: Activity): SaveActivityPayload {
+  return {
+    projectId: activity.projectId ?? null,
+    sector: activity.sector,
+    title: activity.title,
+    description: activity.description ?? null,
+    assignedVolunteerId: activity.assignedVolunteerId ?? null,
+    status: activity.status,
+    priority: activity.priority,
+    dueDate: activity.dueDate?.slice(0, 10) ?? null,
+    blockedReason: activity.blockedReason ?? null,
+    kind: activity.kind,
+    visitShift: activity.visitShift ?? null,
+    visitTime: activity.visitTime ?? null,
+    companionVolunteerId: activity.companionVolunteerId ?? null
+  };
+}
+
+/**
+ * Endereco da tela Tarefas filtrada por um projeto (aba Tarefas do projeto, faixa de situacao, Equipe): "de=todas"
+ * para o voluntario ver as de todos, nao so as dele. `extra` acrescenta visao, recorte, responsavel ou a tarefa aberta.
+ */
+export function projectTasksPath(projectId: string, extra: Record<string, string> = {}) {
+  const params = new URLSearchParams({ projeto: projectId, de: 'todas', ...extra });
+  return `/tarefas?${params.toString()}`;
+}
+
+/** Endereco que abre a tarefa (aviso, busca, Inicio). */
+export function taskPath(activityId: string, extra: Record<string, string> = {}) {
+  const params = new URLSearchParams({ ...extra, tarefa: activityId });
+  return `/tarefas?${params.toString()}`;
 }

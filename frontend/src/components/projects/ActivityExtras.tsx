@@ -1,13 +1,28 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ApiError, assetUrl } from '../../api/client';
 import { activitiesApi, filesApi } from '../../api/endpoints';
 import { useToast } from '../../context/ToastContext';
 import type { Activity, ActivityDetails, ChecklistItem, ProjectFile } from '../../types/api';
-import { formatFileSize } from '../../utils/format';
+import { daysFromToday, formatDate, formatFileSize } from '../../utils/format';
+import { emitTasksChanged } from '../../utils/taskEvents';
+import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
-import { TextInput } from '../ui/Field';
+import { Select, TextInput } from '../ui/Field';
 import { ConfirmDialog, LoadError, Loading } from '../ui/Feedback';
-import { IconClose, IconEdit, IconPaperclip, IconUpload } from '../ui/Icons';
+import {
+  IconCalendar,
+  IconChevronDown,
+  IconChevronUp,
+  IconClose,
+  IconEdit,
+  IconGrip,
+  IconPaperclip,
+  IconPromote,
+  IconTrash,
+  IconUpload
+} from '../ui/Icons';
+import { Menu, type MenuItem } from '../ui/Menu';
 import { ActivityComments } from './ActivityComments';
 
 interface ActivityExtrasProps {
@@ -16,14 +31,53 @@ interface ActivityExtrasProps {
   onChanged: () => void;
   /** Abre ja nos comentarios (aviso de comentario ou mencao). */
   focusComments?: boolean;
+  /** Quem pode cuidar de um passo do checklist (voluntarios ativos). */
+  people?: Array<{ id: string; name: string }>;
+  /** Tarefa arquivada: so leitura (restaurar antes de mudar). */
+  readOnly?: boolean;
+  /** Recebe os detalhes carregados (quem criou, se a pessoa segue). */
+  onDetails?: (details: ActivityDetails) => void;
+  /** Muda quando a tarefa mudou na janela: a linha do tempo recarrega, se estiver aberta. */
+  refreshKey?: number;
+}
+
+/** Prazo do passo com texto (regra C5): "hoje", "amanhã", "atrasado", ou o dia. */
+export function stepDue(dueDate: string, done: boolean) {
+  const days = daysFromToday(dueDate);
+  const text = days === 0 ? 'hoje' : days === 1 ? 'amanhã' : formatDate(dueDate).slice(0, 5);
+  const tone = done ? '' : days < 0 ? ' checklist__due--late' : days <= 1 ? ' checklist__due--soon' : '';
+  return { text: days < 0 && !done ? `${text} · atrasado` : text, tone };
+}
+
+/** Move o item da posicao `from` para `to` (sem mudar a lista original). */
+function moved<T>(list: T[], from: number, to: number) {
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
 }
 
 /**
- * Coluna da direita da janela da atividade: checklist, anexos e comentarios. Cada mudanca grava na hora, sem
- * depender do "Salvar" do formulario.
+ * Coluna de conteudo da janela da tarefa: checklist, anexos e a atividade (comentarios e, com "Mostrar detalhes", o
+ * historico). Cada mudanca grava na hora, sem depender do "Salvar" do formulario.
  */
-export function ActivityExtras({ activity, onChanged, focusComments = false }: ActivityExtrasProps) {
-  const { notifyError } = useToast();
+export function ActivityExtras({
+  activity,
+  onChanged: notifyParent,
+  focusComments = false,
+  people = [],
+  readOnly = false,
+  onDetails,
+  refreshKey = 0
+}: ActivityExtrasProps) {
+  const { notify, notifyError } = useToast();
+  const navigate = useNavigate();
+  // Checklist e anexos tambem entram na linha do tempo: cada mudanca aqui a recarrega (se os detalhes estiverem a mostra).
+  const [localVersion, setLocalVersion] = useState(0);
+  function onChanged() {
+    notifyParent();
+    setLocalVersion((version) => version + 1);
+  }
   const [details, setDetails] = useState<ActivityDetails | null>(null);
   const [newItem, setNewItem] = useState('');
   const [adding, setAdding] = useState(false);
@@ -34,10 +88,14 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
 
   // Sem internet, o erro fica no lugar do checklist, com "Tentar de novo" (antes ficava "Carregando…" para sempre).
   const [loadError, setLoadError] = useState<string | null>(null);
+  const onDetailsRef = useRef(onDetails);
+  onDetailsRef.current = onDetails;
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      setDetails(await activitiesApi.details(activity.id));
+      const loaded = await activitiesApi.details(activity.id);
+      setDetails(loaded);
+      onDetailsRef.current?.(loaded);
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Não foi possível carregar o checklist, os anexos e os comentários.');
     }
@@ -51,6 +109,10 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
     notifyError(err instanceof ApiError ? err.message : fallback);
   }
 
+  function setChecklist(checklist: ChecklistItem[]) {
+    setDetails((current) => (current ? { ...current, checklist } : current));
+  }
+
   async function addItem(event: FormEvent) {
     event.preventDefault();
     const text = newItem.trim();
@@ -58,7 +120,7 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
     setAdding(true);
     try {
       const item = await activitiesApi.addChecklistItem(activity.id, text);
-      setDetails({ ...details, checklist: [...details.checklist, item] });
+      setChecklist([...details.checklist, item]);
       setNewItem('');
       onChanged();
     } catch (err) {
@@ -71,13 +133,13 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
   async function toggleItem(id: string, done: boolean) {
     if (!details) return;
     // Marca na hora; se a API recusar, volta.
-    const before = details;
-    setDetails({ ...details, checklist: details.checklist.map((item) => (item.id === id ? { ...item, done } : item)) });
+    const before = details.checklist;
+    setChecklist(details.checklist.map((item) => (item.id === id ? { ...item, done } : item)));
     try {
       await activitiesApi.updateChecklistItem(id, { done });
       onChanged();
     } catch (err) {
-      setDetails(before);
+      setChecklist(before);
       fail(err, 'Não foi possível atualizar o item.');
     }
   }
@@ -113,10 +175,10 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
   function removeItem(item: ChecklistItem, index: number) {
     if (!details) return;
     flushRemoval();
-    setDetails({ ...details, checklist: details.checklist.filter((current) => current.id !== item.id) });
+    setChecklist(details.checklist.filter((current) => current.id !== item.id));
     pendingRemoval.current = item;
     setRemoved({ item, index });
-    removalTimer.current = window.setTimeout(flushRemoval, 6000);
+    removalTimer.current = window.setTimeout(flushRemoval, 8000);
   }
 
   function undoRemoval() {
@@ -128,10 +190,10 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
     if (!back || !details) return;
     const checklist = [...details.checklist];
     checklist.splice(back.index, 0, back.item);
-    setDetails({ ...details, checklist });
+    setChecklist(checklist);
   }
 
-  // Corrigir o texto de um item (a API ja aceitava; faltava a tela).
+  // Corrigir o texto de um item.
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
 
@@ -139,13 +201,104 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
     const text = editText.trim();
     setEditingItem(null);
     if (!details || !text || text === item.text) return;
-    const before = details;
-    setDetails({ ...details, checklist: details.checklist.map((current) => (current.id === item.id ? { ...current, text } : current)) });
+    const before = details.checklist;
+    setChecklist(details.checklist.map((current) => (current.id === item.id ? { ...current, text } : current)));
     try {
       await activitiesApi.updateChecklistItem(item.id, { text });
     } catch (err) {
-      setDetails(before);
+      setChecklist(before);
       fail(err, 'Não foi possível alterar o item.');
+    }
+  }
+
+  // Quem cuida do passo e o prazo: abre logo abaixo do item.
+  const [planning, setPlanning] = useState<{ id: string; person: string; due: string } | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+
+  function openPlan(item: ChecklistItem) {
+    setEditingItem(null);
+    setPlanning({ id: item.id, person: item.assignedVolunteerId ?? '', due: item.dueDate?.slice(0, 10) ?? '' });
+  }
+
+  async function savePlan(event: FormEvent) {
+    event.preventDefault();
+    if (!planning || !details) return;
+    setPlanBusy(true);
+    try {
+      const saved = await activitiesApi.planChecklistItem(planning.id, {
+        assignedVolunteerId: planning.person || null,
+        dueDate: planning.due || null
+      });
+      setChecklist(details.checklist.map((item) => (item.id === saved.id ? saved : item)));
+      setPlanning(null);
+      onChanged();
+    } catch (err) {
+      fail(err, 'Não foi possível salvar o responsável e o prazo do item.');
+    } finally {
+      setPlanBusy(false);
+    }
+  }
+
+  // Nova ordem: muda na hora e vai para a API; se ela recusar, volta.
+  async function reorder(next: ChecklistItem[]) {
+    if (!details) return;
+    const before = details.checklist;
+    setChecklist(next);
+    try {
+      await activitiesApi.reorderChecklist(activity.id, next.map((item) => item.id));
+      onChanged();
+    } catch (err) {
+      setChecklist(before);
+      fail(err, 'Não foi possível mudar a ordem do checklist.');
+    }
+  }
+
+  // Arrastar pela alca (mouse ou dedo): a lista mostra a nova ordem enquanto arrasta e grava ao soltar.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; over: number } | null>(null);
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>, index: number, id: string) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDrag({ id, from: index, over: index });
+  }
+
+  function moveDrag(event: PointerEvent<HTMLButtonElement>) {
+    if (!drag || !listRef.current) return;
+    const rows = Array.from(listRef.current.querySelectorAll<HTMLElement>('[data-step]'));
+    let over = rows.length - 1;
+    for (let index = 0; index < rows.length; index++) {
+      const box = rows[index].getBoundingClientRect();
+      if (event.clientY < box.top + box.height / 2) {
+        over = index;
+        break;
+      }
+    }
+    if (over !== drag.over) setDrag({ ...drag, over });
+  }
+
+  function endDrag() {
+    if (!drag || !details) return;
+    const { from, over } = drag;
+    setDrag(null);
+    if (from !== over) void reorder(moved(details.checklist, from, over));
+  }
+
+  // "Virar tarefa": o passo sai do checklist e vira uma tarefa no mesmo projeto ou setor.
+  async function convert(item: ChecklistItem) {
+    if (!details) return;
+    try {
+      const created = await activitiesApi.convertChecklistItem(item.id);
+      setChecklist(details.checklist.filter((current) => current.id !== item.id));
+      onChanged();
+      emitTasksChanged();
+      notify(`"${created.title}" virou tarefa`, {
+        label: 'Abrir',
+        onClick: () => navigate(`/tarefas?tarefa=${created.id}`)
+      });
+    } catch (err) {
+      fail(err, 'Não foi possível transformar o item em tarefa.');
     }
   }
 
@@ -188,6 +341,32 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
 
   const total = details.checklist.length;
   const done = details.checklist.filter((item) => item.done).length;
+  const shown = drag ? moved(details.checklist, drag.from, drag.over) : details.checklist;
+  const sortedPeople = [...people].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+  function itemMenu(item: ChecklistItem, index: number): MenuItem[] {
+    const last = details ? details.checklist.length - 1 : 0;
+    return [
+      { label: 'Responsável e prazo', icon: <IconCalendar size={15} />, onSelect: () => openPlan(item) },
+      {
+        label: 'Editar texto',
+        icon: <IconEdit size={15} />,
+        onSelect: () => {
+          setPlanning(null);
+          setEditText(item.text);
+          setEditingItem(item.id);
+        }
+      },
+      ...(index > 0 && details
+        ? [{ label: 'Mover para cima', icon: <IconChevronUp size={15} />, onSelect: () => void reorder(moved(details.checklist, index, index - 1)) }]
+        : []),
+      ...(index < last && details
+        ? [{ label: 'Mover para baixo', icon: <IconChevronDown size={15} />, onSelect: () => void reorder(moved(details.checklist, index, index + 1)) }]
+        : []),
+      { label: 'Virar tarefa', icon: <IconPromote size={15} />, onSelect: () => void convert(item) },
+      { label: 'Remover item', icon: <IconTrash size={15} />, danger: true, onSelect: () => removeItem(item, index) }
+    ];
+  }
 
   return (
     <div className="extras">
@@ -201,64 +380,119 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
             <span style={{ width: `${Math.round((done / total) * 100)}%` }} />
           </div>
         ) : null}
-        <ul className="checklist">
-          {details.checklist.map((item, index) => (
-            <li key={item.id} className={`checklist__item${item.done ? ' checklist__item--done' : ''}`}>
-              {editingItem === item.id ? (
-                <form
-                  className="checklist__edit"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void saveItemText(item);
-                  }}
-                >
-                  <TextInput
-                    autoFocus
-                    value={editText}
-                    maxLength={300}
-                    aria-label="Texto do item"
-                    onChange={(event) => setEditText(event.target.value)}
-                    onBlur={() => void saveItemText(item)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') {
+        <ul className="checklist" ref={listRef}>
+          {shown.map((item, index) => {
+            const due = item.dueDate ? stepDue(item.dueDate, item.done) : null;
+            const dragging = drag?.id === item.id;
+            return (
+              <li key={item.id} data-step className={`checklist__row${dragging ? ' checklist__row--dragging' : ''}`}>
+                <div className={`checklist__item${item.done ? ' checklist__item--done' : ''}`}>
+                  {readOnly ? null : (
+                    <button
+                      type="button"
+                      className="checklist__grip"
+                      aria-label={`Arrastar "${item.text}" para mudar a ordem`}
+                      title="Arrastar para mudar a ordem"
+                      onPointerDown={(event) => startDrag(event, index, item.id)}
+                      onPointerMove={moveDrag}
+                      onPointerUp={endDrag}
+                      onPointerCancel={() => setDrag(null)}
+                    >
+                      <IconGrip size={14} />
+                    </button>
+                  )}
+                  {editingItem === item.id ? (
+                    <form
+                      className="checklist__edit"
+                      onSubmit={(event) => {
                         event.preventDefault();
-                        event.stopPropagation();
-                        setEditingItem(null);
-                      }
-                    }}
-                  />
-                </form>
-              ) : (
-                <>
-                  <label>
-                    <input type="checkbox" checked={item.done} onChange={(event) => void toggleItem(item.id, event.target.checked)} />
-                    <span>{item.text}</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="extras__remove"
-                    aria-label={`Editar "${item.text}"`}
-                    title="Editar item"
-                    onClick={() => {
-                      setEditText(item.text);
-                      setEditingItem(item.id);
-                    }}
-                  >
-                    <IconEdit size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="extras__remove extras__remove--danger"
-                    aria-label={`Remover "${item.text}"`}
-                    title="Remover item"
-                    onClick={() => removeItem(item, index)}
-                  >
-                    <IconClose size={14} />
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
+                        void saveItemText(item);
+                      }}
+                    >
+                      <TextInput
+                        autoFocus
+                        value={editText}
+                        maxLength={300}
+                        aria-label="Texto do item"
+                        onChange={(event) => setEditText(event.target.value)}
+                        onBlur={() => void saveItemText(item)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setEditingItem(null);
+                          }
+                        }}
+                      />
+                    </form>
+                  ) : (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={item.done}
+                          disabled={readOnly}
+                          onChange={(event) => void toggleItem(item.id, event.target.checked)}
+                        />
+                        <span>{item.text}</span>
+                      </label>
+                      {item.assignedVolunteerName || due ? (
+                        <button
+                          type="button"
+                          className="checklist__plan"
+                          disabled={readOnly}
+                          title="Responsável e prazo do item"
+                          onClick={() => openPlan(item)}
+                        >
+                          {item.assignedVolunteerName ? (
+                            <span className="checklist__who">
+                              <Avatar name={item.assignedVolunteerName} size={18} />
+                              {item.assignedVolunteerName.split(' ')[0]}
+                            </span>
+                          ) : null}
+                          {due ? <span className={`checklist__due${due.tone}`}>{due.text}</span> : null}
+                        </button>
+                      ) : null}
+                      {readOnly ? null : <Menu items={itemMenu(item, index)} label={`Ações do item "${item.text}"`} />}
+                    </>
+                  )}
+                </div>
+                {planning?.id === item.id ? (
+                  <form className="checklist__planner" onSubmit={(event) => void savePlan(event)}>
+                    <Select
+                      aria-label="Quem cuida do item"
+                      value={planning.person}
+                      onChange={(event) => setPlanning({ ...planning, person: event.target.value })}
+                    >
+                      <option value="">Sem responsável</option>
+                      {item.assignedVolunteerId && !sortedPeople.some((person) => person.id === item.assignedVolunteerId) ? (
+                        <option value={item.assignedVolunteerId}>{item.assignedVolunteerName ?? 'Responsável atual'}</option>
+                      ) : null}
+                      {sortedPeople.map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <TextInput
+                      type="date"
+                      aria-label="Prazo do item"
+                      value={planning.due}
+                      onChange={(event) => setPlanning({ ...planning, due: event.target.value })}
+                    />
+                    <div className="checklist__planner-actions">
+                      <Button small variant="ghost" onClick={() => setPlanning(null)}>
+                        Cancelar
+                      </Button>
+                      <Button small type="submit" variant="primary" loading={planBusy}>
+                        Salvar
+                      </Button>
+                    </div>
+                  </form>
+                ) : null}
+              </li>
+            );
+          })}
           {removed ? (
             <li className="checklist__removed" role="status">
               <span>Item removido: "{removed.item.text}"</span>
@@ -268,18 +502,20 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
             </li>
           ) : null}
         </ul>
-        <form className="checklist__add" onSubmit={addItem}>
-          <TextInput
-            value={newItem}
-            maxLength={300}
-            placeholder="Adicionar item"
-            aria-label="Novo item do checklist"
-            onChange={(event) => setNewItem(event.target.value)}
-          />
-          <Button type="submit" small loading={adding} disabled={!newItem.trim()}>
-            Adicionar
-          </Button>
-        </form>
+        {readOnly ? null : (
+          <form className="checklist__add" onSubmit={addItem}>
+            <TextInput
+              value={newItem}
+              maxLength={300}
+              placeholder="Adicionar item"
+              aria-label="Novo item do checklist"
+              onChange={(event) => setNewItem(event.target.value)}
+            />
+            <Button type="submit" small loading={adding} disabled={!newItem.trim()}>
+              Adicionar
+            </Button>
+          </form>
+        )}
       </section>
 
       <section className="extras__section">
@@ -304,23 +540,29 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
                   <span className="attachments__name">{file.fileName}</span>
                 </a>
                 <span className="attachments__size">{formatFileSize(file.sizeBytes)}</span>
-                <button
-                  type="button"
-                  className="extras__remove"
-                  aria-label={`Remover o anexo ${file.fileName}`}
-                  title="Remover anexo"
-                  onClick={() => setRemovingFile(file)}
-                >
-                  <IconClose size={14} />
-                </button>
+                {readOnly ? null : (
+                  <button
+                    type="button"
+                    className="extras__remove"
+                    aria-label={`Remover o anexo ${file.fileName}`}
+                    title="Remover anexo"
+                    onClick={() => setRemovingFile(file)}
+                  >
+                    <IconClose size={14} />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         ) : null}
-        <input ref={fileInput} type="file" multiple hidden onChange={(event) => void upload(event)} />
-        <Button small icon={<IconUpload size={14} />} loading={uploading} onClick={() => fileInput.current?.click()}>
-          Anexar arquivo
-        </Button>
+        {readOnly ? null : (
+          <>
+            <input ref={fileInput} type="file" multiple hidden onChange={(event) => void upload(event)} />
+            <Button small icon={<IconUpload size={14} />} loading={uploading} onClick={() => fileInput.current?.click()}>
+              Anexar arquivo
+            </Button>
+          </>
+        )}
         {activity.projectId ? (
           <p className="field__hint extras__hint">Os anexos também aparecem na aba Arquivos do projeto.</p>
         ) : null}
@@ -328,10 +570,13 @@ export function ActivityExtras({ activity, onChanged, focusComments = false }: A
 
       <ActivityComments
         activityId={activity.id}
+        activityTitle={activity.title}
         initial={details.comments}
-        onChanged={onChanged}
+        onChanged={notifyParent}
         focus={focusComments}
         teamLabel={activity.projectId ? 'equipe' : 'setor'}
+        readOnly={readOnly}
+        refreshKey={refreshKey + localVersion}
       />
 
       {removingFile ? (

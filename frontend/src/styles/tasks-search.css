@@ -34,8 +34,58 @@
 .checklist__item { display: flex; align-items: flex-start; gap: 6px; }
 .checklist__item label { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; font-size: var(--fs-sm); cursor: pointer; padding: 3px 0; }
 .checklist__item input { margin-top: 2px; accent-color: var(--accent); }
-.checklist__item span { overflow-wrap: anywhere; }
-.checklist__item--done span { color: var(--text-muted); text-decoration: line-through; }
+.checklist__item label span { overflow-wrap: anywhere; }
+.checklist__item--done label span { color: var(--text-muted); text-decoration: line-through; }
+/* Item com alca de arrastar, quem cuida e prazo (botao que abre o painel de baixo) e o menu "..." */
+.checklist__row { display: grid; gap: 4px; }
+.checklist__row--dragging { opacity: 0.4; }
+.checklist__grip {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+}
+.checklist__row:hover .checklist__grip, .checklist__grip:focus-visible, .checklist__row--dragging .checklist__grip { opacity: 1; }
+.checklist__plan {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.checklist__plan:hover:not(:disabled) { background: var(--surface-hover); }
+.checklist__plan:disabled { cursor: default; }
+.checklist__who { display: inline-flex; align-items: center; gap: 4px; }
+.checklist__due--soon { color: var(--warning); font-weight: 500; }
+.checklist__due--late { color: var(--danger); font-weight: 500; }
+.checklist__planner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: 24px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+.checklist__planner .select, .checklist__planner .input { flex: 1 1 140px; min-width: 0; height: 32px; font-size: var(--fs-sm); }
+.checklist__planner-actions { display: flex; gap: 8px; margin-left: auto; }
 .checklist__add { display: flex; gap: 6px; }
 .checklist__add .input { height: 32px; font-size: var(--fs-sm); }
 
@@ -116,6 +166,8 @@
   .checklist__add .input, .checklist__edit .input { height: 44px; }
   .extras__remove { width: 36px; height: 36px; }
   .checklist__item label { padding: 8px 0; }
+  .checklist__planner .select, .checklist__planner .input { font-size: 16px; height: 44px; }
+  .checklist__grip { opacity: 1; width: 24px; height: 36px; }
 }
 .composer__foot { display: flex; align-items: center; gap: 6px; }
 .composer__hint { flex: 1; font-size: var(--fs-2xs); line-height: 1.3; }
@@ -360,6 +412,9 @@
 .visit-planner > .field__hint { margin: 0; }
 .task-row__due { width: 96px; flex: 0 0 auto; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
 .task-row__due--late { color: var(--danger); font-weight: 600; }
+/* Prazo de item do checklist numa linha ("Seus itens" do Inicio): a cor de hoje/amanha e de atraso vale aqui tambem. */
+.task-row__due.checklist__due--soon { color: var(--warning); font-weight: 500; }
+.task-row__due.checklist__due--late { color: var(--danger); font-weight: 600; }
 .task-row--done .task-row__title { color: var(--text-muted); text-decoration: line-through; }
 /* "Desfazer" da tarefa recem-concluida (fica no lugar dela ate a tela ser aberta de novo). */
 .task-row__undo {
@@ -387,4 +442,271 @@
   .task-row { padding: 8px 12px; gap: 10px; }
   .task-row__check { width: 22px; height: 22px; }
   .task-row__due { width: auto; }
+}
+
+/* Linha do tempo da tarefa ("Mostrar detalhes"): mudancas entre os comentarios, menores e sem caixa. */
+.timeline-change { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-xs); color: var(--text-muted); }
+.timeline-change__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 4px 9px 0;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.timeline-change__body { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.timeline-change__body strong { font-weight: 600; color: var(--text); }
+.timeline-change__list { margin: 0; padding-left: 16px; }
+
+/* Tarefa arquivada: faixa no topo da janela com "Restaurar" (e "Excluir de vez" para a coordenacao). */
+.task-archived {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.task-archived__text { flex: 1 1 240px; min-width: 0; }
+.task-archived__actions { display: flex; gap: 8px; margin-left: auto; }
+/* Fieldset so para travar os campos da arquivada (disabled): sem moldura. */
+.task-detail__lock { margin: 0; padding: 0; border: 0; min-width: 0; }
+.task-detail__follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 16px; }
+.task-detail__follow-hint { font-size: var(--fs-xs); color: var(--text-muted); }
+.task-detail__follow--note { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 0; }
+.task-detail__follow--note svg { flex-shrink: 0; margin-top: 2px; }
+
+/* Menu rapido "..." do cartao e da linha: escolher responsavel e prazo sem abrir a tarefa. */
+.task-quick { flex-shrink: 0; }
+.task-quick__list { min-width: 220px; }
+.task-quick__panel { display: grid; gap: 8px; padding: 8px; }
+.task-quick__label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.task-quick__days { display: flex; flex-wrap: wrap; gap: 4px; }
+.task-quick__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.task-quick__check input { accent-color: var(--accent); }
+/* "Assumir" no lugar do "Sem responsavel" da linha e do cartao. */
+.task-assume {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.task-assume:hover { text-decoration: underline; }
+/* Com mouse, o "..." aparece ao passar sobre a linha ou o cartao (ou com o foco); no toque, fica sempre a vista. */
+@media (hover: hover) {
+  .task-row .task-quick, .board-card .task-quick { opacity: 0; }
+  .task-row:hover .task-quick, .task-row:focus-within .task-quick,
+  .board-card:hover .task-quick, .board-card:focus-within .task-quick { opacity: 1; }
+}
+/* No cartao, o "..." fica por cima do canto e nao toma a largura do titulo; no toque (sempre a vista), o topo
+   reserva o lugar dele. Aberto, o cartao deixa o menu sair e fica na frente dos de baixo. */
+.board-card .task-quick {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+@media (hover: none) {
+  .board-card__top { padding-right: 32px; }
+}
+.board-card:has(.task-quick__list) { overflow: visible; z-index: 2; }
+
+/* ---------- Calendario (Tarefas › Calendario): prazos e visitas por dia, arrastar muda a data ---------- */
+.calendar { padding: 16px; display: grid; gap: 16px; }
+.calendar__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.calendar__nav { display: flex; align-items: center; gap: 8px; }
+.calendar__title { margin: 0 0 0 4px; font-size: var(--fs-lg); font-weight: 600; }
+.calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; }
+.calendar__weekday {
+  padding: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border-soft);
+}
+.calendar__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 4px;
+  border-right: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+.calendar__grid--semana .calendar__day { min-height: 320px; }
+.calendar__day:nth-child(7n) { border-right: 0; }
+.calendar__day--outside { background: var(--surface-soft); }
+.calendar__day--outside .calendar__date { color: var(--text-muted); }
+.calendar__day--over { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.calendar__day-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.calendar__date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.calendar__date:hover { background: var(--surface-hover); }
+.calendar__date-week { color: var(--text-muted); font-weight: 400; }
+.calendar__day--today .calendar__date { background: var(--accent); color: var(--on-dark); font-weight: 600; }
+.calendar__day--today .calendar__date-week { color: inherit; }
+.calendar__add {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.calendar__add:hover { background: var(--surface-hover); color: var(--text); }
+@media (hover: hover) {
+  .calendar__add { opacity: 0; }
+  .calendar__day:hover .calendar__add, .calendar__add:focus-visible { opacity: 1; }
+}
+.calendar__chips { display: grid; gap: 4px; min-width: 0; }
+.calendar__dots { display: none; }
+.calendar__more {
+  justify-self: start;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.calendar__more:hover { color: var(--text); text-decoration: underline; }
+
+/* Tarefa no dia: borda da cor do status, uma linha so (o titulo inteiro fica no title). */
+.cal-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--st-plan-fg);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cal-chip:hover { background: var(--surface-hover); }
+.cal-chip__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip--EmAndamento { border-left-color: var(--st-run-fg); }
+.cal-chip--Bloqueada { border-left-color: var(--st-blocked-fg); }
+.cal-chip--Concluida { border-left-color: var(--st-done-fg); color: var(--text-muted); }
+.cal-chip--Concluida .cal-chip__title { text-decoration: line-through; }
+.cal-chip--late { border-left-color: var(--danger); color: var(--danger); font-weight: 500; }
+.cal-chip--dragging { opacity: 0.4; }
+.cal-chip--overlay { box-shadow: var(--shadow-pop); cursor: grabbing; max-width: 220px; }
+
+.calendar__agenda, .calendar__undated { display: grid; gap: 8px; }
+.calendar__agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar__agenda-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.calendar__agenda-title::first-letter { text-transform: uppercase; }
+.calendar__empty, .calendar__hint { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.calendar__list { margin: 0; padding: 0; list-style: none; display: grid; }
+.calendar__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.calendar__row:hover { background: var(--surface-hover); }
+.calendar__row .board__dot { margin-top: 6px; }
+.calendar__row-main { display: grid; gap: 2px; min-width: 0; }
+.calendar__row-title { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; overflow-wrap: anywhere; }
+.calendar__row-meta { font-size: var(--fs-xs); color: var(--text-muted); }
+.calendar__row--done .calendar__row-title { color: var(--text-muted); text-decoration: line-through; }
+.calendar__undated-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; }
+.calendar__undated .link-button { justify-self: start; }
+
+@media (max-width: 900px) {
+  .calendar { padding: 12px; }
+  .calendar__title { font-size: var(--fs-md); }
+  /* Mes: so o numero do dia e quantas tarefas; tocar no dia mostra a lista embaixo. */
+  .calendar__grid--mes .calendar__day { min-height: 56px; align-items: center; padding: 4px 2px; }
+  .calendar__grid--mes .calendar__chips, .calendar__grid--mes .calendar__add { display: none; }
+  .calendar__grid--mes .calendar__dots {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    text-align: center;
+  }
+  .calendar__grid--mes .calendar__dots--late { background: var(--danger-bg); color: var(--danger); }
+  .calendar__grid--mes .calendar__day--selected { background: var(--accent-soft); }
+  .calendar__date { min-width: 32px; height: 32px; padding: 0 4px; }
+  /* Semana: um dia por linha, com as tarefas embaixo (arrastar de um dia para outro continua valendo). */
+  .calendar__grid--semana { grid-template-columns: minmax(0, 1fr); }
+  .calendar__grid--semana .calendar__weekday { display: none; }
+  .calendar__grid--semana .calendar__day { min-height: 0; border-right: 0; padding: 8px; }
+  .calendar__grid--semana .calendar__dots { display: none; }
+  .calendar__grid--semana .calendar__add { width: 44px; height: 44px; opacity: 1; }
+  .cal-chip { padding: 8px 12px; font-size: var(--fs-sm); }
+}
+/* Lista de arquivadas: acoes no fim da linha. */
+.task-row__actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.task-row--archived .task-row__meta { color: var(--text-muted); }
+/* A lista recorta os cantos (overflow hidden): com o "..." aberto, ela deixa o menu sair. */
+.task-list:has(.task-quick__list) { overflow: visible; }
+/* Celular: o menu abre como folha presa embaixo da tela (o quadro rola de lado e cortaria um menu solto). */
+@media (max-width: 900px) {
+  .task-quick__list {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 55;
+    min-width: 0;
+    padding: 8px;
+  }
+  .task-quick__list .menu__item { min-height: 44px; font-size: var(--fs-md); }
 }

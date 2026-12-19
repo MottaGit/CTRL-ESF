@@ -31,13 +31,13 @@ import {
   volunteerStatusLabel
 } from '../../utils/format';
 import { VisitBadge } from '../tasks/TaskPeople';
-import { peopleOf } from '../tasks/taskUtils';
+import { payloadOf, peopleOf, taskPath } from '../tasks/taskUtils';
 import { Avatar } from '../ui/Avatar';
 import { ActivityStatusSelect } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Field, Select, TextArea, TextInput } from '../ui/Field';
 import { Alert, ConfirmDialog } from '../ui/Feedback';
-import { IconCalendar, IconCheck, IconEdit, IconLink, IconTrash } from '../ui/Icons';
+import { IconArchive, IconBell, IconCalendar, IconCheck, IconEdit, IconLink, IconRestore, IconTrash } from '../ui/Icons';
 import { InlineText } from '../ui/InlineEdit';
 import { linkify } from '../ui/Linkify';
 import { Menu, type MenuItem } from '../ui/Menu';
@@ -45,6 +45,7 @@ import { Modal } from '../ui/Modal';
 import { ActivityExtras } from './ActivityExtras';
 import { VisitPlanner } from './VisitPlanner';
 import { BlockActivityDialog } from './BlockActivityDialog';
+import { emitTasksChanged } from '../../utils/taskEvents';
 
 /** Nome com a carga ao lado, na lista de responsaveis: "Ana Aumond · 3 em aberto", "Edu Grehs · afastado". */
 function ownerOptionLabel(name: string, load: VolunteerLoad | undefined) {
@@ -69,25 +70,6 @@ function dueNote(dueDate: string | null | undefined, done: boolean) {
   if (days === 0) return { text: 'vence hoje', tone: 'soon' as const };
   if (days === 1) return { text: 'vence amanhã', tone: 'soon' as const };
   return null;
-}
-
-/** O que a API recebe para regravar a tarefa como esta, antes de trocar um campo. */
-function payloadOf(activity: Activity): SaveActivityPayload {
-  return {
-    projectId: activity.projectId ?? null,
-    sector: activity.sector,
-    title: activity.title,
-    description: activity.description ?? null,
-    assignedVolunteerId: activity.assignedVolunteerId ?? null,
-    status: activity.status,
-    priority: activity.priority,
-    dueDate: activity.dueDate?.slice(0, 10) ?? null,
-    blockedReason: activity.blockedReason ?? null,
-    kind: activity.kind,
-    visitShift: activity.visitShift ?? null,
-    visitTime: activity.visitTime ?? null,
-    companionVolunteerId: activity.companionVolunteerId ?? null
-  };
 }
 
 interface ActivityFormModalProps {
@@ -119,6 +101,13 @@ interface ActivityFormModalProps {
   focusComments?: boolean;
   /** Tarefa nova: ja comeca como visita. */
   initialKind?: ActivityKind;
+  /** Tarefa nova: prazo que ja vem escolhido (ex.: o dia clicado no calendario). */
+  initialDueDate?: string;
+  /**
+   * false: a janela nao poe entrada no historico do celular, porque quem abriu ja controla pelo endereco
+   * (`?tarefa=id` na tela Tarefas, que o "voltar" tira sozinho).
+   */
+  manageHistory?: boolean;
 }
 
 /**
@@ -138,7 +127,9 @@ export function ActivityFormModal({
   onExtrasChanged,
   focusComments = false,
   initialKind = 'Tarefa',
-  initialSector
+  initialSector,
+  initialDueDate,
+  manageHistory = true
 }: ActivityFormModalProps) {
   const { user, canManage } = useAuth();
   const { notify, notifyError } = useToast();
@@ -164,6 +155,13 @@ export function ActivityFormModal({
   const chooseProject = Boolean(projects);
   const [removing, setRemoving] = useState(false);
   const [removeBusy, setRemoveBusy] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  // Do que vem com o checklist (details): quem criou e se a pessoa segue a tarefa.
+  const [createdByName, setCreatedByName] = useState<string | null>(null);
+  const [following, setFollowing] = useState<boolean | null>(null);
+  const [canFollow, setCanFollow] = useState(false);
+  // Cada mudanca na janela recarrega a linha do tempo (se estiver aberta).
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId);
   const [title, setTitle] = useState(activity?.title ?? '');
   // Vazio: ainda nao escolhido (vale o de quem cria, ver effectiveSector).
@@ -172,7 +170,7 @@ export function ActivityFormModal({
   const [assignedVolunteerId, setAssignedVolunteerId] = useState(activity?.assignedVolunteerId ?? '');
   const [status, setStatus] = useState<ActivityStatus>(activity?.status ?? 'AFazer');
   const [priority, setPriority] = useState<ActivityPriority>(activity?.priority ?? 'Media');
-  const [dueDate, setDueDate] = useState(activity?.dueDate?.slice(0, 10) ?? '');
+  const [dueDate, setDueDate] = useState(activity?.dueDate?.slice(0, 10) ?? initialDueDate ?? '');
   const [blockedReason, setBlockedReason] = useState(activity?.blockedReason ?? '');
   // Visita: dia (o prazo), turno, hora opcional e a segunda pessoa (acompanhante).
   const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? initialKind);
@@ -219,6 +217,10 @@ export function ActivityFormModal({
 
   // Setor que vale enquanto ninguem escolhe: o de quem cria; sem voluntario, Projetos no projeto e Gestao fora dele.
   const mySector = allVolunteers.find((volunteer) => volunteer.id === user?.volunteerId)?.sector;
+  // Responsavel ou acompanhante: os avisos da tarefa chegam sempre, siga ou nao.
+  const inTask =
+    Boolean(user?.volunteerId) &&
+    (current?.assignedVolunteerId === user?.volunteerId || current?.companionVolunteerId === user?.volunteerId);
   const effectiveSector: VolunteerSector = sector || mySector || (selectedProjectId ? 'Projetos' : 'Gestao');
 
   // A lista de projetos pode nao ter o da tarefa (projeto pausado ou concluido): ele entra no comeco.
@@ -279,6 +281,7 @@ export function ActivityFormModal({
     setViewError(null);
     try {
       setCurrent(await activitiesApi.updateStatus(current.id, next, reason));
+      setHistoryVersion((version) => version + 1);
       extrasChanged.current = true;
       if (next === 'Concluida') notify('Tarefa concluída');
     } catch (err) {
@@ -297,6 +300,7 @@ export function ActivityFormModal({
       const result = await activitiesApi.update(current.id, { ...payloadOf(current), ...patch });
       setCurrent(result);
       setSelectedProjectId(result.projectId ?? '');
+      setHistoryVersion((version) => version + 1);
       setSaved(true);
       return null;
     } catch (err) {
@@ -374,6 +378,53 @@ export function ActivityFormModal({
     }
   }
 
+  /**
+   * Arquivar (qualquer pessoa): acontece na hora, a janela fecha e o aviso oferece "Desfazer" (regra R3). A tarefa
+   * sai do quadro, do Inicio e das contas e fica no filtro "Arquivadas".
+   */
+  async function archive() {
+    if (!current) return;
+    setViewError(null);
+    const id = current.id;
+    try {
+      await activitiesApi.archive(id);
+      notify('Tarefa arquivada', {
+        label: 'Desfazer',
+        onClick: () =>
+          void activitiesApi
+            .restore(id)
+            .then(() => {
+              notify('Tarefa restaurada');
+              emitTasksChanged();
+            })
+            .catch((err) => notifyError(err instanceof ApiError ? err.message : 'Não foi possível restaurar a tarefa.'))
+      });
+      onSaved();
+    } catch (err) {
+      setViewError(err instanceof ApiError ? err.message : 'Não foi possível arquivar a tarefa.');
+    }
+  }
+
+  /** Tira a tarefa do arquivo: ela volta como estava. */
+  async function restore() {
+    if (!current) return;
+    setRestoreBusy(true);
+    setViewError(null);
+    try {
+      setCurrent(await activitiesApi.restore(current.id));
+      setHistoryVersion((version) => version + 1);
+      setSaved(true);
+      notify('Tarefa restaurada');
+      // A lista de arquivadas (ou o quadro) atrás da janela se atualiza.
+      emitTasksChanged();
+    } catch (err) {
+      setViewError(err instanceof ApiError ? err.message : 'Não foi possível restaurar a tarefa.');
+    } finally {
+      setRestoreBusy(false);
+    }
+  }
+
+  /** Excluir de vez (coordenacao e administracao, so a arquivada): nao se desfaz, entao pergunta antes. */
   async function remove() {
     if (!current) return;
     setRemoveBusy(true);
@@ -390,11 +441,24 @@ export function ActivityFormModal({
     }
   }
 
+  /** Seguir: a pessoa recebe no sininho os avisos da tarefa (comentarios, conclusao, bloqueio, atraso). */
+  async function toggleFollow() {
+    if (!current || following === null) return;
+    const next = !following;
+    setFollowing(next);
+    try {
+      await activitiesApi.follow(current.id, next);
+      notify(next ? 'Você vai receber os avisos desta tarefa' : 'Você deixou de seguir a tarefa');
+    } catch (err) {
+      setFollowing(!next);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível mudar o seguir da tarefa.');
+    }
+  }
+
   async function copyLink() {
     if (!current) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('tarefa', current.id);
-    url.searchParams.delete('comentarios');
+    // O link abre a tarefa na tela Tarefas, de qualquer tela em que ela esteja aberta agora.
+    const url = new URL(taskPath(current.id), window.location.origin);
     try {
       await navigator.clipboard.writeText(url.toString());
       notify('Link copiado');
@@ -483,15 +547,19 @@ export function ActivityFormModal({
     const visit = current.kind === 'Visita';
     const due = dueNote(current.dueDate, done);
     const where = current.projectName ?? `Setor ${sectorLabel(current.sector)}`;
+    // Arquivada: so leitura, com "Restaurar" (e "Excluir de vez" para a coordenacao) na faixa do topo.
+    const archived = Boolean(current.archivedAt);
 
-    const menuItems: MenuItem[] = [
+    const menuItems: MenuItem[] = archived
+      ? [{ label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() }]
+      : [
       { label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() },
       ...(visit
         ? [{ label: 'Editar visita', icon: <IconEdit size={15} />, onSelect: () => startEditing() }]
         : current.projectId
           ? [{ label: 'Marcar como visita', icon: <IconCalendar size={15} />, onSelect: () => startEditing('Visita') }]
           : []),
-      { label: 'Excluir tarefa', icon: <IconTrash size={15} />, danger: true, onSelect: () => setRemoving(true) }
+      { label: 'Arquivar tarefa', icon: <IconArchive size={15} />, onSelect: () => void archive() }
     ];
 
     const prop = (label: string, content: ReactNode, htmlFor?: string) => (
@@ -506,6 +574,7 @@ export function ActivityFormModal({
         <Modal
           title={current.title}
           heading={
+            archived ? undefined : (
             <InlineText
               className="task-detail__title"
               label="Título"
@@ -516,12 +585,32 @@ export function ActivityFormModal({
                   : saveField({ title: value.trim() }, true)
               }
             />
+            )
           }
           subtitle={where}
           size="wide"
           onClose={close}
+          history={manageHistory}
           actions={<Menu items={menuItems} label="Mais ações da tarefa" />}
         >
+          {archived ? (
+            <div className="task-archived" role="status">
+              <IconArchive size={16} />
+              <span className="task-archived__text">
+                Arquivada em {formatDateTime(current.archivedAt)}. Ela não aparece no quadro, no Início nem nas contas.
+              </span>
+              <div className="task-archived__actions">
+                {canManage ? (
+                  <Button small variant="ghost" icon={<IconTrash size={14} />} onClick={() => setRemoving(true)}>
+                    Excluir de vez
+                  </Button>
+                ) : null}
+                <Button small icon={<IconRestore size={14} />} loading={restoreBusy} onClick={() => void restore()}>
+                  Restaurar
+                </Button>
+              </div>
+            </div>
+          ) : null}
           <div className="task-detail">
             <div className="task-detail__main">
               {viewError ? <Alert kind="error">{viewError}</Alert> : null}
@@ -532,7 +621,7 @@ export function ActivityFormModal({
                 </p>
               ) : null}
 
-              <section className="task-detail__section">
+              <fieldset className="task-detail__section task-detail__lock" disabled={archived}>
                 <h3 className="task-detail__label">Descrição</h3>
                 <InlineText
                   multiline
@@ -542,16 +631,25 @@ export function ActivityFormModal({
                   display={<span className="task-detail__text">{linkify(current.description ?? '')}</span>}
                   onSave={(value) => saveField({ description: emptyToNull(value) }, true)}
                 />
-              </section>
+              </fieldset>
 
               <ActivityExtras
                 activity={current}
                 focusComments={focusComments}
                 onChanged={() => (extrasChanged.current = true)}
+                people={allVolunteers}
+                readOnly={archived}
+                refreshKey={historyVersion}
+                onDetails={(loaded) => {
+                  setCreatedByName(loaded.createdByName ?? null);
+                  setFollowing(loaded.following);
+                  setCanFollow(loaded.canFollow);
+                }}
               />
             </div>
 
             <aside className="task-detail__side" aria-label="Propriedades da tarefa">
+              <fieldset className="task-detail__lock" disabled={archived}>
               <div className="task-detail__status">
                 <ActivityStatusSelect
                   status={current.status}
@@ -660,7 +758,14 @@ export function ActivityFormModal({
                       {whereOptions(visit)}
                     </Select>
                   ) : current.projectId ? (
-                    <Link to={`/projetos/${current.projectId}?aba=tarefas`} onClick={close}>
+                    // Para outra tela, a troca de pagina ja fecha a janela (fechar antes desfaria a navegacao na tela
+                    // Tarefas, que fecha voltando o historico); no proprio projeto, fecha aqui.
+                    <Link
+                      to={`/projetos/${current.projectId}`}
+                      onClick={() => {
+                        if (window.location.pathname === `/projetos/${current.projectId}`) close();
+                      }}
+                    >
                       {current.projectName ?? 'Abrir o projeto'}
                     </Link>
                   ) : (
@@ -684,8 +789,33 @@ export function ActivityFormModal({
                   : null}
               </dl>
 
+              </fieldset>
+
+              {canFollow && following !== null && inTask ? (
+                // Quem esta na tarefa recebe os avisos de qualquer jeito: deixar de seguir nao mudaria nada.
+                <p className="task-detail__follow task-detail__follow--note task-detail__follow-hint">
+                  <IconBell size={14} />
+                  <span>Você recebe os avisos desta tarefa por estar nela.</span>
+                </p>
+              ) : canFollow && following !== null ? (
+                <div className="task-detail__follow">
+                  <Button
+                    small
+                    variant={following ? 'default' : 'ghost'}
+                    icon={<IconBell size={14} />}
+                    aria-pressed={following}
+                    onClick={() => void toggleFollow()}
+                  >
+                    {following ? 'Seguindo' : 'Seguir'}
+                  </Button>
+                  <span className="task-detail__follow-hint">
+                    {following ? 'Você recebe os avisos desta tarefa.' : 'Receba os avisos desta tarefa no sininho.'}
+                  </span>
+                </div>
+              ) : null}
+
               <p className="task-detail__meta">
-                Criada em {formatDateTime(current.createdAt)}
+                Criada {createdByName ? `por ${createdByName} ` : ''}em {formatDateTime(current.createdAt)}
                 {current.completedAt ? ` · concluída em ${formatDateTime(current.completedAt)}` : ''}
               </p>
             </aside>
@@ -694,13 +824,13 @@ export function ActivityFormModal({
 
         {removing ? (
           <ConfirmDialog
-            title="Excluir tarefa"
+            title="Excluir tarefa de vez"
             message={
               current.projectId
-                ? `"${current.title}" sai do projeto, com o checklist e os comentários. Os anexos continuam na aba Arquivos do projeto.`
-                : `"${current.title}" sai da plataforma, com o checklist, os comentários e os anexos.`
+                ? `"${current.title}" sai de vez da plataforma, com o checklist e os comentários. Os anexos continuam na aba Arquivos do projeto. Não dá para desfazer.`
+                : `"${current.title}" sai de vez da plataforma, com o checklist, os comentários e os anexos. Não dá para desfazer.`
             }
-            confirmLabel="Excluir tarefa"
+            confirmLabel="Excluir de vez"
             destructive
             busy={removeBusy}
             onCancel={() => setRemoving(false)}
@@ -741,6 +871,7 @@ export function ActivityFormModal({
       title={current ? (isVisit ? 'Editar visita' : 'Editar tarefa') : isVisit ? 'Nova visita' : 'Nova tarefa'}
       size={current ? 'wide' : 'default'}
       onClose={close}
+      history={manageHistory}
       footer={
         <>
           {/* Aberta para ler, "Cancelar" volta para a leitura; aberta direto na edicao, fecha. */}
