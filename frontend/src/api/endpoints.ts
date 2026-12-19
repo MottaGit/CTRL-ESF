@@ -17,9 +17,11 @@ import type {
   ActivityDetails,
   AuditFilters,
   AuditPage,
+  AuditEntry,
   CertificateOptions,
   CertificatePayload,
   ChecklistItem,
+  FollowState,
   Dashboard,
   DriveStatus,
   ExportSpreadsheetPayload,
@@ -166,11 +168,17 @@ export const activitiesApi = {
   /** mine=true: so as atividades do voluntario vinculado ao usuario logado. */
   upcoming: (take = 8, mine = false) =>
     http.request<Activity[]>('/api/activities/upcoming', { query: { take, mine } }),
-  /** Quadro de atividades: projetos em planejamento ou em andamento; concluidas dos ultimos 30 dias. */
-  board: () => http.request<Activity[]>('/api/activities/board'),
+  /**
+   * Tela Tarefas: projetos em planejamento ou em andamento; concluidas dos ultimos 30 dias. Com projectId, todas as
+   * tarefas daquele projeto (mesmo pausado ou concluido).
+   */
+  board: (projectId?: string) => http.request<Activity[]>('/api/activities/board', { query: { projectId } }),
+  /** Tarefas arquivadas, as mais recentes primeiro. */
+  archived: () => http.request<Activity[]>('/api/activities/archived'),
   /** Quem pode ir a uma visita do projeto (coordenacao); sem dia e turno, so os turnos com mais gente livre. */
   visitSuggestions: (projectId: string, options: { date?: string; shift?: Shift; activityId?: string }) =>
     http.request<VisitSuggestions>(`/api/projects/${projectId}/visit-suggestions`, { query: options }),
+  /** Acha tambem a arquivada (com archivedAt preenchido). */
   get: (id: string) => http.request<Activity>(`/api/activities/${id}`),
   /** O projeto vai no payload (vazio: tarefa so do setor). */
   create: (payload: SaveActivityPayload) => http.request<Activity>('/api/activities', { method: 'POST', body: payload }),
@@ -179,13 +187,30 @@ export const activitiesApi = {
   /** blockedReason so vale (e so e guardado) quando o status e Bloqueada. */
   updateStatus: (id: string, status: string, blockedReason: string | null = null) =>
     http.request<Activity>(`/api/activities/${id}/status`, { method: 'PATCH', body: { status, blockedReason } }),
+  /** Arquiva (qualquer pessoa); volta igual com restore. */
+  archive: (id: string) => http.request<Activity>(`/api/activities/${id}/archive`, { method: 'POST' }),
+  restore: (id: string) => http.request<Activity>(`/api/activities/${id}/restore`, { method: 'POST' }),
+  /** Exclui de vez uma tarefa arquivada (coordenacao e administracao). */
   remove: (id: string) => http.request<void>(`/api/activities/${id}`, { method: 'DELETE' }),
-  /** Checklist e anexos da atividade. */
+  /** Checklist, anexos, comentarios, quem criou e se a pessoa segue. */
   details: (id: string) => http.request<ActivityDetails>(`/api/activities/${id}/details`),
+  /** Linha do tempo: o que mudou na tarefa, no checklist e nos anexos (sem os comentarios). */
+  history: (id: string) => http.request<AuditEntry[]>(`/api/activities/${id}/history`),
+  follow: (id: string, following: boolean) =>
+    http.request<FollowState>(`/api/activities/${id}/follow`, { method: 'PUT', body: { following } }),
   addChecklistItem: (id: string, text: string) =>
     http.request<ChecklistItem>(`/api/activities/${id}/checklist`, { method: 'POST', body: { text } }),
   updateChecklistItem: (itemId: string, changes: { text?: string; done?: boolean }) =>
     http.request<ChecklistItem>(`/api/checklist/${itemId}`, { method: 'PUT', body: changes }),
+  /** Quem cuida do passo e o prazo (os dois juntos; null tira). */
+  planChecklistItem: (itemId: string, plan: { assignedVolunteerId: string | null; dueDate: string | null }) =>
+    http.request<ChecklistItem>(`/api/checklist/${itemId}/plan`, { method: 'PUT', body: plan }),
+  /** Nova ordem: todos os itens, do primeiro ao ultimo. */
+  reorderChecklist: (id: string, itemIds: string[]) =>
+    http.request<ChecklistItem[]>(`/api/activities/${id}/checklist/order`, { method: 'PUT', body: { itemIds } }),
+  /** "Virar tarefa": o passo sai do checklist e vira uma tarefa no mesmo projeto ou setor. */
+  convertChecklistItem: (itemId: string) =>
+    http.request<Activity>(`/api/checklist/${itemId}/convert`, { method: 'POST' }),
   removeChecklistItem: (itemId: string) => http.request<void>(`/api/checklist/${itemId}`, { method: 'DELETE' }),
   /** Pessoas que podem ser mencionadas nos comentarios (a equipe do projeto primeiro). */
   mentionable: (id: string) => http.request<Mentionable[]>(`/api/activities/${id}/mentionable`),
@@ -193,7 +218,11 @@ export const activitiesApi = {
     http.request<ActivityComment>(`/api/activities/${id}/comments`, { method: 'POST', body: payload }),
   updateComment: (commentId: string, payload: SaveCommentPayload) =>
     http.request<ActivityComment>(`/api/comments/${commentId}`, { method: 'PUT', body: payload }),
-  removeComment: (commentId: string) => http.request<void>(`/api/comments/${commentId}`, { method: 'DELETE' })
+  removeComment: (commentId: string) => http.request<void>(`/api/comments/${commentId}`, { method: 'DELETE' }),
+  /** Se a pessoa logada segue o projeto (recebe os avisos das tarefas dele). */
+  projectFollow: (projectId: string) => http.request<FollowState>(`/api/projects/${projectId}/follow`),
+  setProjectFollow: (projectId: string, following: boolean) =>
+    http.request<FollowState>(`/api/projects/${projectId}/follow`, { method: 'PUT', body: { following } })
 };
 
 export const volunteersApi = {

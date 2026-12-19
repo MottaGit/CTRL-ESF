@@ -18,6 +18,9 @@ export interface ActivityDetailsDto {
   checklist: ChecklistItemDto[];
   attachments: ProjectFileDto[];
   comments: CommentDto[];
+  createdByName: string | null;
+  following: boolean;
+  canFollow: boolean;
 }
 
 export interface ActivityDto {
@@ -51,6 +54,7 @@ export interface ActivityDto {
   companionVolunteerName: string | null;
   companionVolunteerPhotoUrl: string | null;
   sector: VolunteerSector;
+  archivedAt: string | null;
 }
 
 export type ActivityKind = 'Tarefa' | 'Visita';
@@ -186,6 +190,9 @@ export interface ChecklistItemDto {
   text: string;
   done: boolean;
   doneAt: string | null;
+  assignedVolunteerId: string | null;
+  assignedVolunteerName: string | null;
+  dueDate: string | null;
 }
 
 export interface CommentDto {
@@ -227,6 +234,7 @@ export interface DashboardDto {
   mine: MyActivitiesDto | null;
   myTasks: ActivityDto[];
   myProjects: HomeProjectDto[];
+  myChecklistItems: MyChecklistItemDto[];
   org: OrgSummaryDto;
   idle: IdleVolunteerDto[];
   setup: SetupDto | null;
@@ -247,6 +255,10 @@ export interface DriveStatusDto {
 export interface ExportSpreadsheetRequest {
   projects: boolean;
   volunteers: boolean;
+}
+
+export interface FollowDto {
+  following: boolean;
 }
 
 export interface GrantAccessRequest {
@@ -309,6 +321,17 @@ export interface MyActivitiesDto {
   open: number;
   late: number;
   blocked: number;
+}
+
+export interface MyChecklistItemDto {
+  id: string;
+  text: string;
+  dueDate: string | null;
+  activityId: string;
+  activityTitle: string;
+  projectId: string | null;
+  projectName: string | null;
+  sector: VolunteerSector;
 }
 
 export interface MyTermDto {
@@ -409,7 +432,7 @@ export interface NotificationDto {
   read: boolean;
 }
 
-export type NotificationType = 'ActivityAssigned' | 'ActivityBlocked' | 'ActivityCompleted' | 'ActivityReopened' | 'AddedToTeam' | 'ProjectOwner' | 'ActivityDueTomorrow' | 'ActivityDueToday' | 'CommentMention' | 'ActivityCommented' | 'ReportFinished' | 'SpreadsheetFinished';
+export type NotificationType = 'ActivityAssigned' | 'ActivityBlocked' | 'ActivityCompleted' | 'ActivityReopened' | 'AddedToTeam' | 'ProjectOwner' | 'ActivityDueTomorrow' | 'ActivityDueToday' | 'CommentMention' | 'ActivityCommented' | 'ReportFinished' | 'SpreadsheetFinished' | 'ActivityOverdue' | 'ActivityCreated' | 'ChecklistItemAssigned';
 
 export interface NotificationsDto {
   linked: boolean;
@@ -511,6 +534,11 @@ export interface PersonHoursDto {
 export interface PersonRequest {
   name: string;
   email: string;
+}
+
+export interface PlanChecklistItemRequest {
+  assignedVolunteerId: string | null;
+  dueDate: string | null;
 }
 
 export interface ProgramDto {
@@ -762,6 +790,10 @@ export interface PublicProjectDto {
   closedOn: string | null;
 }
 
+export interface ReorderChecklistRequest {
+  itemIds: string[];
+}
+
 export type ReportFormat = 'Completo' | 'Resumo';
 
 export interface ReportPeriodCountDto {
@@ -811,6 +843,8 @@ export interface SaveAvailabilityRequest {
 
 export interface SaveChecklistItemRequest {
   text: string;
+  assignedVolunteerId: string | null;
+  dueDate: string | null;
 }
 
 export interface SaveCommentRequest {
@@ -1006,6 +1040,10 @@ export interface SearchVolunteerDto {
   name: string;
   sector: VolunteerSector;
   photoUrl: string | null;
+}
+
+export interface SetFollowRequest {
+  following: boolean;
 }
 
 export interface SetupDto {

@@ -138,9 +138,16 @@ export type VisitCandidate = G.VisitCandidateDto;
 
 export type VisitSlot = G.VisitSlotDto;
 
+/** Passo do checklist; pode ter quem cuida e prazo. */
 export type ChecklistItem = G.ChecklistItemDto;
 
-/** O que fica dentro da atividade: checklist, anexos e comentarios. */
+/** Passo de checklist da pessoa logada, no bloco "Seus itens" do Inicio. */
+export type MyChecklistItem = G.MyChecklistItemDto;
+
+/** Seguir tarefa ou projeto: estado para a pessoa logada. */
+export type FollowState = G.FollowDto;
+
+/** O que fica dentro da atividade: checklist, anexos, comentarios, quem criou e se a pessoa segue. */
 export type ActivityDetails = G.ActivityDetailsDto;
 
 export type Mention = G.MentionDto;
