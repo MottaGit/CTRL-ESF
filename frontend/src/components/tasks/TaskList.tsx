@@ -7,7 +7,15 @@ import { ActivityCounters } from '../projects/ActivityCounters';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
 import { EmptyState } from '../ui/Feedback';
 import { TaskPeople, VisitBadge } from './TaskPeople';
+import { type QuickAction, TaskQuickMenu } from './TaskQuickMenu';
 import { DONE_DAYS, compareDone, compareOpen, dueText, isOverdue, peopleLabel } from './taskUtils';
+
+/** Menu rapido "..." e "Assumir" na linha e no cartao (sem ele, so concluir e status). */
+export interface TaskQuickProps {
+  myVolunteerId: string | null;
+  people: Array<{ id: string; name: string }>;
+  onAction: (activity: Activity, action: QuickAction) => void;
+}
 
 /** Quantas tarefas cada grupo mostra antes do "Mostrar mais". */
 const GROUP_VISIBLE = 10;
@@ -52,10 +60,11 @@ interface TaskListProps {
   onRequestStatus: (activity: Activity, status: ActivityStatus) => void;
   /** Desmarcar a caixinha ou "Desfazer": volta ao status de antes (ou a nao iniciada). */
   onReopen: (activity: Activity) => void;
+  quick?: TaskQuickProps;
 }
 
 /** Tarefas em lista, agrupadas por prazo. A caixinha conclui; clicar no titulo abre a tarefa. */
-export function TaskList({ activities, showDone, hasFilters, before, onOpen, onRequestStatus, onReopen }: TaskListProps) {
+export function TaskList({ activities, showDone, hasFilters, before, onOpen, onRequestStatus, onReopen, quick }: TaskListProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const groups: Group[] = showDone
@@ -103,6 +112,7 @@ export function TaskList({ activities, showDone, hasFilters, before, onOpen, onR
                   onOpen={onOpen}
                   onRequestStatus={onRequestStatus}
                   onReopen={onReopen}
+                  quick={quick}
                 />
               ))}
             </ul>
@@ -136,11 +146,14 @@ interface TaskRowProps {
   onOpen: (activity: Activity) => void;
   onRequestStatus: (activity: Activity, status: ActivityStatus) => void;
   onReopen: (activity: Activity) => void;
+  quick?: TaskQuickProps;
 }
 
-function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen }: TaskRowProps) {
+function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen, quick }: TaskRowProps) {
   const done = activity.status === 'Concluida';
   const late = isOverdue(activity);
+  // "Assumir" no lugar do "Sem responsavel": a tarefa sem dono e de quem pegar (a visita escolhe dupla, abrindo).
+  const canAssume = Boolean(quick?.myVolunteerId) && !done && activity.kind !== 'Visita';
 
   return (
     <li className={`task-row${done ? ' task-row--done' : ''}`}>
@@ -198,7 +211,20 @@ function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen }: Task
         />
       </span>
       <span className={`task-row__who${activity.assignedVolunteerName ? '' : ' task-row__who--none'}`}>
-        {activity.assignedVolunteerName ? <TaskPeople activity={activity} /> : 'Sem responsável'}
+        {activity.assignedVolunteerName ? (
+          <TaskPeople activity={activity} />
+        ) : canAssume ? (
+          <button
+            type="button"
+            className="task-assume"
+            title="Ficar com esta tarefa"
+            onClick={() => quick!.onAction(activity, { type: 'assume' })}
+          >
+            Assumir
+          </button>
+        ) : (
+          'Sem responsável'
+        )}
       </span>
       <span
         className={`task-row__due${late ? ' task-row__due--late' : ''}`}
@@ -206,6 +232,9 @@ function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen }: Task
       >
         {done ? (activity.completedAt ? `concluída em ${formatDate(activity.completedAt)}` : 'concluída') : dueText(activity)}
       </span>
+      {quick ? (
+        <TaskQuickMenu activity={activity} myVolunteerId={quick.myVolunteerId} people={quick.people} onAction={quick.onAction} />
+      ) : null}
     </li>
   );
 }

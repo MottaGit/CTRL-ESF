@@ -24,6 +24,8 @@ import { Button } from '../ui/Button';
 import { IconPlus } from '../ui/Icons';
 import { TaskPeople, VisitBadge } from './TaskPeople';
 import { SectorTag, showsSector } from './SectorTag';
+import type { TaskQuickProps } from './TaskList';
+import { TaskQuickMenu } from './TaskQuickMenu';
 import { DONE_DAYS, compareDone, compareOpen, dueText, isOverdue } from './taskUtils';
 
 const COLUMNS: Array<{ status: ActivityStatus; title: string; hint?: string }> = [
@@ -51,6 +53,8 @@ interface TaskBoardProps {
    * Devolve se criou (o campo limpa e continua aberto para a proxima).
    */
   onQuickAdd?: (title: string, status: ActivityStatus) => Promise<boolean>;
+  /** Menu rapido "..." e "Assumir" no cartao. */
+  quick?: TaskQuickProps;
 }
 
 /** Colunas com "+ Adicionar tarefa": bloquear pede um motivo e concluir nao e criar. */
@@ -60,7 +64,7 @@ const QUICK_ADD: ActivityStatus[] = ['AFazer', 'EmAndamento'];
  * Quadro de tarefas em quatro colunas por status. Arrastar um card para outra coluna muda o status; no celular,
  * segurar o card antes de arrastar (ou usar o selo de status). A explicacao fica na Ajuda, nao na tela.
  */
-export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus, onQuickAdd }: TaskBoardProps) {
+export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus, onQuickAdd, quick }: TaskBoardProps) {
   const [dragging, setDragging] = useState<Activity | null>(null);
 
   const sensors = useSensors(
@@ -109,6 +113,7 @@ export function TaskBoard({ activities, hasFilters, onOpen, onRequestStatus, onQ
                         activity={activity}
                         onOpen={() => onOpen(activity)}
                         onStatusChange={(status) => onRequestStatus(activity, status)}
+                        quick={quick}
                       />
                     ))}
                   </div>
@@ -232,6 +237,7 @@ interface BoardCardProps {
   listeners?: DraggableSyntheticListeners;
   /** O card original, enquanto a copia esta sendo arrastada. */
   dragging?: boolean;
+  quick?: TaskQuickProps;
 }
 
 function DraggableCard(props: BoardCardProps) {
@@ -242,9 +248,10 @@ function DraggableCard(props: BoardCardProps) {
   return <BoardCard {...props} cardRef={setNodeRef} listeners={listeners} dragging={isDragging} />;
 }
 
-/** Card da tarefa: clicar abre a tarefa; o nome do projeto leva para as tarefas dele. */
-function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listeners, dragging }: BoardCardProps) {
+/** Card da tarefa: clicar abre a tarefa; o nome do projeto leva para o projeto. */
+function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listeners, dragging, quick }: BoardCardProps) {
   const done = activity.status === 'Concluida';
+  const canAssume = Boolean(quick?.myVolunteerId) && !done && !overlay && activity.kind !== 'Visita';
   const modifiers = [
     done ? ' board-card--done' : '',
     overlay ? ' board-card--overlay' : '',
@@ -260,6 +267,9 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
         </button>
         <VisitBadge activity={activity} />
         {!done ? <UrgentBadge priority={activity.priority} /> : null}
+        {quick && !overlay ? (
+          <TaskQuickMenu activity={activity} myVolunteerId={quick.myVolunteerId} people={quick.people} onAction={quick.onAction} />
+        ) : null}
       </div>
 
       {activity.projectId || showsSector(activity) ? (
@@ -268,7 +278,7 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
           {activity.projectId ? (
             <Link
               className="board-card__project"
-              to={`/projetos/${activity.projectId}?aba=tarefas`}
+              to={`/projetos/${activity.projectId}`}
               draggable={false}
               onClick={(event) => event.stopPropagation()}
             >
@@ -289,6 +299,21 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
           <span className="board-card__person">
             <TaskPeople activity={activity} size={20} />
           </span>
+        ) : canAssume ? (
+          // Botao dentro do card: o clique e o "segurar" nao abrem a tarefa nem comecam o arraste.
+          <button
+            type="button"
+            className="task-assume"
+            title="Ficar com esta tarefa"
+            onClick={(event) => {
+              event.stopPropagation();
+              quick!.onAction(activity, { type: 'assume' });
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+          >
+            Assumir
+          </button>
         ) : (
           <span className="board-card__person board-card__person--none">Sem responsável</span>
         )}

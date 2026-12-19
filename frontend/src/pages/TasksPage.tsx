@@ -1,23 +1,30 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { activitiesApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { BlockActivityDialog } from '../components/projects/BlockActivityDialog';
 import { ActivityFormModal } from '../components/projects/ActivityFormModal';
+import { ArchivedTaskList } from '../components/tasks/ArchivedTaskList';
+import type { CalendarMode } from '../components/tasks/TaskCalendar';
 import { TaskList } from '../components/tasks/TaskList';
-import { involves, isOverdue, normalize, peopleOf, useJustDone, withStatus } from '../components/tasks/taskUtils';
+import type { QuickAction } from '../components/tasks/TaskQuickMenu';
+import { involves, isOverdue, normalize, payloadOf, peopleOf, useJustDone, withStatus } from '../components/tasks/taskUtils';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
-import { Alert, LoadError, Loading } from '../components/ui/Feedback';
+import { Alert, ConfirmDialog, LoadError, Loading } from '../components/ui/Feedback';
 import { FilterSheet } from '../components/ui/FilterSheet';
-import { IconBoard, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
+import { IconBoard, IconCalendarDays, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { Activity, ActivityStatus, Volunteer, VolunteerSector } from '../types/api';
-import { UNLINKED_MESSAGE, VOLUNTEER_SECTORS, sectorLabel } from '../utils/format';
+import type { Activity, ActivityStatus, SaveActivityPayload, Volunteer, VolunteerSector } from '../types/api';
+import { UNLINKED_MESSAGE, VOLUNTEER_SECTORS, sectorLabel, shortDate, todayInputValue } from '../utils/format';
+import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
 
-// O quadro (e a biblioteca de arrastar e soltar) so e baixado quando alguem abre a visao de quadro.
+// O quadro (e a biblioteca de arrastar e soltar) e o calendario so sao baixados quando alguem abre a visao.
 const TaskBoard = lazy(() => import('../components/tasks/TaskBoard').then((module) => ({ default: module.TaskBoard })));
+const TaskCalendar = lazy(() =>
+  import('../components/tasks/TaskCalendar').then((module) => ({ default: module.TaskCalendar }))
+);
 
 /** Valor do filtro de responsavel para tarefas sem ninguem atribuido. */
 const UNASSIGNED = 'nenhum';
@@ -26,17 +33,20 @@ const UNASSIGNED = 'nenhum';
 const NO_PROJECT = 'nenhum';
 
 /** Situacao (filtro "Situacao" e etiqueta): cada uma mostra so as tarefas daquele tipo. */
-type Cut = 'atrasadas' | 'bloqueadas' | 'concluidas';
+type Cut = 'atrasadas' | 'bloqueadas' | 'concluidas' | 'arquivadas';
 
 const CUTS: Array<{ key: Cut; label: string; chip: string }> = [
   { key: 'atrasadas', label: 'Atrasadas', chip: 'Atrasadas' },
   { key: 'bloqueadas', label: 'Bloqueadas', chip: 'Bloqueadas' },
-  { key: 'concluidas', label: 'Concluídas nos últimos 30 dias', chip: 'Concluídas (30 dias)' }
+  { key: 'concluidas', label: 'Concluídas nos últimos 30 dias', chip: 'Concluídas (30 dias)' },
+  // Vem de outra lista (a API so manda as arquivadas quando pedidas): ver archivedView.
+  { key: 'arquivadas', label: 'Arquivadas', chip: 'Arquivadas' }
 ];
 
 function matchesCut(activity: Activity, cut: Cut) {
   if (cut === 'atrasadas') return isOverdue(activity);
   if (cut === 'bloqueadas') return activity.status === 'Bloqueada';
+  if (cut === 'arquivadas') return Boolean(activity.archivedAt);
   return activity.status === 'Concluida';
 }
 
@@ -70,11 +80,18 @@ export function TasksPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Activity | null>(null);
-  const [creating, setCreating] = useState(false);
+  /** Tarefa nova, com o que o pedido trouxe (ex.: o dia clicado no calendario). */
+  const [creating, setCreating] = useState<NewTaskRequest | null>(null);
+  const navigate = useNavigate();
+  // A tarefa aberta por esta tela entrou no historico (o "voltar" fecha): fechar pela tela volta uma entrada.
+  const openedHere = useRef(false);
   /** Aberta por link (aviso, busca): ja nos comentarios, quando o aviso era de um. */
   const [focusComments, setFocusComments] = useState(false);
   /** Tarefa esperando o motivo do bloqueio. */
   const [blocking, setBlocking] = useState<Activity | null>(null);
+  /** Arquivada esperando a confirmacao de "Excluir de vez". */
+  const [deleting, setDeleting] = useState<Activity | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   // Concluidas nesta visita: ficam riscadas no lugar, com "Desfazer" (igual ao Inicio e a aba do projeto).
   const justDone = useJustDone();
 
@@ -96,7 +113,13 @@ export function TasksPage() {
   );
 
   const myVolunteerId = user?.volunteerId ?? null;
-  const showBoard = searchParams.get('visao') === 'quadro';
+  // Arquivadas: so em lista (nao tem coluna no quadro nem dia no calendario).
+  const archivedView = searchParams.get('recorte') === 'arquivadas';
+  const view = archivedView ? 'lista' : (searchParams.get('visao') ?? 'lista');
+  const showBoard = view === 'quadro';
+  const showCalendar = view === 'calendario';
+  const calendarMode: CalendarMode = searchParams.get('escala') === 'semana' ? 'semana' : 'mes';
+  const calendarDay = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('dia') ?? '') ? searchParams.get('dia')! : todayInputValue();
   // Sem escolha na URL: o voluntario comeca vendo as dele; a coordenacao, todas.
   const scopeParam = searchParams.get('de');
   const wantsMine = scopeParam ? scopeParam === 'minhas' : !canManage && Boolean(myVolunteerId);
@@ -153,36 +176,66 @@ export function TasksPage() {
     // So quando o link muda, depois de a lista carregar.
   }, [linkedId, loading, activities, searchParams, updateParams, notifyError]);
 
+  // Abrir a tarefa poe ?tarefa=id no historico: o "voltar" do navegador (e do celular) fecha a janela.
   const openTask = useCallback(
     (activity: Activity) => {
       handledLink.current = activity.id;
       setFocusComments(false);
       setEditing(activity);
-      updateParams({ tarefa: activity.id });
+      openedHere.current = true;
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.set('tarefa', activity.id);
+        return next;
+      });
     },
-    [updateParams]
+    [setSearchParams]
   );
   const closeTask = useCallback(() => {
     setEditing(null);
-    updateParams({ tarefa: null, comentarios: null });
-  }, [updateParams]);
+    if (openedHere.current) {
+      openedHere.current = false;
+      navigate(-1);
+    } else updateParams({ tarefa: null, comentarios: null });
+  }, [navigate, updateParams]);
+
+  // Voltou (o parametro saiu da URL): a janela fecha.
+  useEffect(() => {
+    if (!linkedId) {
+      openedHere.current = false;
+      setEditing(null);
+    }
+  }, [linkedId]);
+
+  // Filtrando por um projeto, a API manda todas as tarefas dele (mesmo pausado ou concluido, e concluidas antigas);
+  // na lista "Arquivadas", so as arquivadas.
+  const projectParam = searchParams.get('projeto') ?? '';
+  const boardProject = projectParam && projectParam !== NO_PROJECT ? projectParam : undefined;
 
   /** silent: recarrega sem trocar a tela pelo "Carregando" (depois de salvar). */
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    setError(null);
-    try {
-      setActivities(await activitiesApi.board());
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível carregar as tarefas.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      setError(null);
+      try {
+        setActivities(await (archivedView ? activitiesApi.archived() : activitiesApi.board(boardProject)));
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : 'Não foi possível carregar as tarefas.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [archivedView, boardProject]
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Tarefa criada pelo topo, restaurada pelo "Desfazer" de um aviso, item que virou tarefa: recarrega.
+  useTasksChanged(() => void load(true));
+  // "Nova tarefa" (topo, atalho C, calendario): aqui ela ja vem com os filtros da tela.
+  useNewTaskHandler((request) => setCreating(request));
 
   useEffect(() => {
     volunteersApi.list(undefined, true).then(setVolunteers).catch(() => undefined);
@@ -239,7 +292,9 @@ export function TasksPage() {
     ? filtered.filter((activity) => matchesCut(activity, cut) || justDone.before.has(activity.id))
     : filtered;
 
-  const hasFilters = Boolean(term || scopeParam || sectorFilter || programFilter || projectFilter || assigneeFilter || cut);
+  const hasFilters = Boolean(
+    term || scopeParam || sectorFilter || programFilter || projectFilter || assigneeFilter || (cut && cut !== 'arquivadas')
+  );
   // O botao conta o que esta no painel; a busca fica a mostra no computador (no celular, vira etiqueta).
   const sheetFilters = [cut, sectorFilter, programFilter, projectFilter, assigneeFilter].filter(Boolean).length;
   const openCount = filtered.filter((activity) => activity.status !== 'Concluida').length;
@@ -348,6 +403,141 @@ export function TasksPage() {
     void changeStatus(activity, before?.status ?? 'AFazer', before?.blockedReason ?? null);
   }
 
+  const replaceActivity = (next: Activity) =>
+    setActivities((current) => current.map((item) => (item.id === next.id ? next : item)));
+  const dropActivity = (id: string) => setActivities((current) => current.filter((item) => item.id !== id));
+
+  /**
+   * Muda um campo sem abrir a tarefa (menu rapido, arrastar no calendario): a tela muda na hora, o pedido vai depois e
+   * o aviso oferece "Desfazer", que regrava a tarefa como estava (regras R3 e R4).
+   */
+  async function saveChanges(activity: Activity, changes: Partial<SaveActivityPayload>, message: string) {
+    const person = changes.assignedVolunteerId !== undefined
+      ? volunteers.find((volunteer) => volunteer.id === changes.assignedVolunteerId) ?? null
+      : undefined;
+    replaceActivity({
+      ...activity,
+      ...changes,
+      ...(person !== undefined
+        ? {
+            assignedVolunteerName: person?.name ?? null,
+            assignedVolunteerPhotoUrl: person?.photoUrl ?? null
+          }
+        : {})
+    } as Activity);
+    try {
+      const saved = await activitiesApi.update(activity.id, { ...payloadOf(activity), ...changes });
+      replaceActivity(saved);
+      notify(message, {
+        label: 'Desfazer',
+        onClick: () =>
+          void activitiesApi
+            .update(activity.id, payloadOf(activity))
+            .then((restored) => {
+              replaceActivity(restored);
+              notify('Alteração desfeita');
+            })
+            .catch((err) => notifyError(err instanceof ApiError ? err.message : 'Não foi possível desfazer.'))
+      });
+    } catch (err) {
+      replaceActivity(activity);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível atualizar a tarefa.');
+    }
+  }
+
+  /** Menu rapido "..." e "Assumir" da linha e do cartao. */
+  function quickAction(activity: Activity, action: QuickAction) {
+    switch (action.type) {
+      case 'archive':
+        return void archiveTask(activity);
+      case 'restore':
+        return void restoreTask(activity);
+      case 'assume':
+        return void saveChanges(activity, { assignedVolunteerId: myVolunteerId }, 'A tarefa agora é sua');
+      case 'assign': {
+        const name = volunteers.find((volunteer) => volunteer.id === action.volunteerId)?.name;
+        return void saveChanges(
+          activity,
+          { assignedVolunteerId: action.volunteerId },
+          action.volunteerId ? `Responsável: ${name ?? 'escolhido'}` : 'Tarefa sem responsável'
+        );
+      }
+      case 'due':
+        return void saveChanges(
+          activity,
+          { dueDate: action.dueDate },
+          action.dueDate ? `Prazo: ${shortDate(action.dueDate)}` : 'Prazo retirado'
+        );
+      case 'urgent':
+        return void saveChanges(
+          activity,
+          { priority: action.urgent ? 'Alta' : 'Media' },
+          action.urgent ? 'Marcada como urgente' : 'Não é mais urgente'
+        );
+    }
+  }
+
+  const quick = { myVolunteerId, people: volunteers, onAction: quickAction };
+
+  /** Arquivar: some da lista na hora, com "Desfazer" (que restaura). */
+  async function archiveTask(activity: Activity) {
+    dropActivity(activity.id);
+    try {
+      await activitiesApi.archive(activity.id);
+      notify('Tarefa arquivada', {
+        label: 'Desfazer',
+        onClick: () =>
+          void activitiesApi
+            .restore(activity.id)
+            .then(() => {
+              notify('Tarefa restaurada');
+              void load(true);
+            })
+            .catch((err) => notifyError(err instanceof ApiError ? err.message : 'Não foi possível restaurar a tarefa.'))
+      });
+    } catch (err) {
+      void load(true);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível arquivar a tarefa.');
+    }
+  }
+
+  /** Restaurar (lista de arquivadas): volta para o quadro como estava, com "Desfazer" (que arquiva de novo). */
+  async function restoreTask(activity: Activity) {
+    dropActivity(activity.id);
+    try {
+      await activitiesApi.restore(activity.id);
+      notify('Tarefa restaurada', {
+        label: 'Desfazer',
+        onClick: () =>
+          void activitiesApi
+            .archive(activity.id)
+            .then(() => {
+              notify('Tarefa arquivada');
+              void load(true);
+            })
+            .catch((err) => notifyError(err instanceof ApiError ? err.message : 'Não foi possível arquivar a tarefa.'))
+      });
+    } catch (err) {
+      void load(true);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível restaurar a tarefa.');
+    }
+  }
+
+  async function deleteTask(activity: Activity) {
+    setDeleteBusy(true);
+    try {
+      await activitiesApi.remove(activity.id);
+      dropActivity(activity.id);
+      setDeleting(null);
+      notify('Tarefa excluída');
+    } catch (err) {
+      setDeleting(null);
+      notifyError(err instanceof ApiError ? err.message : 'Não foi possível excluir a tarefa.');
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   async function changeStatus(activity: Activity, status: ActivityStatus, blockedReason: string | null = null) {
     const replace = (next: Activity) =>
       setActivities((current) => current.map((item) => (item.id === next.id ? next : item)));
@@ -368,8 +558,8 @@ export function TasksPage() {
         <div className="page-head__text">
           <h1>Tarefas</h1>
           <p className="page-head__desc">
-            {openCount} em aberto
-            {lateCount > 0 ? (
+            {archivedView ? `${filtered.length} arquivada${filtered.length === 1 ? '' : 's'}` : `${openCount} em aberto`}
+            {!archivedView && lateCount > 0 ? (
               <>
                 {' · '}
                 <button
@@ -385,7 +575,7 @@ export function TasksPage() {
           </p>
         </div>
         <div className="page-head__actions">
-          <Button variant="primary" icon={<IconPlus size={15} />} onClick={() => setCreating(true)}>
+          <Button variant="primary" icon={<IconPlus size={15} />} onClick={() => setCreating({})}>
             Nova tarefa
           </Button>
         </div>
@@ -433,7 +623,9 @@ export function TasksPage() {
               {CUTS.map((item) => (
                 <option key={item.key} value={item.key}>
                   {item.label}
-                  {item.key !== 'concluidas' ? ` (${filtered.filter((activity) => matchesCut(activity, item.key)).length})` : ''}
+                  {item.key !== 'concluidas' && item.key !== 'arquivadas' && !archivedView
+                    ? ` (${filtered.filter((activity) => matchesCut(activity, item.key)).length})`
+                    : ''}
                 </option>
               ))}
             </Select>
@@ -501,8 +693,8 @@ export function TasksPage() {
           <div className="segmented" role="group" aria-label="Exibir como">
             <button
               type="button"
-              className={`segmented__option${showBoard ? '' : ' segmented__option--active'}`}
-              aria-pressed={!showBoard}
+              className={`segmented__option${view === 'lista' ? ' segmented__option--active' : ''}`}
+              aria-pressed={view === 'lista'}
               aria-label="Lista"
               onClick={() => updateParams({ visao: null })}
             >
@@ -514,10 +706,20 @@ export function TasksPage() {
               className={`segmented__option${showBoard ? ' segmented__option--active' : ''}`}
               aria-pressed={showBoard}
               aria-label="Quadro"
-              onClick={() => updateParams({ visao: 'quadro' })}
+              onClick={() => updateParams({ visao: 'quadro', recorte: archivedView ? null : cut })}
             >
               <IconBoard size={15} />
               <span className="segmented__text">Quadro</span>
+            </button>
+            <button
+              type="button"
+              className={`segmented__option${showCalendar ? ' segmented__option--active' : ''}`}
+              aria-pressed={showCalendar}
+              aria-label="Calendário"
+              onClick={() => updateParams({ visao: 'calendario', recorte: archivedView ? null : cut })}
+            >
+              <IconCalendarDays size={15} />
+              <span className="segmented__text">Calendário</span>
             </button>
           </div>
         </div>
@@ -561,6 +763,37 @@ export function TasksPage() {
         <section className="panel">
           <Loading label="Carregando tarefas…" />
         </section>
+      ) : archivedView ? (
+        <ArchivedTaskList
+          activities={visible}
+          hasFilters={hasFilters}
+          canDelete={canManage}
+          onOpen={openTask}
+          onRestore={(activity) => void restoreTask(activity)}
+          onDelete={setDeleting}
+        />
+      ) : showCalendar ? (
+        <Suspense
+          fallback={
+            <section className="panel">
+              <Loading label="Carregando o calendário…" />
+            </section>
+          }
+        >
+          <TaskCalendar
+            activities={visible}
+            mode={calendarMode}
+            anchor={calendarDay}
+            onNavigate={(mode, day) =>
+              updateParams({ escala: mode === 'semana' ? 'semana' : null, dia: day === todayInputValue() ? null : day })
+            }
+            onOpen={openTask}
+            onMove={(activity, day) =>
+              void saveChanges(activity, { dueDate: day }, `${activity.kind === 'Visita' ? 'Visita' : 'Prazo'}: ${shortDate(day)}`)
+            }
+            onCreate={(day) => setCreating({ dueDate: day })}
+          />
+        </Suspense>
       ) : showBoard ? (
         <Suspense
           fallback={
@@ -569,7 +802,14 @@ export function TasksPage() {
             </section>
           }
         >
-          <TaskBoard activities={visible} hasFilters={hasFilters} onOpen={openTask} onRequestStatus={requestStatus} onQuickAdd={quickAdd} />
+          <TaskBoard
+            activities={visible}
+            hasFilters={hasFilters}
+            onOpen={openTask}
+            onRequestStatus={requestStatus}
+            onQuickAdd={quickAdd}
+            quick={quick}
+          />
         </Suspense>
       ) : (
         <TaskList
@@ -580,6 +820,7 @@ export function TasksPage() {
           onOpen={openTask}
           onRequestStatus={requestStatus}
           onReopen={reopen}
+          quick={quick}
         />
       )}
 
@@ -590,6 +831,7 @@ export function TasksPage() {
           activity={editing}
           volunteers={volunteers}
           focusComments={focusComments}
+          manageHistory={false}
           onClose={closeTask}
           onSaved={() => {
             closeTask();
@@ -610,24 +852,39 @@ export function TasksPage() {
         />
       ) : null}
 
+      {deleting ? (
+        <ConfirmDialog
+          title="Excluir tarefa de vez"
+          message={`"${deleting.title}" sai de vez da plataforma, com o checklist e os comentários. Não dá para desfazer.`}
+          confirmLabel="Excluir de vez"
+          destructive
+          busy={deleteBusy}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => void deleteTask(deleting)}
+        />
+      ) : null}
+
       {creating ? (
         <ActivityFormModal
-          // Filtrando por um projeto, ele ja vem escolhido; por um programa, so os projetos dele aparecem. O setor do
-          // filtro tambem ja vem escolhido.
+          // O pedido pode trazer o projeto; filtrando por um projeto, ele ja vem escolhido; por um programa, so os
+          // projetos dele aparecem. O setor do filtro e o dia clicado no calendario tambem ja vem escolhidos.
           projectId={
-            projectFilter && projectFilter !== NO_PROJECT
+            creating.projectId ??
+            (projectFilter && projectFilter !== NO_PROJECT
               ? projectFilter
               : programFilter && projectChoices.length === 1
                 ? projectChoices[0].id
-                : ''
+                : '')
           }
           projects={projectChoices}
           initialSector={sectorFilter || undefined}
+          initialKind={creating.kind}
+          initialDueDate={creating.dueDate}
           activity={null}
           volunteers={volunteers}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
           onSaved={() => {
-            setCreating(false);
+            setCreating(null);
             void load(true);
           }}
         />
