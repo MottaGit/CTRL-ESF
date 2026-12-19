@@ -119,7 +119,7 @@ export function DriveSection() {
   );
 
   return (
-    <div className="spreadsheets">
+    <div className="stack">
       <section className="panel">
         <div className="panel__head">
           <h2>Google Drive</h2>
