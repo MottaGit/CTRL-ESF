@@ -627,6 +627,8 @@ export interface ProjectDetailDto {
   imageAuthorizedOn: string | null;
   programIcon: string;
   programColor: string;
+  icon: string | null;
+  color: string | null;
   closedOn: string | null;
   driveFolderUrl: string | null;
   progress: number;
@@ -931,6 +933,8 @@ export interface SaveProjectRequest {
   name: string;
   description: string | null;
   programId: string | null;
+  icon: string | null;
+  color: string | null;
   ownerVolunteerId: string | null;
   objective: string | null;
   beneficiaries: string | null;

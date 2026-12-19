@@ -64,8 +64,9 @@ public static class Mapping
             counts?.ChecklistDone ?? 0,
             counts?.Attachments ?? 0,
             counts?.Comments ?? 0,
-            a.Project?.Program?.Icon,
-            a.Project?.Program?.Color,
+            // Sem programa, o icone proprio do projeto (se tiver).
+            a.Project?.Program?.Icon ?? a.Project?.Icon,
+            a.Project?.Program?.Color ?? (a.Project?.Icon is null ? null : a.Project.Color),
             a.Kind,
             a.VisitShift,
             a.VisitTime,
@@ -201,8 +202,10 @@ public static class Mapping
             // Todos os arquivos do projeto, inclusive as fotos publicadas nos registros.
             filesCount,
             imageAuthorizedOn,
-            p.Program?.Icon ?? ProgramAppearance.NoProgramIcon,
-            p.Program?.Color ?? ProgramAppearance.NoProgramColor,
+            p.Program?.Icon ?? p.Icon ?? ProgramAppearance.NoProgramIcon,
+            p.Program?.Color ?? p.Color ?? ProgramAppearance.NoProgramColor,
+            p.Icon,
+            p.Color,
             p.ClosedOn,
             driveFolderId is null ? null : Drive.DriveNames.FolderUrl(driveFolderId));
 }

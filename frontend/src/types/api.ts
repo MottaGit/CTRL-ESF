@@ -294,6 +294,9 @@ export interface SaveProjectPayload {
   status: ProjectStatus;
   /** Dia em que foi concluido ou cancelado (so vale para esses dois status). */
   closedOn?: string | null;
+  /** Icone e cor proprios (chaves de utils/programs.ts), mostrados so enquanto o projeto nao tem programa. */
+  icon?: string | null;
+  color?: string | null;
   /** So na criacao: usa o modelo do programa. */
   useTemplate?: boolean;
 }

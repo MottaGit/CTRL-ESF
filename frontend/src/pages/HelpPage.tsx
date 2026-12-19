@@ -422,7 +422,8 @@ const SECTIONS: HelpSection[] = [
             <strong>meta do programa</strong> (ex.: 55 banheiros, somando todos os projetos): a visão do programa, a
             página pública e o relatório mostram quanto já foi feito. O programa é opcional: um projeto que não se
             repete pode ficar em <strong>Sem programa</strong> (escolha no formulário do projeto; para ver só esses, escolha{' '}
-            <strong>Sem programa</strong> no filtro de programa).
+            <strong>Sem programa</strong> no filtro de programa). O projeto sem programa tem <strong>Ícone e cor</strong>{' '}
+            próprios, no mesmo formulário; quando ele entra num programa, passa a usar os do programa.
           </p>
         )
       },

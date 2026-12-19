@@ -11,18 +11,20 @@ interface ProgramLookFieldProps {
   hint: string;
   onIcon: (key: string) => void;
   onColor: (key: string) => void;
+  /** Ocupa as duas colunas do formulario (Editar projeto). */
+  span?: boolean;
 }
 
 /**
  * Icone e cor do programa: o escolhido a mostra e, em "Trocar", a grade com todos os icones e as cores. Usado no
- * programa novo e em Editar programa › Sobre.
+ * programa novo, em Editar programa › Sobre e no projeto sem programa (que tem icone e cor proprios).
  */
-export function ProgramLookField({ icon, color, hint, onIcon, onColor }: ProgramLookFieldProps) {
+export function ProgramLookField({ icon, color, hint, onIcon, onColor, span }: ProgramLookFieldProps) {
   const [picking, setPicking] = useState(false);
   const accent = { '--program-color': programHex(color) } as CSSProperties;
 
   return (
-    <Field label="Ícone e cor">
+    <Field label="Ícone e cor" span={span}>
       <div className="program-look">
         <ProgramMark icon={icon} color={color} size={40} />
         <div className="program-look__text">

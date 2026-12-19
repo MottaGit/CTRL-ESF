@@ -27,7 +27,8 @@ public record ProjectListItemDto(
     DateTime? LastUpdateAt,
     // Data da autorizacao de uso de imagem dos beneficiarios mais recente (null: nao registrada).
     DateOnly? ImageAuthorizedOn,
-    // Icone e cor do programa (cards e pinos do mapa); sem programa, um pino cinza.
+    // Icone e cor que o projeto mostra (cards e pinos do mapa): os do programa; sem programa, os proprios do projeto
+    // ou um pino cinza.
     string ProgramIcon,
     string ProgramColor,
     // Ponto do projeto no mapa (vazio: ainda nao marcado).
@@ -71,8 +72,12 @@ public record ProjectDetailDto(
     int FilesCount,
     // Data da autorizacao de uso de imagem dos beneficiarios mais recente (null: nao registrada).
     DateOnly? ImageAuthorizedOn,
+    // Icone e cor que o projeto mostra (os do programa; sem programa, os proprios ou o pino cinza).
     string ProgramIcon,
     string ProgramColor,
+    // Icone e cor proprios do projeto (so valem sem programa; vazio: nunca escolhidos).
+    string? Icon,
+    string? Color,
     // Dia em que foi concluido ou cancelado (null: em aberto, ou encerrado antes de o campo existir).
     DateOnly? ClosedOn,
     // Pasta do projeto no Google Drive do nucleo (null: Drive desligado ou pasta ainda nao criada).
@@ -93,6 +98,14 @@ public class SaveProjectRequest
 
     /// <summary>Vazio: projeto sem programa (sem modelo, parceiros nem pagina publica).</summary>
     public Guid? ProgramId { get; set; }
+
+    /// <summary>Icone proprio (chave de ProgramAppearance), mostrado so enquanto o projeto nao tem programa.</summary>
+    [StringLength(20)]
+    public string? Icon { get; set; }
+
+    /// <summary>Cor propria (chave de ProgramAppearance), junto com o icone.</summary>
+    [StringLength(20)]
+    public string? Color { get; set; }
 
     public Guid? OwnerVolunteerId { get; set; }
 

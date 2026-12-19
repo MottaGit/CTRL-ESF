@@ -84,6 +84,37 @@ public class ProjectWithoutProgramTests
     }
 
     [Fact]
+    public async Task ProjectWithoutProgramShowsItsOwnIconUntilItJoinsAProgram()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        await using var db = f.Context(f.A.Admin);
+        var service = Projects(db, f.A.Admin);
+        var request = Request("Horta da escola");
+        request.Icon = "horta";
+        request.Color = "green";
+        var created = await service.CreateAsync(request);
+
+        Assert.Equal(("horta", "green"), (created.ProgramIcon, created.ProgramColor));
+        Assert.Equal(("horta", "green"), (created.Icon, created.Color));
+        var listed = Assert.Single(await service.ListAsync(new ProjectQuery { NoProgram = true }));
+        Assert.Equal(("horta", "green"), (listed.ProgramIcon, listed.ProgramColor));
+
+        // No programa vale o icone dele; o proprio fica guardado e volta quando o projeto sai.
+        var program = await db.Programs.SingleAsync(p => p.Id == f.A.ProgramId);
+        request.ProgramId = f.A.ProgramId;
+        var inProgram = await service.UpdateAsync(created.Id, request);
+        Assert.Equal((program.Icon, program.Color), (inProgram.ProgramIcon, inProgram.ProgramColor));
+        request.ProgramId = null;
+        Assert.Equal("horta", (await service.UpdateAsync(created.Id, request)).ProgramIcon);
+
+        // Chave desconhecida nao entra: volta o pino cinza.
+        request.Icon = "foguete";
+        var unknown = await service.UpdateAsync(created.Id, request);
+        Assert.Equal((ProgramAppearance.NoProgramIcon, ProgramAppearance.NoProgramColor), (unknown.ProgramIcon, unknown.ProgramColor));
+        Assert.Null(unknown.Icon);
+    }
+
+    [Fact]
     public async Task VolunteerPageShowsTheProjectWithoutProgram()
     {
         var f = await TwoNucleos.CreateAsync();

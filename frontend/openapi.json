@@ -9821,6 +9821,14 @@
           "programColor": {
             "type": "string"
           },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
           "closedOn": {
             "type": "string",
             "format": "date",
@@ -11052,6 +11060,18 @@
           "programId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "icon": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
             "nullable": true
           },
           "ownerVolunteerId": {

@@ -1037,6 +1037,10 @@ namespace Esf.Api.Data.Migrations
                     b.Property<DateOnly?>("ClosedOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1049,6 +1053,10 @@ namespace Esf.Api.Data.Migrations
 
                     b.Property<DateOnly?>("EndDateForecast")
                         .HasColumnType("date");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");

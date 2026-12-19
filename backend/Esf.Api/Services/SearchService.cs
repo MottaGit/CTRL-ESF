@@ -38,8 +38,8 @@ public class SearchService
             .ThenByDescending(p => p.UpdatedAt)
             .Take(PerType)
             .Select(p => new SearchProjectDto(p.Id, p.Name, p.Program != null ? p.Program.Name : null,
-                p.Program != null ? p.Program.Icon : ProgramAppearance.NoProgramIcon,
-                p.Program != null ? p.Program.Color : ProgramAppearance.NoProgramColor, p.Status, p.IsArchived))
+                p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
+                p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor, p.Status, p.IsArchived))
             .ToListAsync();
 
         var programs = await _db.Programs.AsNoTracking()

@@ -71,6 +71,11 @@ public static class ProgramAppearance
         return best is { } found ? (found.Icon, found.Color) : (DefaultIcon, DefaultColor);
     }
 
+    /// <summary>Chave conhecida ou nada (icone e cor proprios do projeto, que podem ficar vazios).</summary>
+    public static string? KnownIcon(string? icon) => icon is not null && Icons.ContainsKey(icon) ? icon : null;
+
+    public static string? KnownColor(string? color) => color is not null && Colors.ContainsKey(color) ? color : null;
+
     public static string IconOrDefault(string? icon) =>
         icon is not null && Icons.ContainsKey(icon) ? icon : DefaultIcon;
 

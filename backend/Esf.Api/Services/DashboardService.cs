@@ -80,8 +80,8 @@ public class DashboardService
                 {
                     p.Id,
                     p.Name,
-                    Icon = p.Program != null ? p.Program.Icon : ProgramAppearance.NoProgramIcon,
-                    Color = p.Program != null ? p.Program.Color : ProgramAppearance.NoProgramColor,
+                    Icon = p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
+                    Color = p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor,
                     p.Status,
                     Total = p.Activities.Count,
                     Done = p.Activities.Count(a => a.Status == ActivityStatus.Concluida),

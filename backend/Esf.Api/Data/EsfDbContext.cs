@@ -325,6 +325,8 @@ public class EsfDbContext : DbContext
         b.Entity<Project>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Icon).HasMaxLength(20);
+            e.Property(x => x.Color).HasMaxLength(20);
             e.Property(x => x.Beneficiaries).HasMaxLength(300);
             e.Property(x => x.TargetAudience).HasMaxLength(300);
             e.Property(x => x.Address).HasMaxLength(300);

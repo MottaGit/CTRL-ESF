@@ -100,8 +100,8 @@ public class ProjectService
                 _db.SignedDocuments
                     .Where(d => d.ProjectId == p.Id && d.Kind == SignedDocumentKind.BeneficiaryImageAuthorization)
                     .Max(d => (DateOnly?)d.SignedOn),
-                p.Program != null ? p.Program.Icon : ProgramAppearance.NoProgramIcon,
-                p.Program != null ? p.Program.Color : ProgramAppearance.NoProgramColor,
+                p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
+                p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor,
                 p.Latitude,
                 p.Longitude))
             .ToListAsync();
@@ -338,6 +338,9 @@ public class ProjectService
         project.Name = r.Name.Trim();
         project.Description = Clean(r.Description);
         project.ProgramId = r.ProgramId;
+        // Guardados mesmo com programa (a tela so os mostra sem): se o projeto sair do programa, voltam.
+        project.Icon = ProgramAppearance.KnownIcon(r.Icon);
+        project.Color = project.Icon is null ? null : ProgramAppearance.KnownColor(r.Color) ?? ProgramAppearance.NoProgramColor;
         project.OwnerVolunteerId = r.OwnerVolunteerId;
         project.Objective = Clean(r.Objective);
         project.Beneficiaries = Clean(r.Beneficiaries);

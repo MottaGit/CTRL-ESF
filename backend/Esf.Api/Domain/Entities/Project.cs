@@ -14,6 +14,13 @@ public class Project : IOrganizationOwned
     public Guid? ProgramId { get; set; }
     public ProjectProgram? Program { get; set; }
 
+    /// <summary>
+    /// Icone e cor proprios (chaves de ProgramAppearance), so para o projeto sem programa: com programa, vale o dele.
+    /// Vazio: o pino cinza.
+    /// </summary>
+    public string? Icon { get; set; }
+    public string? Color { get; set; }
+
     /// <summary>Responsavel pelo projeto (voluntario cadastrado).</summary>
     public Guid? OwnerVolunteerId { get; set; }
     public Volunteer? OwnerVolunteer { get; set; }

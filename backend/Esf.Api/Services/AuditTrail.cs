@@ -50,7 +50,7 @@ public static class AuditTrail
             ["StartDate"] = "Início", ["EndDateForecast"] = "Previsão de término", ["ClosedOn"] = "Encerrado em",
             ["IsArchived"] = "Arquivado",
             ["Description"] = "Descrição", ["Objective"] = "Objetivo", ["Address"] = "Endereço",
-            ["District"] = "Bairro", ["City"] = "Cidade", ["State"] = "Estado"
+            ["District"] = "Bairro", ["City"] = "Cidade", ["State"] = "Estado", ["Icon"] = "Ícone", ["Color"] = "Cor"
         },
         [typeof(Activity)] = new()
         {
@@ -265,9 +265,9 @@ public static class AuditTrail
         return value switch
         {
             string text when type == typeof(ProjectUpdate) => Truncate(RichText.ToPlainText(text), 160),
-            string key when type == typeof(ProjectProgram) && property == "Icon" =>
+            string key when (type == typeof(ProjectProgram) || type == typeof(Project)) && property == "Icon" =>
                 ProgramAppearance.Icons.GetValueOrDefault(key, key),
-            string key when type == typeof(ProjectProgram) && property == "Color" =>
+            string key when (type == typeof(ProjectProgram) || type == typeof(Project)) && property == "Color" =>
                 ProgramAppearance.Colors.GetValueOrDefault(key, key),
             string text => Truncate(text, 160),
             bool flag => flag ? "sim" : "não",

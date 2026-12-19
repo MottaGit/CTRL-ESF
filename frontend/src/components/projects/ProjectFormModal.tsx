@@ -3,12 +3,14 @@ import { ApiError } from '../../api/client';
 import { organizationApi, programsApi, projectsApi } from '../../api/endpoints';
 import type { Program, ProjectDetail, ProjectStatus, SaveProjectPayload, Volunteer } from '../../types/api';
 import { SENSITIVE_DATA_HINT, emptyToNull, isPastProjectStatus, todayInputValue } from '../../utils/format';
+import { programIconColor, suggestProgramIcon } from '../../utils/programs';
 import { Button } from '../ui/Button';
 import { Field, Select, TextArea, TextInput } from '../ui/Field';
 import { Alert } from '../ui/Feedback';
 import { IconMapPin, IconPlus } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
 import { ProgramFormModal } from '../programs/ProgramFormModal';
+import { ProgramLookField } from '../programs/ProgramLookField';
 
 // O mapa (Leaflet) so e baixado quando alguem vai marcar o local.
 const LocationPickerModal = lazy(() =>
@@ -47,6 +49,9 @@ interface FormState {
   status: ProjectStatus;
   /** Projeto encerrado: o dia em que foi concluido ou cancelado (corrigivel; pode ficar vazio nos antigos). */
   closedOn: string;
+  /** Icone e cor proprios, que so aparecem sem programa (vazio: o pino cinza). */
+  icon: string;
+  color: string;
 }
 
 function initialState(project: ProjectDetail | null, fallbackProgramId: string): FormState {
@@ -68,7 +73,9 @@ function initialState(project: ProjectDetail | null, fallbackProgramId: string):
     startDate: project?.startDate?.slice(0, 10) ?? todayInputValue(),
     endDateForecast: project?.endDateForecast?.slice(0, 10) ?? '',
     status: project?.status ?? 'Planejamento',
-    closedOn: project?.closedOn?.slice(0, 10) ?? ''
+    closedOn: project?.closedOn?.slice(0, 10) ?? '',
+    icon: project?.icon ?? '',
+    color: project?.color ?? ''
   };
 }
 
@@ -133,6 +140,26 @@ export function ProjectFormModal({
       : programs
   );
   const [creatingProgram, setCreatingProgram] = useState(false);
+
+  // Projeto novo sem programa: o nome sugere o icone (como no programa novo) ate a pessoa escolher um.
+  const [lookChosen, setLookChosen] = useState(Boolean(project?.icon));
+  // Cor escolhida a mao: trocar o icone deixa de trocar a cor junto.
+  const [colorChosen, setColorChosen] = useState(Boolean(project?.color));
+  function changeName(value: string) {
+    update('name', value);
+    if (project || lookChosen) return;
+    const suggested = suggestProgramIcon(value);
+    setForm((current) => ({ ...current, icon: suggested ?? '', color: suggested ? programIconColor(suggested) : '' }));
+  }
+  function chooseIcon(key: string) {
+    setLookChosen(true);
+    setForm((current) => ({ ...current, icon: key, color: colorChosen ? current.color : programIconColor(key) }));
+  }
+  function chooseColor(key: string) {
+    setLookChosen(true);
+    setColorChosen(true);
+    setForm((current) => ({ ...current, icon: current.icon || 'pin', color: key }));
+  }
 
   // Projeto novo: o modelo do programa escolhido (se houver) vem marcado. O programa e buscado na hora, porque a
   // lista recebida pode ser de antes de o modelo mudar.
@@ -220,6 +247,9 @@ export function ProjectFormModal({
       endDateForecast: form.endDateForecast || null,
       status: form.status,
       closedOn: closed ? form.closedOn || null : null,
+      // Guardados mesmo com programa ao editar (voltam se o projeto sair dele); no projeto novo, so sem programa.
+      icon: !project && form.programId ? null : form.icon || null,
+      color: !project && form.programId ? null : form.color || null,
       useTemplate: !project && Boolean(templateParts) && useTemplate
     };
 
@@ -297,7 +327,7 @@ export function ProjectFormModal({
                 value={form.name}
                 invalid={Boolean(errors.name)}
                 placeholder="Ex.: Reforma habitacional - Vila São José"
-                onChange={(event) => update('name', event.target.value)}
+                onChange={(event) => changeName(event.target.value)}
               />
             </Field>
 
@@ -330,6 +360,23 @@ export function ProjectFormModal({
                 </Button>
               </div>
             </Field>
+
+            {form.programId ? null : (
+              <ProgramLookField
+                span
+                icon={form.icon || 'pin'}
+                color={form.color || 'gray'}
+                hint={
+                  form.icon
+                    ? !project && !lookChosen
+                      ? 'Escolhido pelo nome do projeto.'
+                      : 'Aparece nas listas e no mapa enquanto o projeto não tiver programa.'
+                    : 'Sem ícone, o projeto aparece com o pino cinza.'
+                }
+                onIcon={chooseIcon}
+                onColor={chooseColor}
+              />
+            )}
 
             {!project && templateParts ? (
               <div className="field span-2 template-choice">

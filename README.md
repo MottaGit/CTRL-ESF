@@ -13,7 +13,7 @@ acesso liberado pelo núcleo.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
-  metas e resultados somados.
+  metas e resultados somados. O programa é opcional; o projeto sem programa escolhe o próprio ícone e cor.
 - **Tarefas:** dos projetos e dos setores do núcleo, em lista, quadro (kanban, com criação rápida no fim da
   coluna) ou calendário (prazos e visitas; arrastar muda a data), com responsável, prazo, checklist (cada item com
   responsável e prazo, e "Virar tarefa"), anexos, comentários com menção, linha do tempo do que mudou e visitas.
