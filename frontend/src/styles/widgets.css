@@ -434,6 +434,9 @@
 
 /* Tela Relatorios: barra do recorte, lista dos projetos e, a direita, o painel "Seu relatorio" (embaixo no celular). */
 .report-toolbar .period-picker { align-self: auto; }
+/* A busca encolhe antes de quebrar a linha: com programa, periodo e formato, a barra cabe a partir de 1270 px. */
+.report-toolbar .task-toolbar__search { flex: 1 1 160px; min-width: 0; }
+.report-toolbar .search { min-width: 140px; }
 .report-toolbar__error { margin: -8px 0 12px; }
 .report-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .report-layout__main { display: grid; gap: 16px; min-width: 0; }
