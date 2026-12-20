@@ -197,7 +197,8 @@ const SECTIONS: HelpSection[] = [
             uma tarefa para outro dia para mudar a data (no celular, segure antes de arrastar); as sem prazo ficam
             embaixo, prontas para ganhar um dia. O <strong>+</strong> de um dia cria uma tarefa com aquele prazo. As
             datas do projeto mudam em <strong>Editar projeto</strong>. No celular, o mês mostra quantas coisas há em
-            cada dia: toque no dia para ver a lista.
+            cada dia: toque no dia para ver a lista. Para voltar à tela de onde veio, toque de novo no
+            ícone do calendário ou no nome dela, acima do título.
           </p>
         )
       },

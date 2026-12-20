@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { activitiesApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { AgendaCalendar, type AgendaProjectDate, type CalendarMode } from '../components/agenda/AgendaCalendar';
+import { agendaOrigin } from '../components/layout/sections';
 import { ActivityFormModal } from '../components/projects/ActivityFormModal';
 import { involves, payloadOf } from '../components/tasks/taskUtils';
 import { useTaskInUrl } from '../components/tasks/useTaskInUrl';
 import { Alert, LoadError, Loading } from '../components/ui/Feedback';
+import { IconChevronLeft } from '../components/ui/Icons';
 import { Select } from '../components/ui/Field';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -40,6 +42,8 @@ export function AgendaPage() {
   const { notify, notifyError } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // Tela de onde a Agenda foi aberta pelo icone do topo (lida uma vez: os filtros mudam o endereco, nao a origem).
+  const [origin] = useState(agendaOrigin);
 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
@@ -150,6 +154,16 @@ export function AgendaPage() {
 
   return (
     <>
+      {/* A Agenda nao tem item no menu: quem chegou pelo icone do topo volta para a tela de onde veio. */}
+      {origin ? (
+        <div className="mb-12">
+          <Link to={origin.path} className="btn btn--sm btn--ghost">
+            <IconChevronLeft size={15} />
+            {origin.title}
+          </Link>
+        </div>
+      ) : null}
+
       <div className="page-head">
         <div className="page-head__text">
           <h1>Agenda</h1>

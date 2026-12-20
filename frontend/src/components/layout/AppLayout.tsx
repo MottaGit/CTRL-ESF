@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { organizationApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
 import { OfflineBanner } from '../../offline/OfflineBanner';
@@ -13,24 +13,7 @@ import { NewTaskButton, NewTaskHost } from './NewTask';
 import { NotificationBell } from './NotificationBell';
 import { TermsGate } from './TermsGate';
 import { Sidebar } from './Sidebar';
-
-/**
- * Nome da secao no topo, igual ao item marcado no menu (o nome do projeto ou da pessoa ja vem logo abaixo). So aparece
- * quando o menu lateral esta recolhido (celular) ou nao ha busca no topo (conta so da gestao nacional).
- */
-const titles: Array<{ match: RegExp; title: string }> = [
-  { match: /^\/$/, title: 'Início' },
-  { match: /^\/projetos/, title: 'Projetos' },
-  { match: /^\/programas/, title: 'Projetos' },
-  { match: /^\/tarefas/, title: 'Tarefas' },
-  { match: /^\/agenda/, title: 'Agenda' },
-  { match: /^\/voluntarios/, title: 'Voluntários' },
-  { match: /^\/candidaturas/, title: 'Candidaturas' },
-  { match: /^\/relatorios/, title: 'Relatórios' },
-  { match: /^\/configuracoes/, title: 'Configurações' },
-  { match: /^\/ajuda/, title: 'Ajuda' },
-  { match: /^\/nacional/, title: 'Gestão nacional' }
-];
+import { agendaOrigin, rememberAgendaOrigin, sectionTitle } from './sections';
 
 /** Conta so da gestao nacional (sem nucleo) so usa estas telas; o resto e de dentro de um nucleo. */
 const nationalOnlyPaths = /^\/(nacional|configuracoes|ajuda)(\/|$)/;
@@ -57,7 +40,10 @@ export function AppLayout() {
   const title =
     !canManage && location.pathname.startsWith('/configuracoes')
       ? 'Minha conta'
-      : titles.find((entry) => entry.match.test(location.pathname))?.title ?? 'Plataforma';
+      : sectionTitle(location.pathname);
+  // Na Agenda, o icone do calendario volta para a tela de onde ela foi aberta (liga e desliga, como o menu).
+  const onAgenda = location.pathname.startsWith('/agenda');
+  const agendaBack = onAgenda ? agendaOrigin() : null;
 
   return (
     <div className="app">
@@ -84,14 +70,18 @@ export function AppLayout() {
             <>
               <GlobalSearch />
               <NewTaskButton />
-              <NavLink
-                to="/agenda"
-                className={({ isActive }) => `icon-button header__agenda${isActive ? ' header__agenda--active' : ''}`}
-                aria-label="Agenda"
-                title="Agenda"
+              <Link
+                to={agendaBack ? agendaBack.path : '/agenda'}
+                className={`icon-button header__agenda${onAgenda ? ' header__agenda--active' : ''}`}
+                aria-label={agendaBack ? `Fechar a Agenda e voltar para ${agendaBack.title}` : 'Agenda'}
+                title={agendaBack ? `Voltar para ${agendaBack.title}` : 'Agenda'}
+                aria-current={onAgenda ? 'page' : undefined}
+                onClick={() => {
+                  if (!onAgenda) rememberAgendaOrigin(location.pathname + location.search);
+                }}
               >
                 <IconCalendarDays size={19} />
-              </NavLink>
+              </Link>
               <NotificationBell />
             </>
           ) : null}

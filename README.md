@@ -15,7 +15,8 @@ acesso liberado pelo núcleo.
 - **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das
   tarefas e o início e a previsão de término dos projetos abertos (atrasado em vermelho); "Minhas" mostra só as tarefas
   e os projetos da pessoa, e uma etiqueta filtra as duas coisas. Arrastar uma tarefa para outro dia muda o prazo (com
-  Desfazer), o "+" de um dia cria uma tarefa com aquele prazo, e as sem prazo ficam embaixo para ganhar um dia.
+  Desfazer), o "+" de um dia cria uma tarefa com aquele prazo, e as sem prazo ficam embaixo para ganhar um dia. Como
+  não tem item no menu, mostra acima do título a tela de onde foi aberta, e o próprio ícone volta para ela.
   Endereço `/agenda` (`?de`, `?escala=semana`, `?dia`, `?etiqueta`, `?tarefa`); o antigo
   `/tarefas?visao=calendario` leva para lá.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
