@@ -6,24 +6,26 @@ import { AvailabilityGrid } from '../components/volunteers/Availability';
 import { BrandMark } from '../components/ui/BrandMark';
 import { Button } from '../components/ui/Button';
 import { Alert } from '../components/ui/Feedback';
-import { Field, TextArea, TextInput } from '../components/ui/Field';
+import { Field, Select, TextArea, TextInput } from '../components/ui/Field';
 import { IconCheck, IconChevronLeft } from '../components/ui/Icons';
-import type { ApplicationForm, AvailabilitySlot, Shift, WeekDay } from '../types/api';
+import type { ApplicationCatalog, ApplicationForm, AvailabilitySlot, Shift, WeekDay } from '../types/api';
 import { CAUSE_ICONS } from '../utils/applications';
 import { programHex } from '../utils/programs';
 
 /** Passos do formulario, na ordem; o tempo e so uma ideia para quem preenche. */
 const STEPS = [
   { title: 'Você', minutes: 1 },
-  { title: 'Como contribuir', minutes: 1 },
+  { title: 'Onde contribuir', minutes: 2 },
   { title: 'Seu jeito', minutes: 2 },
   { title: 'O que você já sabe', minutes: 2 },
-  { title: 'Causas e tempo', minutes: 2 },
+  { title: 'Causas e interesses', minutes: 2 },
   { title: 'Em suas palavras', minutes: 3 }
 ];
 
 const PROUD_MAX = 600;
 const MOTIVATION_MAX = 400;
+const EXPERIENCE_MAX = 400;
+const INTERESTS_MAX = 300;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface Draft {
@@ -42,21 +44,20 @@ interface Draft {
   course: string;
   institution: string;
   sources: string[];
-  /** Formas de contribuir escolhidas, na ordem de preferencia. */
+  /** Frentes escolhidas, na ordem de preferencia. */
   ways: string[];
-  /** Resposta de cada compromisso do "Na pratica" (Sim, Depende, Nao). */
+  /** Resposta de cada compromisso (Sim, Depende, Nao). */
   commitments: Record<string, string>;
+  hours: string | null;
   pairs: Array<number | null>;
   groupRoles: string[];
   leadDone: string | null;
   leadDetail: string;
-  leadInterest: string | null;
   skills: Record<string, number>;
-  credentials: string[];
-  skillsExtra: string;
   causes: string[];
-  hours: string | null;
-  mode: string | null;
+  volunteeredBefore: boolean | null;
+  volunteerExperience: string;
+  interests: string;
   proudOf: string;
   motivation: string;
   isAdult: boolean;
@@ -83,17 +84,16 @@ function emptyDraft(pairs: number): Draft {
     sources: [],
     ways: [],
     commitments: {},
+    hours: null,
     pairs: Array.from({ length: pairs }, () => null),
     groupRoles: [],
     leadDone: null,
     leadDetail: '',
-    leadInterest: null,
     skills: {},
-    credentials: [],
-    skillsExtra: '',
     causes: [],
-    hours: null,
-    mode: null,
+    volunteeredBefore: null,
+    volunteerExperience: '',
+    interests: '',
     proudOf: '',
     motivation: '',
     isAdult: false,
@@ -105,53 +105,114 @@ const draftKey = (token: string) => `esf.inscricao.${token}`;
 /** Link de acompanhamento de quem ja enviou por este aparelho (para nao se inscrever duas vezes sem querer). */
 const sentKey = (token: string) => `esf.inscricao.enviada.${token}`;
 
-function loadDraft(token: string, pairs: number): Draft {
+/**
+ * Rascunho salvo no aparelho, limpo do que saiu do formulario: um rascunho feito antes de uma pergunta mudar nao
+ * pode mandar uma opcao que o servidor ja nao aceita.
+ */
+function loadDraft(token: string, catalog: ApplicationCatalog): Draft {
+  const empty = emptyDraft(catalog.pairs.length);
   try {
     const raw = localStorage.getItem(draftKey(token));
-    if (raw) {
-      const saved = { ...emptyDraft(pairs), ...(JSON.parse(raw) as Partial<Draft>) };
-      if (saved.pairs.length !== pairs) saved.pairs = emptyDraft(pairs).pairs;
-      return saved;
-    }
+    if (!raw) return empty;
+    const saved = { ...empty, ...(JSON.parse(raw) as Partial<Draft>) };
+    const has = (list: { key: string }[], key: string) => list.some((item) => item.key === key);
+    const skillKeys = catalog.skillGroups.flatMap((group) => group.items);
+    return {
+      ...saved,
+      pairs: saved.pairs.length === catalog.pairs.length ? saved.pairs : empty.pairs,
+      educationLevel: saved.educationLevel && catalog.educationLevels.includes(saved.educationLevel) ? saved.educationLevel : null,
+      ways: saved.ways.filter((key) => has(catalog.ways, key)).slice(0, catalog.maxWays),
+      commitments: Object.fromEntries(Object.entries(saved.commitments).filter(([key]) => has(catalog.commitments, key))),
+      hours: saved.hours && catalog.hours.includes(saved.hours) ? saved.hours : null,
+      groupRoles: saved.groupRoles.filter((key) => has(catalog.groupRoles, key)).slice(0, catalog.groupRoleCount),
+      leadDone: saved.leadDone && catalog.leadDone.includes(saved.leadDone) ? saved.leadDone : null,
+      skills: Object.fromEntries(Object.entries(saved.skills).filter(([key]) => has(skillKeys, key))),
+      causes: saved.causes.filter((key) => has(catalog.causes, key)).slice(0, 2)
+    };
   } catch {
     // Rascunho estragado: comeca de novo.
+    return empty;
   }
-  return emptyDraft(pairs);
 }
 
 const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
 /** Botao de escolha (chip): um ou varios marcados, com aria-pressed. */
-function Choice({
-  on,
-  onClick,
-  disabled,
-  children
-}: {
-  on: boolean;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      className={`apply-chip${on ? ' apply-chip--on' : ''}${disabled ? ' apply-chip--dim' : ''}`}
-      aria-pressed={on}
-      onClick={onClick}
-    >
+    <button type="button" className={`apply-chip${on ? ' apply-chip--on' : ''}`} aria-pressed={on} onClick={onClick}>
       {children}
     </button>
   );
 }
 
-function Question({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** Uma escolha entre poucas opcoes curtas, lado a lado (Sim / Depende / Nao, horas por semana). */
+function Segmented({
+  options,
+  value,
+  onChange,
+  labelledBy,
+  fill
+}: {
+  options: string[];
+  value: string | null;
+  onChange: (value: string) => void;
+  labelledBy: string;
+  /** Ocupa a largura toda, com as opcoes do mesmo tamanho. */
+  fill?: boolean;
+}) {
+  return (
+    <div
+      className={`segmented apply-segmented${fill ? ' apply-segmented--fill' : ''}`}
+      style={fill ? ({ '--n': options.length } as CSSProperties) : undefined}
+      role="group"
+      aria-labelledby={labelledBy}
+    >
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={`segmented__option${value === option ? ' segmented__option--active' : ''}`}
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Question({ title, hint, id, children }: { title: string; hint?: string; id?: string; children: ReactNode }) {
   return (
     <section className="apply-question">
-      <h2>{title}</h2>
+      <h2 id={id}>{title}</h2>
       {hint ? <p className="apply-question__hint">{hint}</p> : null}
       {children}
     </section>
+  );
+}
+
+/** Contador de "escolha ate N" acima de uma grade de cartoes. */
+function PickCount({ label, count, max }: { label: string; count: number; max: number }) {
+  return (
+    <div className="apply-causes__head">
+      <strong>{label}</strong>
+      <span className={count >= max ? 'apply-causes__count apply-causes__count--full' : 'apply-causes__count'}>
+        {count} de {max}
+      </span>
+    </div>
+  );
+}
+
+/** Medidor de tres tracos do nivel de uma habilidade (ja fiz, faco bem, posso ensinar). */
+function Meter({ level }: { level: number }) {
+  return (
+    <span className="apply-meter" aria-hidden="true">
+      {[1, 2, 3].map((step) => (
+        <i key={step} className={level >= step ? 'apply-meter__on' : undefined} />
+      ))}
+    </span>
   );
 }
 
@@ -185,7 +246,7 @@ export function ApplyPage() {
       .then((data) => {
         if (!active) return;
         setForm(data);
-        setDraft(loadDraft(token, data.catalog.pairs.length));
+        setDraft(loadDraft(token, data.catalog));
       })
       .catch((err) => {
         if (!active) return;
@@ -256,6 +317,7 @@ export function ApplyPage() {
     setDraft((current) => (current ? { ...current, ...(typeof patch === 'function' ? patch(current) : patch) } : current));
     setError(null);
   };
+  const hasLed = (d: Draft) => d.leadDone !== null && d.leadDone !== catalog.leadDone[0];
 
   function validate(step: number, d: Draft): string | null {
     switch (step) {
@@ -266,19 +328,20 @@ export function ApplyPage() {
         if (!d.instagram.trim().replace('@', '')) return 'Informe seu Instagram.';
         return null;
       case 1:
-        if (d.ways.length === 0) return 'Escolha pelo menos uma forma de contribuir.';
-        if (catalog.commitments.some((c) => !d.commitments[c.key])) return 'Responda cada item de "Na prática".';
+        if (d.ways.length === 0) return 'Escolha pelo menos uma frente.';
+        if (!d.hours) return 'Diga quanto tempo por semana você tem.';
+        if (catalog.commitments.some((c) => !d.commitments[c.key])) return 'Diga se consegue assumir o compromisso de 6 meses.';
         return null;
       case 2:
         if (d.pairs.some((p) => p === null)) return 'Marque uma bolinha em cada par.';
-        if (d.groupRoles.length === 0) return 'Escolha uma ou duas opções em "num trabalho em grupo".';
-        if (!d.leadDone) return 'Diga se você já liderou um grupo ou um projeto.';
-        if (!d.leadInterest) return 'Diga se toparia liderar no ESF.';
+        if (d.groupRoles.length !== catalog.groupRoleCount) return 'Escolha duas opções em "num grupo, você costuma ser quem…".';
+        return null;
+      case 3:
+        if (!d.leadDone) return 'Diga se você já liderou um grupo, equipe ou projeto.';
         return null;
       case 4:
         if (d.causes.length !== 2) return 'Escolha duas causas.';
-        if (!d.hours) return 'Diga quanto tempo por semana você tem.';
-        if (!d.mode) return 'Diga se prefere presencial ou a distância.';
+        if (d.volunteeredBefore === null) return 'Diga se você já fez trabalho voluntário.';
         return null;
       case 5:
         if (!d.proudOf.trim()) return 'Conte algo que você fez e de que se orgulha.';
@@ -335,17 +398,21 @@ export function ApplyPage() {
           sources: d.sources,
           ways: d.ways,
           commitments: d.commitments,
+          hours: d.hours,
           pairs: d.pairs.map((p) => p ?? 2),
           groupRoles: d.groupRoles,
           leadDone: d.leadDone,
-          leadDetail: d.leadDone && d.leadDone !== 'Ainda não' ? d.leadDetail.trim() || null : null,
-          leadInterest: d.leadInterest,
+          leadDetail: hasLed(d) ? d.leadDetail.trim() || null : null,
           skills: d.skills,
-          credentials: d.credentials,
-          skillsExtra: d.skillsExtra.trim() || null,
           causes: d.causes,
-          hours: d.hours,
-          mode: d.mode,
+          volunteeredBefore: d.volunteeredBefore,
+          volunteerExperience: d.volunteeredBefore ? d.volunteerExperience.trim() || null : null,
+          interests: d.interests.trim() || null,
+          // Perguntas que sairam do formulario (o servidor ignora).
+          leadInterest: null,
+          credentials: [],
+          skillsExtra: null,
+          mode: null,
           proudOf: d.proudOf.trim(),
           motivation: d.motivation.trim()
         },
@@ -382,7 +449,7 @@ export function ApplyPage() {
                 <h1>Vem ser Sem Fronteiras</h1>
                 <p className="apply-intro__lead">Inscrições sempre abertas. A gente lê cada uma e te chama para conversar.</p>
                 <p className="apply-intro__note">
-                  Leva uns 8 minutos. Não tem resposta certa: queremos entender onde você vai gostar de trabalhar com a gente.
+                  Leva uns 10 minutos. Não tem resposta certa: queremos entender onde você vai gostar de trabalhar com a gente.
                 </p>
               </div>
               <ol className="apply-intro__flow">
@@ -405,7 +472,7 @@ export function ApplyPage() {
         <nav className="apply-steps" aria-label="Passos da inscrição">
           <ol>
             {STEPS.map((item, index) => {
-              const done = index < draft.reached || (index < step);
+              const done = index < draft.reached || index < step;
               const current = index === step;
               const reachable = index <= draft.reached && !current;
               return (
@@ -454,7 +521,7 @@ export function ApplyPage() {
           ) : step === 2 ? (
             <StepWay draft={draft} form={form} update={update} />
           ) : step === 3 ? (
-            <StepSkills draft={draft} form={form} update={update} />
+            <StepSkills draft={draft} form={form} update={update} showLeadDetail={hasLed(draft)} />
           ) : step === 4 ? (
             <StepCauses draft={draft} form={form} update={update} />
           ) : (
@@ -556,29 +623,33 @@ function StepYou({ draft, form, update }: StepProps) {
       </div>
 
       <Question title="Formação">
-        <div className="apply-chips">
-          {catalog.educationLevels.map((level) => (
-            <Choice
-              key={level}
-              on={draft.educationLevel === level}
-              onClick={() => update({ educationLevel: draft.educationLevel === level ? null : level })}
+        <div className="apply-fields">
+          <Field label="Escolaridade" htmlFor="apply-level">
+            <Select
+              id="apply-level"
+              value={draft.educationLevel ?? ''}
+              onChange={(e) => update({ educationLevel: e.target.value || null })}
             >
-              {level}
-            </Choice>
-          ))}
-        </div>
-        <div className="apply-chips mt-8">
-          {catalog.educationStatuses.map((status) => (
-            <Choice
-              key={status}
-              on={draft.educationStatus === status}
-              onClick={() => update({ educationStatus: draft.educationStatus === status ? null : status })}
-            >
-              {status}
-            </Choice>
-          ))}
-        </div>
-        <div className="apply-fields mt-16">
+              <option value="">Escolha</option>
+              {catalog.educationLevels.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="field">
+            <span className="field__label" id="apply-status">
+              Situação
+            </span>
+            <Segmented
+              options={catalog.educationStatuses}
+              value={draft.educationStatus}
+              onChange={(educationStatus) => update({ educationStatus })}
+              labelledBy="apply-status"
+              fill
+            />
+          </div>
           <Field label="Curso ou profissão" htmlFor="apply-course">
             <TextInput
               id="apply-course"
@@ -587,7 +658,7 @@ function StepYou({ draft, form, update }: StepProps) {
               onChange={(e) => update({ course: e.target.value })}
             />
           </Field>
-          <Field label="Onde" htmlFor="apply-institution">
+          <Field label="Instituição" htmlFor="apply-institution">
             <TextInput
               id="apply-institution"
               maxLength={120}
@@ -609,6 +680,28 @@ function StepYou({ draft, form, update }: StepProps) {
         </div>
       </Question>
 
+      <Question title="Onde você mora?">
+        <div className="apply-fields">
+          <Field label="Bairro" htmlFor="apply-district">
+            <TextInput
+              id="apply-district"
+              maxLength={120}
+              value={draft.homeDistrict}
+              onChange={(e) => update({ homeDistrict: e.target.value })}
+            />
+          </Field>
+          <Field label="Cidade" htmlFor="apply-city">
+            <TextInput
+              id="apply-city"
+              maxLength={120}
+              placeholder={form.city ?? undefined}
+              value={draft.homeCity}
+              onChange={(e) => update({ homeCity: e.target.value })}
+            />
+          </Field>
+        </div>
+      </Question>
+
       <p className="apply-note">
         Seus dados ficam só com a equipe de recrutamento do {form.organizationName}. Se você não entrar, apagamos tudo em 12 meses.
       </p>
@@ -620,22 +713,27 @@ function StepContribute({ draft, form, update }: StepProps) {
   const catalog = form.catalog;
   const max = catalog.maxWays;
   const full = draft.ways.length >= max;
+
+  function toggleSlot(day: WeekDay, shift: Shift) {
+    const has = draft.availability.some((slot) => slot.day === day && slot.shift === shift);
+    update({
+      availability: has
+        ? draft.availability.filter((slot) => !(slot.day === day && slot.shift === shift))
+        : [...draft.availability, { day, shift }]
+    });
+  }
+
   return (
     <div className="apply-step">
       <div className="apply-step__head">
-        <h2 id="apply-step-title">Como você quer contribuir?</h2>
+        <h2 id="apply-step-title">Onde você gostaria de contribuir no ESF?</h2>
         <p>
-          Escolha até {max} coisas que você mais gostaria de fazer aqui, começando pela que mais te atrai. Não precisa já
-          saber fazer: dá para aprender com a gente.
+          Escolha as {max} frentes que mais despertam seu interesse, começando pela principal. Não precisa ter experiência
+          nelas.
         </p>
       </div>
 
-      <div className="apply-causes__head">
-        <strong>Escolha até {max}</strong>
-        <span className={full ? 'apply-causes__count apply-causes__count--full' : 'apply-causes__count'}>
-          {draft.ways.length} de {max}
-        </span>
-      </div>
+      <PickCount label={`Escolha até ${max}`} count={draft.ways.length} max={max} />
       <div className="apply-causes apply-ways">
         {catalog.ways.map((way) => {
           const order = draft.ways.indexOf(way.key);
@@ -665,34 +763,39 @@ function StepContribute({ draft, form, update }: StepProps) {
         })}
       </div>
 
-      <section className="apply-question">
-        <h2>Na prática, dá para você?</h2>
-        <p className="apply-question__hint">É assim que o voluntariado funciona por aqui. Responder "depende" também vale.</p>
-        <ul className="apply-commitments">
-          {catalog.commitments.map((item) => (
-            <li key={item.key} className="apply-commitment">
-              <span id={`commitment-${item.key}`} className="apply-commitment__text">
-                {item.label}
-              </span>
-              <div className="segmented apply-segmented" role="group" aria-labelledby={`commitment-${item.key}`}>
-                {catalog.commitmentAnswers.map((answer) => {
-                  const on = draft.commitments[item.key] === answer;
-                  return (
-                    <button
-                      key={answer}
-                      type="button"
-                      className={`segmented__option${on ? ' segmented__option--active' : ''}`}
-                      aria-pressed={on}
-                      onClick={() => update((d) => ({ commitments: { ...d.commitments, [item.key]: answer } }))}
-                    >
-                      {answer}
-                    </button>
-                  );
-                })}
-              </div>
-            </li>
-          ))}
-        </ul>
+      <section className="apply-part">
+        <h2>Disponibilidade e compromisso</h2>
+        <p className="apply-question__hint">Queremos entender como você consegue participar da rotina da organização.</p>
+
+        <h3 className="apply-sub" id="apply-hours">
+          Quanto tempo por semana?
+        </h3>
+        <Segmented
+          options={catalog.hours}
+          value={draft.hours}
+          onChange={(hours) => update({ hours })}
+          labelledBy="apply-hours"
+          fill
+        />
+
+        <h3 className="apply-sub">Quando você costuma estar livre?</h3>
+        <p className="apply-question__hint">Toque nos turnos. Ajuda a marcar reuniões e visitas.</p>
+        <AvailabilityGrid slots={draft.availability} onToggle={toggleSlot} />
+
+        {catalog.commitments.map((item) => (
+          <div key={item.key}>
+            <h3 className="apply-sub" id={`commitment-${item.key}`}>
+              {item.label}
+            </h3>
+            <Segmented
+              options={catalog.commitmentAnswers}
+              value={draft.commitments[item.key] ?? null}
+              onChange={(answer) => update((d) => ({ commitments: { ...d.commitments, [item.key]: answer } }))}
+              labelledBy={`commitment-${item.key}`}
+              fill
+            />
+          </div>
+        ))}
       </section>
     </div>
   );
@@ -700,16 +803,13 @@ function StepContribute({ draft, form, update }: StepProps) {
 
 function StepWay({ draft, form, update }: StepProps) {
   const catalog = form.catalog;
-  const full = draft.groupRoles.length >= 2;
-  const showDetail = draft.leadDone !== null && draft.leadDone !== 'Ainda não';
+  const max = catalog.groupRoleCount;
+  const full = draft.groupRoles.length >= max;
   return (
     <div className="apply-step">
       <div className="apply-step__head">
-        <h2 id="apply-step-title">Mais pra cá ou mais pra lá?</h2>
-        <p>
-          Os dois lados são bons e o ESF precisa de ambos. Marque a bolinha mais perto do lado em que você se sente mais à
-          vontade. A do meio quer dizer "tanto faz".
-        </p>
+        <h2 id="apply-step-title">Como você prefere trabalhar?</h2>
+        <p>Não existem respostas certas ou erradas. Queremos entender como você prefere trabalhar e contribuir em equipe.</p>
       </div>
 
       <div className="apply-pairs">
@@ -743,36 +843,110 @@ function StepWay({ draft, form, update }: StepProps) {
         ))}
       </div>
 
-      <Question title="Num trabalho em grupo, você costuma ser quem…" hint="Até duas.">
-        <div className="apply-chips">
+      <Question title="Num grupo, você costuma ser quem…">
+        <PickCount label="Escolha duas" count={draft.groupRoles.length} max={max} />
+        <div className="apply-roles">
           {catalog.groupRoles.map((role) => {
             const on = draft.groupRoles.includes(role.key);
             return (
-              <Choice
+              <button
                 key={role.key}
-                on={on}
-                disabled={full && !on}
+                type="button"
+                className={`apply-role${on ? ' apply-role--on' : ''}${full && !on ? ' apply-role--dim' : ''}`}
+                aria-pressed={on}
                 onClick={() => {
                   if (!on && full) return;
-                  update({ groupRoles: toggle(draft.groupRoles, role.key) });
+                  update((d) => ({ groupRoles: toggle(d.groupRoles, role.key) }));
                 }}
               >
                 {role.label}
-              </Choice>
+                {on ? <IconCheck size={16} /> : null}
+              </button>
             );
           })}
         </div>
       </Question>
+    </div>
+  );
+}
 
-      <Question title="Você já liderou um grupo ou um projeto?" hint="Vale trabalho da faculdade, empresa júnior, time, igreja, emprego.">
-        <div className="apply-chips">
-          {catalog.leadDone.map((option) => (
-            <Choice key={option} on={draft.leadDone === option} onClick={() => update({ leadDone: option })}>
-              {option}
-            </Choice>
+function StepSkills({ draft, form, update, showLeadDetail }: StepProps & { showLeadDetail: boolean }) {
+  const catalog = form.catalog;
+  const levels = catalog.skillLevels;
+  const levelName = (level: number) => (level ? levels[level][0].toUpperCase() + levels[level].slice(1) : 'Ainda não');
+  return (
+    <div className="apply-step">
+      <div className="apply-step__head">
+        <h2 id="apply-step-title">O que você já sabe fazer?</h2>
+        <p>
+          Selecione as habilidades que você já colocou em prática, seja no trabalho, nos estudos ou em projetos pessoais.
+          Toque em cada cartão para avançar seu nível de experiência.
+        </p>
+        <ul className="apply-levels" aria-label="Níveis">
+          {[1, 2, 3].map((level) => (
+            <li key={level}>
+              <Meter level={level} />
+              {levelName(level)}
+            </li>
           ))}
+        </ul>
+      </div>
+
+      {catalog.skillGroups.map((group) => (
+        <section key={group.name} className="apply-skills">
+          <h3>{group.name}</h3>
+          <div className="apply-skill-list">
+            {group.items.map((skill) => {
+              const level = draft.skills[skill.key] ?? 0;
+              return (
+                <button
+                  key={skill.key}
+                  type="button"
+                  className={`apply-skill apply-skill--l${level}`}
+                  aria-label={`${skill.label}: ${level ? levels[level] : 'não marcado'}`}
+                  onClick={() => {
+                    const next = { ...draft.skills };
+                    // Cada toque sobe um nivel; depois de "posso ensinar", volta a vazio.
+                    if (level >= 3) delete next[skill.key];
+                    else next[skill.key] = level + 1;
+                    update({ skills: next });
+                  }}
+                >
+                  <span className="apply-skill__name">{skill.label}</span>
+                  <span className="apply-skill__level">
+                    <Meter level={level} />
+                    <span>{levelName(level)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+
+      <Question
+        title="Você já liderou um grupo, equipe ou projeto?"
+        hint="Vale experiências acadêmicas, empresa júnior, voluntariado, trabalho ou iniciativas pessoais."
+      >
+        <div className="apply-options" role="radiogroup" aria-label="Experiência de liderança">
+          {catalog.leadDone.map((option) => {
+            const on = draft.leadDone === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={`apply-option${on ? ' apply-option--on' : ''}`}
+                onClick={() => update({ leadDone: option })}
+              >
+                <span className="apply-option__radio" aria-hidden="true" />
+                {option}
+              </button>
+            );
+          })}
         </div>
-        {showDetail ? (
+        {showLeadDetail ? (
           <div className="apply-fields apply-fields--single mt-16">
             <Field label="Onde, e o que você liderava?" htmlFor="apply-lead">
               <TextInput
@@ -786,93 +960,6 @@ function StepWay({ draft, form, update }: StepProps) {
           </div>
         ) : null}
       </Question>
-
-      <Question
-        title="E no ESF, você toparia liderar?"
-        hint="Um projeto ou uma área. Ninguém começa liderando sozinho: só queremos saber se isso te interessa."
-      >
-        <div className="apply-chips">
-          {catalog.leadInterest.map((option) => (
-            <Choice key={option} on={draft.leadInterest === option} onClick={() => update({ leadInterest: option })}>
-              {option}
-            </Choice>
-          ))}
-        </div>
-      </Question>
-    </div>
-  );
-}
-
-function StepSkills({ draft, form, update }: StepProps) {
-  const catalog = form.catalog;
-  const levels = catalog.skillLevels;
-  return (
-    <div className="apply-step">
-      <div className="apply-step__head">
-        <h2 id="apply-step-title">O que você já sabe fazer?</h2>
-        <p>
-          Não importa onde aprendeu: curso, trabalho, hobby. Marque só o que já fez de verdade. Toque para mudar: já fiz → faço
-          bem → posso ensinar. Toque de novo para tirar.
-        </p>
-      </div>
-
-      {catalog.skillGroups.map((group) => (
-        <section key={group.name} className="apply-skills">
-          <h3>{group.name}</h3>
-          <div className="apply-chips">
-            {group.items.map((skill) => {
-              const level = draft.skills[skill.key] ?? 0;
-              return (
-                <button
-                  key={skill.key}
-                  type="button"
-                  className={`apply-skill apply-skill--l${level}`}
-                  aria-label={`${skill.label}: ${level ? levels[level] : 'não marcado'}`}
-                  onClick={() => {
-                    const next = { ...draft.skills };
-                    if (level >= 3) delete next[skill.key];
-                    else next[skill.key] = level + 1;
-                    update({ skills: next });
-                  }}
-                >
-                  {skill.label}
-                  {level ? <i>{levels[level]}</i> : null}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      <section className="apply-box">
-        <h2>Você tem algum destes?</h2>
-        <p className="apply-question__hint">Alguns trabalhos só podem ser assinados por quem tem registro profissional.</p>
-        {catalog.credentials.map((credential) => (
-          <label key={credential.key} className="apply-check">
-            <input
-              type="checkbox"
-              checked={draft.credentials.includes(credential.key)}
-              onChange={() => update({ credentials: toggle(draft.credentials, credential.key) })}
-            />
-            {credential.label}
-          </label>
-        ))}
-      </section>
-
-      <div className="apply-fields apply-fields--single mt-24">
-        <Field
-          label="Mais alguma coisa que você sabe fazer e pode ajudar?"
-          htmlFor="apply-extra"
-          hint="Idiomas, um programa que você domina, um curso que você fez…"
-        >
-          <TextInput
-            id="apply-extra"
-            maxLength={300}
-            value={draft.skillsExtra}
-            onChange={(e) => update({ skillsExtra: e.target.value })}
-          />
-        </Field>
-      </div>
     </div>
   );
 }
@@ -880,32 +967,19 @@ function StepSkills({ draft, form, update }: StepProps) {
 function StepCauses({ draft, form, update }: StepProps) {
   const catalog = form.catalog;
   const full = draft.causes.length >= 2;
-
-  function toggleSlot(day: WeekDay, shift: Shift) {
-    const has = draft.availability.some((slot) => slot.day === day && slot.shift === shift);
-    update({
-      availability: has
-        ? draft.availability.filter((slot) => !(slot.day === day && slot.shift === shift))
-        : [...draft.availability, { day, shift }]
-    });
-  }
+  const volunteered = draft.volunteeredBefore === null ? null : draft.volunteeredBefore ? 'Sim' : 'Não';
 
   return (
     <div className="apply-step">
       <div className="apply-step__head">
         <h2 id="apply-step-title">Que causas mais mexem com você?</h2>
         <p>
-          No ESF a gente faz projetos de todo tipo. Queremos saber o que te move de verdade, mesmo que não pareça coisa de
+          No ESF a gente faz projetos de todo tipo. Escolha duas, a primeira é a principal, mesmo que não pareça coisa de
           engenharia.
         </p>
       </div>
 
-      <div className="apply-causes__head">
-        <strong>Escolha duas</strong>
-        <span className={full ? 'apply-causes__count apply-causes__count--full' : 'apply-causes__count'}>
-          {draft.causes.length} de 2
-        </span>
-      </div>
+      <PickCount label="Escolha duas" count={draft.causes.length} max={2} />
       <div className="apply-causes">
         {catalog.causes.map((cause) => {
           const on = draft.causes.includes(cause.key);
@@ -949,61 +1023,51 @@ function StepCauses({ draft, form, update }: StepProps) {
         })}
       </div>
 
-      <Question title="Quanto tempo por semana?">
-        <div className="segmented apply-segmented" role="group" aria-label="Horas por semana">
-          {catalog.hours.map((hours) => (
-            <button
-              key={hours}
-              type="button"
-              className={`segmented__option${draft.hours === hours ? ' segmented__option--active' : ''}`}
-              aria-pressed={draft.hours === hours}
-              onClick={() => update({ hours })}
+      <Question title="Já fez trabalho voluntário?" id="apply-volunteered">
+        <div className="apply-yesno">
+          <Segmented
+            options={['Sim', 'Não']}
+            value={volunteered}
+            onChange={(answer) => update({ volunteeredBefore: answer === 'Sim' })}
+            labelledBy="apply-volunteered"
+            fill
+          />
+        </div>
+        {draft.volunteeredBefore ? (
+          <div className="apply-fields apply-fields--single mt-16">
+            <Field
+              label="Conte um pouco: onde, o que você fazia e por quanto tempo"
+              htmlFor="apply-experience"
+              hint={`${draft.volunteerExperience.length} de ${EXPERIENCE_MAX}`}
             >
-              {hours}
-            </button>
-          ))}
+              <TextArea
+                id="apply-experience"
+                rows={3}
+                maxLength={EXPERIENCE_MAX}
+                value={draft.volunteerExperience}
+                onChange={(e) => update({ volunteerExperience: e.target.value })}
+              />
+            </Field>
+          </div>
+        ) : null}
+      </Question>
+
+      <Question
+        title="O que você gosta de fazer fora do trabalho ou dos estudos?"
+        hint="Pode ser um hobby, esporte, atividade artística, idioma ou qualquer outro interesse."
+        id="apply-interests-title"
+      >
+        <div className="apply-fields apply-fields--single">
+          <TextArea
+            id="apply-interests"
+            aria-labelledby="apply-interests-title"
+            rows={3}
+            maxLength={INTERESTS_MAX}
+            value={draft.interests}
+            onChange={(e) => update({ interests: e.target.value })}
+          />
         </div>
       </Question>
-
-      <Question title="Quando você costuma estar livre?" hint="Toque nos turnos. Ajuda a montar as equipes de visita.">
-        <AvailabilityGrid slots={draft.availability} onToggle={toggleSlot} />
-      </Question>
-
-      <Question title="Presencial ou a distância?">
-        <div className="segmented apply-segmented" role="group" aria-label="Presencial ou a distância">
-          {catalog.modes.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`segmented__option${draft.mode === mode ? ' segmented__option--active' : ''}`}
-              aria-pressed={draft.mode === mode}
-              onClick={() => update({ mode })}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
-      </Question>
-
-      <div className="apply-fields mt-24">
-        <Field label="Bairro" htmlFor="apply-district">
-          <TextInput
-            id="apply-district"
-            maxLength={120}
-            value={draft.homeDistrict}
-            onChange={(e) => update({ homeDistrict: e.target.value })}
-          />
-        </Field>
-        <Field label="Cidade" htmlFor="apply-city">
-          <TextInput
-            id="apply-city"
-            maxLength={120}
-            placeholder={form.city ?? undefined}
-            value={draft.homeCity}
-            onChange={(e) => update({ homeCity: e.target.value })}
-          />
-        </Field>
-      </div>
     </div>
   );
 }
