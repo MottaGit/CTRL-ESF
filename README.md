@@ -38,15 +38,18 @@ acesso liberado pelo núcleo.
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
 - **Inscrição de voluntários:** um link contínuo por núcleo (`/inscricao/{código}`), sem data de fim: a equipe só
-  pausa, retoma ou troca o link (o antigo deixa de funcionar). O formulário tem seis passos (contato, de uma a três
-  formas de contribuir em ordem de preferência e quatro compromissos práticos em "Na prática" com Sim / Depende / Não,
-  jeito de trabalhar e liderança, habilidades em três
-  níveis, duas causas e os turnos livres, e duas perguntas abertas), guarda rascunho no aparelho e devolve um link
+  pausa, retoma ou troca o link (o antigo deixa de funcionar). O formulário tem seis passos: contato, formação
+  (do ensino médio ao doutorado) e bairro; até duas das oito frentes em ordem de preferência, horas por semana, turnos
+  livres e o compromisso de 6 meses (Sim / Depende / Não); jeito de trabalhar (cinco pares) e os dois papéis que a
+  pessoa costuma ter num grupo; habilidades em três níveis (já fiz, faço bem, posso ensinar) e se já liderou; duas
+  causas, voluntariado anterior e o que gosta de fazer fora do trabalho; e duas perguntas abertas. Guarda rascunho no
+  aparelho e devolve um link
   secreto de acompanhamento (`/candidatura/{segredo}`): a pessoa vê a etapa (Inscrição → Triagem → Entrevista →
   Resultado), o recado da equipe e a data da conversa, corrige e-mail e WhatsApp e pode desistir. Ela nunca vê nota.
   A equipe abre **Candidaturas** (menu, com o número de novas): lista por etapa (`?etapa`) e busca (`?busca`), e a
   ficha com "Onde encaixa" (Projetos, Pessoas, Comunicação, Administrativo, em % do máximo possível, com os motivos),
-  jeito, "Na prática", respostas e histórico. "Aprovar e criar cadastro" cria o voluntário (ou reativa quem já tinha o mesmo
+  jeito, compromisso, respostas e histórico (as inscrições antigas mantêm o que responderam às perguntas que saíram:
+  liderar no ESF, registros profissionais, presencial ou a distância). "Aprovar e criar cadastro" cria o voluntário (ou reativa quem já tinha o mesmo
   e-mail). Quem não entra é anonimizado 12 meses depois. Veem a tela o Administrador e quem tem a caixa "Cuida das
   candidaturas de voluntários" no usuário (Configurações › Usuários).
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.

@@ -129,7 +129,7 @@ visita=$(field 'first(.[] | select(.name == "Visita") | .id)')
 call "$admin" GET /api/applications/form
 expect '.open == true and .token == "voluntarios-poa"' 'O link de inscrição da demonstração não está aberto.'
 call - GET /api/public/applications/form/voluntarios-poa
-expect '(.catalog.ways | length == 8) and (.catalog.commitments | length == 4) and (.catalog.causes | length == 8)' 'O formulário público veio sem as perguntas.'
+expect '(.catalog.ways | length == 8) and (.catalog.commitments | length == 1) and (.catalog.causes | length == 8)' 'O formulário público veio sem as perguntas.'
 application_payload=$(jq -c --arg email "inscricao.ci.$RANDOM@exemplo.com" '{
   name: "Pessoa do CI", email: $email, phone: "(51) 90000-0000", instagram: "@pessoadoci", homeCity: "Porto Alegre",
   availability: [{day: "Sabado", shift: "Manha"}], isAdult: true, acceptsPrivacy: true,
@@ -137,9 +137,9 @@ application_payload=$(jq -c --arg email "inscricao.ci.$RANDOM@exemplo.com" '{
     educationLevel: .catalog.educationLevels[0], educationStatus: .catalog.educationStatuses[0],
     sources: [.catalog.sources[0]], ways: [.catalog.ways[0].key, .catalog.ways[1].key],
     commitments: ([.catalog.commitments[] | {(.key): "Sim"}] | add),
-    pairs: [.catalog.pairs[] | 2], groupRoles: [.catalog.groupRoles[0].key], leadDone: .catalog.leadDone[0],
-    leadInterest: .catalog.leadInterest[0], skills: {(.catalog.skillGroups[0].items[0].key): 2}, credentials: [],
-    causes: [.catalog.causes[0].key, .catalog.causes[1].key], hours: .catalog.hours[0], mode: .catalog.modes[0],
+    pairs: [.catalog.pairs[] | 2], groupRoles: [.catalog.groupRoles[0].key, .catalog.groupRoles[1].key], leadDone: .catalog.leadDone[0],
+    skills: {(.catalog.skillGroups[0].items[0].key): 2}, volunteeredBefore: false,
+    causes: [.catalog.causes[0].key, .catalog.causes[1].key], hours: .catalog.hours[0],
     proudOf: "Montei a feira de ciências da escola.", motivation: "Quero ajudar com o que eu sei."
   }}' "$BODY")
 call - POST /api/public/applications/form/voluntarios-poa "${JSON[@]}" -d "$application_payload"
