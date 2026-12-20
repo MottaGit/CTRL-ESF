@@ -181,7 +181,7 @@ export function ApplicationDetailPage() {
 
 const commitmentBadge: Record<string, string> = { Sim: 'badge--done', Depende: 'badge--pause', Não: 'badge--cancel' };
 
-/** Compromissos do "Na pratica" com a resposta da pessoa (o "Depende" e o "Nao" sao o que vale conversar). */
+/** Compromissos com a resposta da pessoa (o "Depende" e o "Nao" sao o que vale conversar). */
 function CommitmentList({ items }: { items: ApplicationDetail['commitments'] }) {
   return (
     <ul className="commitment-list">
@@ -231,16 +231,15 @@ function SummaryTab({ app }: { app: ApplicationDetail }) {
           ))}
         </div>
         <p className="fit-note">
-          Como a nota é feita: formas de contribuir escolhidas (a primeira +4, as outras +3), habilidades (já fiz +0,5,
-          faço bem +1, posso ensinar +1,5), papel no grupo (+1) e registro profissional (+1). Cada área vai de 0 a 100% do
-          máximo possível nela.
+          Como a nota é feita: frentes escolhidas (a primeira +4, a segunda +3), habilidades (já fiz +0,5, faço bem +1,
+          posso ensinar +1,5) e papel no grupo (+1). Cada área vai de 0 a 100% do máximo possível nela.
         </p>
       </section>
 
       {app.commitments.length ? (
         <section className="panel">
           <div className="panel__head">
-            <h2>Na prática</h2>
+            <h2>Compromisso</h2>
           </div>
           <div className="panel__body">
             <CommitmentList items={app.commitments} />
@@ -276,10 +275,12 @@ function SummaryTab({ app }: { app: ApplicationDetail }) {
                 {app.leadDetail ? ` (${app.leadDetail})` : ''}
               </dd>
             </div>
-            <div>
-              <dt>Liderar no ESF</dt>
-              <dd>{app.leadInterest ?? '—'}</dd>
-            </div>
+            {app.leadInterest ? (
+              <div>
+                <dt>Liderar no ESF</dt>
+                <dd>{app.leadInterest}</dd>
+              </div>
+            ) : null}
           </dl>
         </div>
       </section>
@@ -293,6 +294,17 @@ function SummaryTab({ app }: { app: ApplicationDetail }) {
           <p>{app.proudOf ?? '—'}</p>
           <h3>Por que quer ser voluntário, e por que no ESF</h3>
           <p>{app.motivation ?? '—'}</p>
+          <h3>Já fez trabalho voluntário</h3>
+          <p>
+            {app.volunteeredBefore === null ? '—' : app.volunteeredBefore ? 'Sim' : 'Não'}
+            {app.volunteerExperience ? `: ${app.volunteerExperience}` : ''}
+          </p>
+          {app.interests ? (
+            <>
+              <h3>Fora do trabalho e dos estudos</h3>
+              <p>{app.interests}</p>
+            </>
+          ) : null}
         </div>
       </section>
     </>
@@ -305,7 +317,7 @@ function AnswersTab({ app }: { app: ApplicationDetail }) {
     <>
       <section className="panel">
         <div className="panel__head">
-          <h2>Como quer contribuir</h2>
+          <h2>Onde quer contribuir</h2>
         </div>
         <div className="panel__body answers">
           <div className="answers__group">
@@ -324,7 +336,7 @@ function AnswersTab({ app }: { app: ApplicationDetail }) {
           </div>
           {app.commitments.length ? (
             <div className="answers__group">
-              <h3>Na prática</h3>
+              <h3>Compromisso</h3>
               <CommitmentList items={app.commitments} />
             </div>
           ) : null}
@@ -351,10 +363,12 @@ function AnswersTab({ app }: { app: ApplicationDetail }) {
               </ul>
             </div>
           ))}
-          <div className="answers__group">
-            <h3>Registros e habilitações</h3>
-            <p>{app.credentials.join(', ') || '—'}</p>
-          </div>
+          {app.credentials.length > 0 ? (
+            <div className="answers__group">
+              <h3>Registros e habilitações</h3>
+              <p>{app.credentials.join(', ')}</p>
+            </div>
+          ) : null}
           {app.skillsExtra ? (
             <div className="answers__group">
               <h3>Mais alguma coisa</h3>
@@ -391,7 +405,7 @@ function PropsColumn({ app }: { app: ApplicationDetail }) {
           <Prop label="Chegou por">{app.sources.join(', ') || '—'}</Prop>
           <Prop label="Formação">{education || '—'}</Prop>
           <Prop label="Tempo">{app.hours ? `${app.hours} por semana` : '—'}</Prop>
-          <Prop label="Modo">{app.mode ?? '—'}</Prop>
+          {app.mode ? <Prop label="Modo">{app.mode}</Prop> : null}
           {app.homeDistrict || app.homeCity ? <Prop label="Mora em">{[app.homeDistrict, app.homeCity].filter(Boolean).join(', ')}</Prop> : null}
           {app.credentials.length > 0 ? <Prop label="Habilitações">{app.credentials.join(', ')}</Prop> : null}
         </dl>

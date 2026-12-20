@@ -8837,16 +8837,40 @@
             "type": "string",
             "nullable": true
           },
-          "leadInterest": {
-            "type": "string",
-            "nullable": true
-          },
           "skills": {
             "type": "object",
             "additionalProperties": {
               "type": "integer",
               "format": "int32"
             }
+          },
+          "causes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hours": {
+            "type": "string",
+            "nullable": true
+          },
+          "volunteeredBefore": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "volunteerExperience": {
+            "maxLength": 400,
+            "type": "string",
+            "nullable": true
+          },
+          "interests": {
+            "maxLength": 300,
+            "type": "string",
+            "nullable": true
+          },
+          "leadInterest": {
+            "type": "string",
+            "nullable": true
           },
           "credentials": {
             "type": "array",
@@ -8856,16 +8880,6 @@
           },
           "skillsExtra": {
             "maxLength": 300,
-            "type": "string",
-            "nullable": true
-          },
-          "causes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "hours": {
             "type": "string",
             "nullable": true
           },
@@ -8950,13 +8964,11 @@
               "$ref": "#/components/schemas/CatalogItemDto"
             }
           },
-          "leadDone": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "groupRoleCount": {
+            "type": "integer",
+            "format": "int32"
           },
-          "leadInterest": {
+          "leadDone": {
             "type": "array",
             "items": {
               "type": "string"
@@ -8974,12 +8986,6 @@
               "type": "string"
             }
           },
-          "credentials": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogItemDto"
-            }
-          },
           "causes": {
             "type": "array",
             "items": {
@@ -8987,12 +8993,6 @@
             }
           },
           "hours": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "modes": {
             "type": "array",
             "items": {
               "type": "string"
@@ -9160,6 +9160,18 @@
             "nullable": true
           },
           "mode": {
+            "type": "string",
+            "nullable": true
+          },
+          "volunteeredBefore": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "volunteerExperience": {
+            "type": "string",
+            "nullable": true
+          },
+          "interests": {
             "type": "string",
             "nullable": true
           },

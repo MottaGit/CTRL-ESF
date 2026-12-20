@@ -284,7 +284,7 @@ export function ApplicationStatusPage() {
               </div>
               <dl className="status-summary">
                 <div>
-                  <dt>Quer contribuir com</dt>
+                  <dt>Frentes</dt>
                   <dd>{status.ways.length ? status.ways.join(', ') : '—'}</dd>
                 </div>
                 <div>

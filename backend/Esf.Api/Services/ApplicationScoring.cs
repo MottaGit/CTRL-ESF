@@ -9,9 +9,8 @@ namespace Esf.Api.Services;
 /// <summary>
 /// Regras das respostas da inscricao: conferir o que veio contra o catalogo, guardar em JSON e calcular a nota de
 /// encaixe por area. A nota orienta a conversa; quem decide e a equipe.
-/// Pontos: forma de contribuir escolhida (a primeira +4, as outras +3), habilidade (ja fiz +0,5, faco bem +1, posso
-/// ensinar +1,5), papel no grupo ligado a area (+1) e registro profissional da area (+1). Cada area vai de 0 a 100%
-/// do maximo possivel nela.
+/// Pontos: frente escolhida (a primeira +4, a segunda +3), habilidade (ja fiz +0,5, faco bem +1, posso ensinar
+/// +1,5) e papel no grupo ligado a area (+1). Cada area vai de 0 a 100% do maximo possivel nela.
 /// </summary>
 public static class ApplicationScoring
 {
@@ -52,37 +51,41 @@ public static class ApplicationScoring
 
         a.Ways = a.Ways.Distinct().ToList();
         if (a.Ways.Any(w => ApplicationCatalog.Ways.All(k => k.Key != w)))
-            Fail("Alguma forma de contribuir escolhida não existe mais. Recarregue a página.");
+            Fail("Alguma frente escolhida não existe mais. Recarregue a página.");
         if (a.Ways.Count is < 1 or > ApplicationCatalog.MaxWays)
-            Fail($"Escolha de uma a {ApplicationCatalog.MaxWays} formas de contribuir no passo 2.");
+            Fail($"Escolha até {ApplicationCatalog.MaxWays} frentes no passo 2.");
+        if (!In(ApplicationCatalog.Hours, a.Hours)) Fail("Diga quanto tempo por semana você tem.");
         if (a.Commitments.Keys.Any(k => ApplicationCatalog.Commitments.All(c => c.Key != k))
             || ApplicationCatalog.Commitments.Any(c => !In(ApplicationCatalog.CommitmentAnswers, a.Commitments.GetValueOrDefault(c.Key))))
-            Fail("Responda cada item de \"Na prática\" no passo 2.");
+            Fail("Diga se consegue assumir o compromisso de 6 meses no passo 2.");
 
         if (a.Pairs.Count != ApplicationCatalog.Pairs.Length || a.Pairs.Any(p => p is < 0 or > 4))
             Fail("Marque uma bolinha em cada par do passo 3.");
         a.GroupRoles = a.GroupRoles.Distinct().ToList();
-        if (a.GroupRoles.Count is < 1 or > 2 || a.GroupRoles.Any(r => ApplicationCatalog.GroupRoles.All(g => g.Key != r)))
-            Fail("Escolha uma ou duas opções em \"num trabalho em grupo\".");
-        if (!In(ApplicationCatalog.LeadDone, a.LeadDone)) Fail("Diga se você já liderou um grupo ou um projeto.");
-        if (!In(ApplicationCatalog.LeadInterest, a.LeadInterest)) Fail("Diga se toparia liderar no ESF.");
+        if (a.GroupRoles.Count != ApplicationCatalog.GroupRoleCount
+            || a.GroupRoles.Any(r => ApplicationCatalog.GroupRoles.All(g => g.Key != r)))
+            Fail("Escolha duas opções em \"num grupo, você costuma ser quem…\".");
 
         if (a.Skills.Any(s => ApplicationCatalog.Skills.All(k => k.Key != s.Key) || s.Value is < 1 or > 3))
             Fail("Alguma habilidade marcada não existe mais. Recarregue a página.");
-        a.Credentials = a.Credentials.Distinct().ToList();
-        if (a.Credentials.Any(c => ApplicationCatalog.Credentials.All(k => k.Key != c)))
-            Fail("Algum registro marcado não existe mais. Recarregue a página.");
+        if (!In(ApplicationCatalog.LeadDone, a.LeadDone)) Fail("Diga se você já liderou um grupo, equipe ou projeto.");
 
         a.Causes = a.Causes.Distinct().ToList();
         if (a.Causes.Count != 2 || a.Causes.Any(c => ApplicationCatalog.Causes.All(k => k.Key != c)))
             Fail("Escolha duas causas no passo 5.");
-        if (!In(ApplicationCatalog.Hours, a.Hours)) Fail("Diga quanto tempo por semana você tem.");
-        if (!In(ApplicationCatalog.Modes, a.Mode)) Fail("Diga se prefere presencial ou a distância.");
+        if (a.VolunteeredBefore is null) Fail("Diga se você já fez trabalho voluntário.");
+
+        // perguntas que sairam do formulario: nao guarda o que vier nelas
+        a.LeadInterest = null;
+        a.Credentials = new();
+        a.SkillsExtra = null;
+        a.Mode = null;
 
         a.Course = Clean(a.Course);
         a.Institution = Clean(a.Institution);
-        a.LeadDetail = Clean(a.LeadDetail);
-        a.SkillsExtra = Clean(a.SkillsExtra);
+        a.LeadDetail = a.LeadDone == ApplicationCatalog.LeadDone[0] ? null : Clean(a.LeadDetail);
+        a.VolunteerExperience = a.VolunteeredBefore == true ? Clean(a.VolunteerExperience) : null;
+        a.Interests = Clean(a.Interests);
         a.ProudOf = Clean(a.ProudOf);
         a.Motivation = Clean(a.Motivation);
         if (a.ProudOf is null) Fail("Conte algo que você fez e de que se orgulha.");
@@ -100,8 +103,7 @@ public static class ApplicationScoring
             double score = 0, max = 0;
             var good = new List<string>();
 
-            // Formas de contribuir: a primeira escolha vale 4, as outras 3. O maximo da area e ter as duas dela,
-            // uma delas em primeiro.
+            // Frentes: a primeira escolha vale 4, a segunda 3. O maximo da area e ter as duas dela.
             var areaWays = ApplicationCatalog.Ways.Where(w => w.Area == area).ToList();
             max += 4 + 3 * (Math.Min(areaWays.Count, ApplicationCatalog.MaxWays) - 1);
             foreach (var way in areaWays)
@@ -109,7 +111,7 @@ public static class ApplicationScoring
                 var position = a.Ways.IndexOf(way.Key);
                 if (position < 0) continue;
                 score += position == 0 ? 4 : 3;
-                good.Add($"Quer fazer ({position + 1}ª escolha): {way.Name.ToLowerInvariant()}");
+                good.Add($"Frente ({position + 1}ª escolha): {way.Name.ToLowerInvariant()}");
             }
 
             foreach (var skill in ApplicationCatalog.Skills.Where(s => s.Area == area))
@@ -126,18 +128,6 @@ public static class ApplicationScoring
             {
                 score += 1;
                 good.Add($"No grupo: {role.Label.ToLowerInvariant()}");
-            }
-
-            var credentials = ApplicationCatalog.Credentials.Where(c => c.Area == area).ToList();
-            if (credentials.Count > 0)
-            {
-                max += 1;
-                var has = credentials.FirstOrDefault(c => a.Credentials.Contains(c.Key));
-                if (has is not null)
-                {
-                    score += 1;
-                    good.Add(has.Label);
-                }
             }
 
             var percent = (int)Math.Round(Math.Clamp(score, 0, max) / max * 100);
@@ -157,24 +147,22 @@ public static class ApplicationScoring
         ApplicationCatalog.CommitmentAnswers.ToList(),
         ApplicationCatalog.Pairs.Select(p => new CatalogPairDto(p.Key, p.Left, p.Right)).ToList(),
         ApplicationCatalog.GroupRoles.Select(r => new CatalogItemDto(r.Key, r.Label)).ToList(),
+        ApplicationCatalog.GroupRoleCount,
         ApplicationCatalog.LeadDone.ToList(),
-        ApplicationCatalog.LeadInterest.ToList(),
         SkillGroups.Select(g => new CatalogSkillGroupDto(g.Name,
             ApplicationCatalog.Skills.Where(s => s.Area == g.Area).Select(s => new CatalogItemDto(s.Key, s.Label)).ToList()))
             .ToList(),
         ApplicationCatalog.SkillLevels.ToList(),
-        ApplicationCatalog.Credentials.Select(c => new CatalogItemDto(c.Key, c.Label)).ToList(),
         ApplicationCatalog.Causes.Select(c => new CatalogCauseDto(c.Key, c.Name, c.Description, c.Color)).ToList(),
-        ApplicationCatalog.Hours.ToList(),
-        ApplicationCatalog.Modes.ToList());
+        ApplicationCatalog.Hours.ToList());
 
-    /// <summary>Grupos das habilidades na tela, um por area (o nome do grupo nao diz a area).</summary>
+    /// <summary>Grupos das habilidades na tela, um por area, na ordem em que aparecem.</summary>
     public static readonly (string Name, ApplicationArea Area)[] SkillGroups =
     {
-        ("Projeto e obra", ApplicationArea.Projetos),
-        ("Pessoas e organização", ApplicationArea.Pessoas),
-        ("Comunicação e parcerias", ApplicationArea.Comunicacao),
-        ("Dinheiro, contratos e papéis", ApplicationArea.Administrativo)
+        ("Projetos e obras", ApplicationArea.Projetos),
+        ("Gestão e administração", ApplicationArea.Administrativo),
+        ("Pessoas e articulação", ApplicationArea.Pessoas),
+        ("Comunicação e eventos", ApplicationArea.Comunicacao)
     };
 
     public static string CauseName(string key) =>
