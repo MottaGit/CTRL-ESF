@@ -251,9 +251,10 @@ public class ApplicationService
             ApplicationCatalog.GroupRoles.Where(r => answers.GroupRoles.Contains(r.Key)).Select(r => r.Label).ToList(),
             answers.LeadDone, answers.LeadDetail, answers.LeadInterest,
             skills,
-            ApplicationCatalog.Credentials.Where(c => answers.Credentials.Contains(c.Key)).Select(c => c.Label).ToList(),
+            answers.Credentials.Select(c => LegacyCredentials.GetValueOrDefault(c, c)).ToList(),
             answers.SkillsExtra,
             ApplicationScoring.CauseNames(answers), answers.Hours, answers.Mode,
+            answers.VolunteeredBefore, answers.VolunteerExperience, answers.Interests,
             VolunteerAvailability.ToSlots(a.AvailabilityMask),
             answers.ProudOf, answers.Motivation,
             a.InterviewAt, a.InterviewPlace, a.MessageToCandidate,
@@ -352,6 +353,16 @@ public class ApplicationService
         return new ApproveApplicationResultDto(volunteer.Id, existing);
     }
 
+    /// <summary>Registros que o formulario perguntava antes (so aparecem nas inscricoes antigas).</summary>
+    private static readonly Dictionary<string, string> LegacyCredentials = new()
+    {
+        ["crea"] = "Registro no CREA",
+        ["cau"] = "Registro no CAU",
+        ["oab"] = "Inscrição na OAB",
+        ["contabil"] = "Formação em contabilidade",
+        ["carro"] = "CNH e carro para ir às visitas"
+    };
+
     private static string? SkillsSummary(ApplicationAnswers answers)
     {
         var parts = ApplicationCatalog.Skills.Where(s => answers.Skills.ContainsKey(s.Key))
@@ -359,6 +370,7 @@ public class ApplicationService
             .Select(s => $"{s.Label} ({ApplicationCatalog.SkillLevels[answers.Skills[s.Key]]})")
             .ToList();
         if (answers.SkillsExtra is not null) parts.Add(answers.SkillsExtra);
+        if (answers.Interests is not null) parts.Add("Fora daqui: " + answers.Interests);
         var text = string.Join("; ", parts);
         return text.Length == 0 ? null : text.Length > 1000 ? text[..1000] : text;
     }
@@ -413,6 +425,7 @@ public class ApplicationService
         {
             var answers = ApplicationScoring.Deserialize(a.AnswersJson);
             answers.Course = answers.Institution = answers.LeadDetail = answers.SkillsExtra = null;
+            answers.VolunteerExperience = answers.Interests = null;
             answers.ProudOf = answers.Motivation = null;
             a.AnswersJson = ApplicationScoring.Serialize(answers);
             a.Name = "Candidatura anonimizada";

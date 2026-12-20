@@ -5,7 +5,7 @@ namespace Esf.Api.Common;
 /// <summary>
 /// Perguntas fixas da inscricao de voluntarios: a fonte unica do formulario publico (a tela recebe esta lista), da
 /// validacao do envio e da nota de encaixe por area (ApplicationScoring). As chaves vao para o banco: nao renomeie
-/// uma chave em uso; troque so o texto.
+/// uma chave em uso; troque so o texto. Chave que sai do catalogo some da ficha das inscricoes antigas.
 /// </summary>
 public static class ApplicationCatalog
 {
@@ -15,42 +15,40 @@ public static class ApplicationCatalog
 
     public record Cause(string Key, string Name, string Description, string Color);
 
-    public static readonly string[] EducationLevels = { "Ensino médio", "Técnico", "Graduação", "Pós-graduação" };
+    public static readonly string[] EducationLevels =
+        { "Ensino médio", "Técnico", "Graduação", "Especialização ou MBA", "Mestrado", "Doutorado" };
 
-    public static readonly string[] EducationStatuses = { "Concluída", "Em andamento" };
+    public static readonly string[] EducationStatuses = { "Em andamento", "Concluída" };
 
     public static readonly string[] Sources =
         { "Instagram", "LinkedIn", "Site", "Indicação de alguém", "Evento ou palestra", "Outro" };
 
-    /// <summary>Forma de contribuir: o nome curto, o que se faz nela e a area (que nao aparece para o candidato).</summary>
+    /// <summary>Frente de contribuicao: o nome, o que se faz nela e a area (que nao aparece para o candidato).</summary>
     public record Way(string Key, string Name, string Description, ApplicationArea Area);
 
-    /// <summary>Passo 2: formas de contribuir, duas por area, intercaladas. A pessoa escolhe de uma a tres.</summary>
+    /// <summary>Passo 2: frentes, duas por area. A pessoa escolhe uma ou duas; a primeira e a principal.</summary>
     public static readonly Way[] Ways =
     {
-        new("campo", "Ir a campo", "Visitar comunidades, medir, fotografar e acompanhar a obra", ApplicationArea.Projetos),
-        new("pessoas", "Cuidar das pessoas", "Receber quem chega, acompanhar e treinar os voluntários", ApplicationArea.Pessoas),
-        new("historias", "Contar as histórias", "Fotos, vídeos, textos e redes sociais dos projetos", ApplicationArea.Comunicacao),
-        new("dinheiro", "Cuidar do dinheiro", "Orçamento, gastos, comprovantes e prestação de contas", ApplicationArea.Administrativo),
-        new("solucao", "Projetar a solução", "Desenhar, orçar e planejar o que vai ser construído", ApplicationArea.Projetos),
-        new("selecao", "Montar as equipes", "Divulgar vagas, entrevistar e organizar quem faz o quê", ApplicationArea.Pessoas),
-        new("parcerias", "Buscar parceiros", "Empresas, doações, editais e eventos que trazem recursos", ApplicationArea.Comunicacao),
-        new("ordem", "Manter a ONG em ordem", "Documentos, contratos, prazos e planilhas em dia", ApplicationArea.Administrativo)
+        new("projetos", "Projetos e engenharia", "Projetos técnicos, estudos e soluções de engenharia.", ApplicationArea.Projetos),
+        new("campo", "Campo e execução", "Visitas, levantamentos, acompanhamento e obras.", ApplicationArea.Projetos),
+        new("educacao", "Educação e formação", "Oficinas, capacitações e atividades educativas.", ApplicationArea.Pessoas),
+        new("comunidades", "Comunidades e mobilização", "Contato com comunidades, associações e voluntários.", ApplicationArea.Pessoas),
+        new("gestao", "Gestão e organização", "Planejamento, equipes, processos e administração interna.", ApplicationArea.Administrativo),
+        new("comunicacao", "Comunicação e eventos", "Design, conteúdo, redes sociais e organização de eventos.", ApplicationArea.Comunicacao),
+        new("parcerias", "Parcerias e captação", "Empresas, instituições, editais e recursos.", ApplicationArea.Comunicacao),
+        new("tecnologia", "Tecnologia e inovação", "Sistemas, programação, dados e automação.", ApplicationArea.Administrativo)
     };
 
-    /// <summary>Quantas formas de contribuir a pessoa pode escolher.</summary>
-    public const int MaxWays = 3;
+    /// <summary>Quantas frentes a pessoa pode escolher.</summary>
+    public const int MaxWays = 2;
 
     /// <summary>
-    /// Passo 2, "Na prática": o que o voluntariado pede de fato, para alinhar antes da conversa. Toda resposta vale;
-    /// a equipe ve o "Depende" e o "Não" na ficha.
+    /// Passo 2, "Disponibilidade e compromisso": o que o voluntariado pede de fato. Toda resposta vale; a equipe ve o
+    /// "Depende" e o "Não" na ficha.
     /// </summary>
     public static readonly Item[] Commitments =
     {
-        new("reuniao", "Uma reunião por semana com a sua equipe, quase sempre à noite e on-line"),
-        new("campo", "Ir a uma comunidade de vez em quando, às vezes no fim de semana"),
-        new("entregas", "Assumir uma entrega com prazo e avisar a equipe se travar"),
-        new("permanencia", "Ficar pelo menos 6 meses")
+        new("permanencia", "Assumir um compromisso com o ESF por pelo menos 6 meses?")
     };
 
     public static readonly string[] CommitmentAnswers = { "Sim", "Depende", "Não" };
@@ -58,64 +56,55 @@ public static class ApplicationCatalog
     /// <summary>Pares do passo 3 (escala de 0 a 4: 0 = todo o lado esquerdo, 2 = tanto faz).</summary>
     public static readonly Pair[] Pairs =
     {
-        new("campo", "No campo, com a mão na massa", "No computador, com calma"),
-        new("escopo", "Fazer muito bem uma parte", "Coordenar o todo"),
-        new("publico", "Falar com gente de fora", "Trabalhar dentro da equipe"),
-        new("criar", "Criar algo do zero", "Melhorar o que já existe"),
-        new("ritmo", "Entregas com começo e fim", "Uma rotina que se repete")
+        new("executar", "Executar na prática", "Planejar e analisar"),
+        new("escopo", "Focar em uma tarefa", "Coordenar várias frentes"),
+        new("publico", "Contato com comunidades e parceiros", "Apoio à equipe interna"),
+        new("criar", "Criar soluções novas", "Aprimorar soluções existentes"),
+        new("autonomia", "Seguir orientações definidas", "Ter autonomia para decidir")
     };
 
-    /// <summary>Papel no grupo (ate dois), cada um ligado a uma area.</summary>
+    /// <summary>Papel no grupo (exatamente dois), dois por area, inspirados nos papeis de equipe de Belbin.</summary>
     public static readonly Item[] GroupRoles =
     {
         new("organiza", "Organiza e divide as tarefas", ApplicationArea.Pessoas),
-        new("ideias", "Puxa as ideias", ApplicationArea.Comunicacao),
+        new("ideias", "Traz ideias novas", ApplicationArea.Comunicacao),
+        new("mao", "Põe a mão na massa", ApplicationArea.Projetos),
         new("tecnica", "Resolve a parte técnica", ApplicationArea.Projetos),
-        new("pessoas", "Cuida das pessoas", ApplicationArea.Pessoas),
-        new("registra", "Registra e documenta", ApplicationArea.Administrativo),
-        new("fora", "Fala com quem é de fora", ApplicationArea.Comunicacao),
-        new("apresenta", "Apresenta o resultado", ApplicationArea.Comunicacao)
+        new("riscos", "Analisa e aponta riscos", ApplicationArea.Administrativo),
+        new("clima", "Cuida do clima do grupo", ApplicationArea.Pessoas),
+        new("fora", "Faz contato com quem é de fora", ApplicationArea.Comunicacao),
+        new("prazos", "Garante prazo e acabamento", ApplicationArea.Administrativo)
     };
 
+    /// <summary>Quantos papeis no grupo a pessoa escolhe.</summary>
+    public const int GroupRoleCount = 2;
+
+    /// <summary>Experiencia de lideranca (passo 4). A primeira opcao e "nunca liderou".</summary>
     public static readonly string[] LeadDone =
-        { "Ainda não", "Só em trabalho de aula", "Sim, um grupo pequeno", "Sim, uma equipe ou área" };
+    {
+        "Ainda não tive essa experiência.",
+        "Já coordenei atividades ou pequenos grupos.",
+        "Já liderei equipes, projetos ou iniciativas."
+    };
 
-    public static readonly string[] LeadInterest = { "Sim, desde já", "Daqui a um tempo", "Prefiro não" };
-
-    /// <summary>Habilidades do passo 4, em grupos (um por area). Nivel: 1 ja fiz, 2 faco bem, 3 posso ensinar.</summary>
+    /// <summary>Habilidades do passo 4, tres por area. Nivel: 1 ja fiz, 2 faco bem, 3 posso ensinar.</summary>
     public static readonly Item[] Skills =
     {
-        new("cad", "Desenho técnico e projeto (CAD, 3D)", ApplicationArea.Projetos),
-        new("orcamento", "Orçamento e lista de materiais", ApplicationArea.Projetos),
-        new("execucao", "Acompanhar ou executar obra", ApplicationArea.Projetos),
-        new("cronograma", "Planejar cronograma e prazos", ApplicationArea.Projetos),
-        new("entrevistas", "Entrevistar e selecionar", ApplicationArea.Pessoas),
-        new("ensinar", "Ensinar ou dar oficina", ApplicationArea.Pessoas),
-        new("mediar", "Mediar conversas difíceis", ApplicationArea.Pessoas),
-        new("processos", "Organizar processos e documentar", ApplicationArea.Pessoas),
-        new("design", "Criar artes e identidade visual", ApplicationArea.Comunicacao),
-        new("video", "Fotografar e editar vídeo", ApplicationArea.Comunicacao),
-        new("textos", "Escrever textos e roteiros", ApplicationArea.Comunicacao),
-        new("social", "Cuidar de redes sociais", ApplicationArea.Comunicacao),
-        new("negociar", "Negociar e fechar parcerias", ApplicationArea.Comunicacao),
-        new("producao", "Produzir eventos", ApplicationArea.Comunicacao),
-        new("planilhas", "Planilhas e controle de dados", ApplicationArea.Administrativo),
-        new("financas", "Finanças e contabilidade", ApplicationArea.Administrativo),
-        new("juridico", "Contratos e leis", ApplicationArea.Administrativo),
-        new("editais", "Escrever e prestar contas de editais", ApplicationArea.Administrativo)
+        new("cad", "Desenho técnico e CAD", ApplicationArea.Projetos),
+        new("orcamento", "Orçamentos e planejamento", ApplicationArea.Projetos),
+        new("execucao", "Execução e acompanhamento de obras", ApplicationArea.Projetos),
+        new("processos", "Gestão de projetos e processos", ApplicationArea.Administrativo),
+        new("planilhas", "Planilhas e análise de dados", ApplicationArea.Administrativo),
+        new("financas", "Finanças e prestação de contas", ApplicationArea.Administrativo),
+        new("entrevistas", "Entrevistas e facilitação de oficinas", ApplicationArea.Pessoas),
+        new("mobilizacao", "Mobilização comunitária", ApplicationArea.Pessoas),
+        new("negociar", "Negociação e parcerias", ApplicationArea.Pessoas),
+        new("design", "Design gráfico", ApplicationArea.Comunicacao),
+        new("video", "Fotografia e vídeo", ApplicationArea.Comunicacao),
+        new("social", "Redação e redes sociais", ApplicationArea.Comunicacao)
     };
 
     public static readonly string[] SkillLevels = { "", "já fiz", "faço bem", "posso ensinar" };
-
-    /// <summary>Registros e recursos que importam (assinatura de ART/RRT, atos de advogado, ir as visitas).</summary>
-    public static readonly Item[] Credentials =
-    {
-        new("crea", "Registro no CREA", ApplicationArea.Projetos),
-        new("cau", "Registro no CAU", ApplicationArea.Projetos),
-        new("oab", "Inscrição na OAB", ApplicationArea.Administrativo),
-        new("contabil", "Formação em contabilidade", ApplicationArea.Administrativo),
-        new("carro", "CNH e carro para ir às visitas")
-    };
 
     /// <summary>Causas do passo 5: a pessoa escolhe exatamente duas, a primeira e a principal.</summary>
     public static readonly Cause[] Causes =
@@ -131,8 +120,6 @@ public static class ApplicationCatalog
     };
 
     public static readonly string[] Hours = { "2 a 4 h", "4 a 6 h", "6 a 9 h", "10 h ou +" };
-
-    public static readonly string[] Modes = { "Presencial", "Tanto faz", "A distância" };
 
     /// <summary>Funcoes do organograma que cada area costuma ocupar (sugestao na ficha da equipe).</summary>
     public static readonly Dictionary<ApplicationArea, string> AreaRoles = new()

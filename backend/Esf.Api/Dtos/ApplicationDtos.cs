@@ -27,14 +27,12 @@ public record ApplicationCatalogDto(
     List<string> CommitmentAnswers,
     List<CatalogPairDto> Pairs,
     List<CatalogItemDto> GroupRoles,
+    int GroupRoleCount,
     List<string> LeadDone,
-    List<string> LeadInterest,
     List<CatalogSkillGroupDto> SkillGroups,
     List<string> SkillLevels,
-    List<CatalogItemDto> Credentials,
     List<CatalogCauseDto> Causes,
-    List<string> Hours,
-    List<string> Modes);
+    List<string> Hours);
 
 /// <summary>Pagina publica de inscricao do nucleo.</summary>
 public record ApplicationFormDto(string OrganizationName, string? City, string PrivacyVersion, ApplicationCatalogDto Catalog);
@@ -53,10 +51,10 @@ public class ApplicationAnswers
     public string? Institution { get; set; }
     public List<string> Sources { get; set; } = new();
 
-    /// <summary>Formas de contribuir (chaves), de uma a tres, na ordem de preferencia.</summary>
+    /// <summary>Frentes (chaves), uma ou duas, na ordem de preferencia.</summary>
     public List<string> Ways { get; set; } = new();
 
-    /// <summary>Cada compromisso do "Na prática" (chave) e a resposta (Sim, Depende, Não).</summary>
+    /// <summary>Cada compromisso (chave) e a resposta (Sim, Depende, Não).</summary>
     public Dictionary<string, string> Commitments { get; set; } = new();
 
     /// <summary>Posicao em cada par, na ordem do catalogo (0 a 4).</summary>
@@ -65,17 +63,28 @@ public class ApplicationAnswers
     public string? LeadDone { get; set; }
     [MaxLength(200, ErrorMessage = "A experiência de liderança pode ter até 200 caracteres.")]
     public string? LeadDetail { get; set; }
-    public string? LeadInterest { get; set; }
 
     /// <summary>Habilidade (chave) e o nivel: 1 ja fiz, 2 faco bem, 3 posso ensinar.</summary>
     public Dictionary<string, int> Skills { get; set; } = new();
-    public List<string> Credentials { get; set; } = new();
-    [MaxLength(300, ErrorMessage = "O campo \"mais alguma coisa\" pode ter até 300 caracteres.")]
-    public string? SkillsExtra { get; set; }
 
     /// <summary>Exatamente duas causas; a primeira e a principal.</summary>
     public List<string> Causes { get; set; } = new();
     public string? Hours { get; set; }
+
+    /// <summary>Se ja fez trabalho voluntario e, se sim, como foi.</summary>
+    public bool? VolunteeredBefore { get; set; }
+    [MaxLength(400, ErrorMessage = "A experiência como voluntário pode ter até 400 caracteres.")]
+    public string? VolunteerExperience { get; set; }
+
+    /// <summary>O que a pessoa gosta de fazer fora do trabalho ou dos estudos (hobbies, esportes, idiomas).</summary>
+    [MaxLength(300, ErrorMessage = "O que você gosta de fazer pode ter até 300 caracteres.")]
+    public string? Interests { get; set; }
+
+    // Perguntas que sairam do formulario: so as inscricoes antigas tem (o envio novo limpa).
+    public string? LeadInterest { get; set; }
+    public List<string> Credentials { get; set; } = new();
+    [MaxLength(300, ErrorMessage = "O campo \"mais alguma coisa\" pode ter até 300 caracteres.")]
+    public string? SkillsExtra { get; set; }
     public string? Mode { get; set; }
 
     [MaxLength(600, ErrorMessage = "A resposta sobre algo de que você se orgulha pode ter até 600 caracteres.")]
@@ -223,6 +232,9 @@ public record ApplicationDetailDto(
     List<string> Causes,
     string? Hours,
     string? Mode,
+    bool? VolunteeredBefore,
+    string? VolunteerExperience,
+    string? Interests,
     List<AvailabilitySlotDto> Availability,
     string? ProudOf,
     string? Motivation,

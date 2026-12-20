@@ -18,17 +18,17 @@ public class ApplicationTests
     {
         EducationLevel = "Graduação", EducationStatus = "Em andamento", Course = "Engenharia Civil", Institution = "UFRGS",
         Sources = ["Instagram"],
-        Ways = ["campo", "solucao", "selecao"],
-        Commitments = new() { ["reuniao"] = "Sim", ["campo"] = "Sim", ["entregas"] = "Depende", ["permanencia"] = "Sim" },
+        Ways = ["campo", "projetos"],
+        Commitments = new() { ["permanencia"] = "Depende" },
         Pairs = [0, 3, 2, 1, 0],
-        GroupRoles = ["tecnica"],
-        LeadDone = "Sim, um grupo pequeno",
-        LeadInterest = "Daqui a um tempo",
+        GroupRoles = ["tecnica", "organiza"],
+        LeadDone = "Já coordenei atividades ou pequenos grupos.",
         Skills = new() { ["cad"] = 3, ["execucao"] = 2 },
-        Credentials = ["crea", "carro"],
+        VolunteeredBefore = true,
+        VolunteerExperience = "Reforço escolar num cursinho popular.",
+        Interests = "Violão e trilhas.",
         Causes = ["moradia", "educacao"],
         Hours = "4 a 6 h",
-        Mode = "Tanto faz",
         ProudOf = "Coordenei a reforma de uma horta comunitária.",
         Motivation = "Quero usar o que aprendo no curso em obras reais."
     };
@@ -68,7 +68,7 @@ public class ApplicationTests
             var form = await Public(db).GetFormAsync(token);
             Assert.Equal("Nucleo A", form.OrganizationName);
             Assert.Equal(8, form.Catalog.Ways.Count);
-            Assert.Equal(4, form.Catalog.Commitments.Count);
+            Assert.Equal(1, form.Catalog.Commitments.Count);
             Assert.Equal(8, form.Catalog.Causes.Count);
         }
 
@@ -87,10 +87,11 @@ public class ApplicationTests
 
             var detail = await new ApplicationService(db, f.A.Admin).GetAsync(item.Id);
             Assert.Equal("@anasouza", detail.Instagram);
-            Assert.Contains(detail.Fit[0].Evidence, e => e == "Quer fazer (1ª escolha): ir a campo");
-            Assert.Equal(["Ir a campo", "Projetar a solução", "Montar as equipes"], detail.Ways);
-            Assert.Contains(detail.Commitments, c => c.Label.StartsWith("Assumir uma entrega") && c.Answer == "Depende");
-            Assert.Contains("Registro no CREA", detail.Fit[0].Evidence);
+            Assert.Contains(detail.Fit[0].Evidence, e => e == "Frente (1ª escolha): campo e execução");
+            Assert.Equal(["Campo e execução", "Projetos e engenharia"], detail.Ways);
+            Assert.Contains(detail.Commitments, c => c.Label.Contains("6 meses") && c.Answer == "Depende");
+            Assert.Contains("No grupo: resolve a parte técnica", detail.Fit[0].Evidence);
+            Assert.Equal(("Reforço escolar num cursinho popular.", "Violão e trilhas."), (detail.VolunteerExperience, detail.Interests));
             Assert.True(detail.Fit[0].Percent > detail.Fit[3].Percent);
             Assert.Equal([new AvailabilitySlotDto(WeekDay.Sabado, Shift.Manha)], detail.Availability);
         }
@@ -137,12 +138,20 @@ public class ApplicationTests
         await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, unknownWay));
 
         var tooManyWays = Request();
-        tooManyWays.Answers!.Ways = ["campo", "solucao", "selecao", "pessoas"];
-        Assert.Contains("formas de contribuir", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, tooManyWays))).Message);
+        tooManyWays.Answers!.Ways = ["campo", "projetos", "gestao"];
+        Assert.Contains("frentes", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, tooManyWays))).Message);
 
         var missingCommitment = Request();
         missingCommitment.Answers!.Commitments.Remove("permanencia");
-        Assert.Contains("Na prática", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, missingCommitment))).Message);
+        Assert.Contains("6 meses", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, missingCommitment))).Message);
+
+        var oneRole = Request();
+        oneRole.Answers!.GroupRoles = ["tecnica"];
+        Assert.Contains("duas opções", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, oneRole))).Message);
+
+        var noVolunteering = Request();
+        noVolunteering.Answers!.VolunteeredBefore = null;
+        Assert.Contains("trabalho voluntário", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, noVolunteering))).Message);
 
         var robot = Request();
         robot.Website = "http://spam.example";
@@ -195,7 +204,7 @@ public class ApplicationTests
             Assert.Equal(ApplicationStage.Entrevista, status.Stage);
             Assert.Equal("On-line", status.InterviewPlace);
             Assert.Equal("Te mandamos o link pelo WhatsApp.", status.Message);
-            Assert.Equal(["Ir a campo", "Projetar a solução", "Montar as equipes"], status.Ways);
+            Assert.Equal(["Campo e execução", "Projetos e engenharia"], status.Ways);
             Assert.Equal([ApplicationStage.Inscrita, ApplicationStage.Entrevista], status.Steps.Select(s => s.Stage));
 
             var updated = await Public(db).UpdateContactAsync(created.AccessToken,
@@ -240,7 +249,8 @@ public class ApplicationTests
             Assert.Equal(f.A.SectorId, volunteer.SectorId);
             Assert.Equal("Partenon", volunteer.HomeDistrict);
             Assert.NotEqual(0, volunteer.AvailabilityMask);
-            Assert.Contains("Desenho técnico e projeto (CAD, 3D) (posso ensinar)", volunteer.Skills);
+            Assert.Contains("Desenho técnico e CAD (posso ensinar)", volunteer.Skills);
+            Assert.Contains("Fora daqui: Violão e trilhas.", volunteer.Skills);
             Assert.True(await db.VolunteerStatusChanges.AnyAsync(c => c.VolunteerId == volunteer.Id && c.Status == VolunteerStatus.Ativo));
 
             var detail = await team.GetAsync(id);

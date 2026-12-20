@@ -98,12 +98,15 @@ export interface ApplicationAnswers {
   groupRoles: string[];
   leadDone: string | null;
   leadDetail: string | null;
-  leadInterest: string | null;
   skills: Record<string, number>;
-  credentials: string[];
-  skillsExtra: string | null;
   causes: string[];
   hours: string | null;
+  volunteeredBefore: boolean | null;
+  volunteerExperience: string | null;
+  interests: string | null;
+  leadInterest: string | null;
+  credentials: string[];
+  skillsExtra: string | null;
   mode: string | null;
   proudOf: string | null;
   motivation: string | null;
@@ -121,14 +124,12 @@ export interface ApplicationCatalogDto {
   commitmentAnswers: string[];
   pairs: CatalogPairDto[];
   groupRoles: CatalogItemDto[];
+  groupRoleCount: number;
   leadDone: string[];
-  leadInterest: string[];
   skillGroups: CatalogSkillGroupDto[];
   skillLevels: string[];
-  credentials: CatalogItemDto[];
   causes: CatalogCauseDto[];
   hours: string[];
-  modes: string[];
 }
 
 export interface ApplicationCommitmentDto {
@@ -171,6 +172,9 @@ export interface ApplicationDetailDto {
   causes: string[];
   hours: string | null;
   mode: string | null;
+  volunteeredBefore: boolean | null;
+  volunteerExperience: string | null;
+  interests: string | null;
   availability: AvailabilitySlotDto[];
   proudOf: string | null;
   motivation: string | null;
