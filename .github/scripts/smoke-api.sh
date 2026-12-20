@@ -124,6 +124,37 @@ call "$admin" GET /api/tags
 expect 'any(.[]; .name == "Visita" and .activitiesCount > 0)' 'A etiqueta Visita da demonstração veio sem tarefa.'
 visita=$(field 'first(.[] | select(.name == "Visita") | .id)')
 
+# Inscricao de voluntarios: o link da demonstracao esta aberto; uma inscricao pelo link publico (sem login) chega em
+# Candidaturas com a nota de encaixe e anda de etapa. A pessoa acompanha pelo link secreto.
+call "$admin" GET /api/applications/form
+expect '.open == true and .token == "voluntarios-poa"' 'O link de inscrição da demonstração não está aberto.'
+call - GET /api/public/applications/form/voluntarios-poa
+expect '(.catalog.tasks | length == 12) and (.catalog.causes | length == 8)' 'O formulário público veio sem as perguntas.'
+application_payload=$(jq -c --arg email "inscricao.ci.$RANDOM@exemplo.com" '{
+  name: "Pessoa do CI", email: $email, phone: "(51) 90000-0000", instagram: "@pessoadoci", homeCity: "Porto Alegre",
+  availability: [{day: "Sabado", shift: "Manha"}], isAdult: true, acceptsPrivacy: true,
+  answers: {
+    educationLevel: .catalog.educationLevels[0], educationStatus: .catalog.educationStatuses[0],
+    sources: [.catalog.sources[0]], tasks: ([.catalog.tasks[:7][] | {(.key): "QueroMuito"}] | add),
+    pairs: [.catalog.pairs[] | 2], groupRoles: [.catalog.groupRoles[0].key], leadDone: .catalog.leadDone[0],
+    leadInterest: .catalog.leadInterest[0], skills: {(.catalog.skillGroups[0].items[0].key): 2}, credentials: [],
+    causes: [.catalog.causes[0].key, .catalog.causes[1].key], hours: .catalog.hours[0], mode: .catalog.modes[0],
+    proudOf: "Montei a feira de ciências da escola.", motivation: "Quero ajudar com o que eu sei."
+  }}' "$BODY")
+call - POST /api/public/applications/form/voluntarios-poa "${JSON[@]}" -d "$application_payload"
+expect '(.code | startswith("ESF-")) and (.accessToken | length > 20)' 'A inscrição pública não devolveu o código e o link.'
+application_code=$(field '.code')
+application_secret=$(field '.accessToken')
+call - GET "/api/public/applications/status/$application_secret"
+expect '.stage == "Inscrita"' 'O link de acompanhamento não mostrou a inscrição nova.'
+call "$admin" GET "/api/applications?search=$application_code"
+expect 'length == 1' 'A inscrição pública não apareceu em Candidaturas.'
+application=$(field '.[0].id')
+call "$admin" GET "/api/applications/$application"
+expect '(.fit | length == 4) and (.fit | any(.percent > 0))' 'A ficha da candidatura veio sem o encaixe por área.'
+call "$admin" POST "/api/applications/$application/stage" "${JSON[@]}" -d '{"stage":"Triagem"}'
+expect '.stage == "Triagem" and (.events | length == 2)' 'A mudança de etapa não ficou no histórico.'
+
 call "$admin" GET "/api/projects/$project/activities"
 activity=$(field '.[0].id')
 if [[ -n $activity ]]; then
@@ -277,6 +308,9 @@ deny "$user" POST /api/sectors
 deny "$user" DELETE "/api/activities/${archived_loose:-00000000-0000-0000-0000-000000000000}"
 # Relatorio de outra pessoa do mesmo nucleo: so quem pediu ve e baixa.
 deny "$user" GET "/api/jobs/$report_job/download" 404
+# Candidaturas: so o administrador e quem cuida do recrutamento (o usuario da demonstracao nao tem a caixa).
+deny "$user" GET /api/applications
+deny "$user" GET "/api/applications/$application"
 
 echo "== Gestão nacional"
 national=$(login nacional@esf.org.br)
@@ -292,6 +326,7 @@ expect "map(.id) | index(\"$project\") | not" 'ESF Curitiba viu um projeto de Po
 # Projeto de Porto Alegre: para Curitiba, nao existe.
 deny "$curitiba" GET "/api/projects/$project" 404
 deny "$curitiba" GET "/api/jobs/$report_job" 404
+deny "$curitiba" GET "/api/applications/$application" 404
 
 echo "== Servidor MCP (IA conectada por chave)"
 mcp_version=""

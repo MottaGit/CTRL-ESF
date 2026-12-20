@@ -36,6 +36,17 @@ acesso liberado pelo núcleo.
   começa com os sete setores de antes (Projetos, Jurídico, Pessoas, Comunicação, Qualidade, Financeiro e Gestão).
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
+- **Inscrição de voluntários:** um link contínuo por núcleo (`/inscricao/{código}`), sem data de fim: a equipe só
+  pausa, retoma ou troca o link (o antigo deixa de funcionar). O formulário tem seis passos (contato, 12 tarefas
+  respondidas com "Não é pra mim / Posso fazer / Quero muito", jeito de trabalhar e liderança, habilidades em três
+  níveis, duas causas e os turnos livres, e duas perguntas abertas), guarda rascunho no aparelho e devolve um link
+  secreto de acompanhamento (`/candidatura/{segredo}`): a pessoa vê a etapa (Inscrição → Triagem → Entrevista →
+  Resultado), o recado da equipe e a data da conversa, corrige e-mail e WhatsApp e pode desistir. Ela nunca vê nota.
+  A equipe abre **Candidaturas** (menu, com o número de novas): lista por etapa (`?etapa`) e busca (`?busca`), e a
+  ficha com "Onde encaixa" (Projetos, Pessoas, Comunicação, Administrativo, em % do máximo possível, com os motivos),
+  jeito, respostas e histórico. "Aprovar e criar cadastro" cria o voluntário (ou reativa quem já tinha o mesmo
+  e-mail). Quem não entra é anonimizado 12 meses depois. Veem a tela o Administrador e quem tem a caixa "Cuida das
+  candidaturas de voluntários" no usuário (Configurações › Usuários).
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.
 - **Arquivos:** documentos e fotos de cada projeto e autorização de imagem dos beneficiários.
 - **Relatórios em PDF:** por programa, período e projetos, em versão resumida ou completa.
@@ -60,6 +71,7 @@ Vários núcleos (Porto Alegre, Curitiba…) usam a mesma plataforma, e cada um 
 | **Administrador** | tudo no núcleo, inclusive usuários, configurações e exclusão de projetos |
 | **Coordenador** | criar e editar projetos, programas, voluntários, indicadores, setores e etiquetas; dar acesso a voluntários; excluir de vez tarefas arquivadas |
 | **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; criar etiquetas; registros de andamento, indicadores e arquivos |
+| **Recrutamento** (caixa no usuário) | Candidaturas: ler as inscrições, mudar a etapa, aprovar e cuidar do link (o Administrador já pode) |
 | **Gestão nacional** | área Nacional: núcleos, indicadores nacionais e painel consolidado |
 
 ## Tecnologia
