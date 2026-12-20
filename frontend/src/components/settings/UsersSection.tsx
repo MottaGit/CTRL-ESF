@@ -237,6 +237,7 @@ interface AccessFormModalProps {
 function AccessFormModal({ user, volunteers, onClose, onSaved }: AccessFormModalProps) {
   const [role, setRole] = useState<UserRole>(user.role);
   const [isActive, setIsActive] = useState(user.isActive);
+  const [canRecruit, setCanRecruit] = useState(user.canRecruit);
   const [volunteerId, setVolunteerId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -248,7 +249,7 @@ function AccessFormModal({ user, volunteers, onClose, onSaved }: AccessFormModal
     event.preventDefault();
     setFormError(null);
 
-    const payload: SaveUserPayload = { role, isActive, volunteerId: volunteerId || null };
+    const payload: SaveUserPayload = { role, isActive, volunteerId: volunteerId || null, canRecruit };
 
     setSaving(true);
     try {
@@ -313,6 +314,16 @@ function AccessFormModal({ user, volunteers, onClose, onSaved }: AccessFormModal
           ) : (
             <p className="field__hint">Nome e e-mail (o login) mudam no cadastro do voluntário.</p>
           )}
+
+          {role !== 'Administrador' ? (
+            <div className="field">
+              <label className="checkbox">
+                <input type="checkbox" checked={canRecruit} onChange={(event) => setCanRecruit(event.target.checked)} />
+                Cuida das candidaturas de voluntários
+              </label>
+              <span className="field__hint">Vê as inscrições, marca entrevistas e aprova. O administrador sempre pode.</span>
+            </div>
+          ) : null}
 
           <div className="field">
             <label className="checkbox">

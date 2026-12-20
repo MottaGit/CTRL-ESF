@@ -376,6 +376,8 @@ export interface SaveUserPayload {
   isActive: boolean;
   /** So para acesso antigo, sem voluntario: liga ao cadastro. */
   volunteerId: string | null;
+  /** Ve e cuida das candidaturas (o administrador sempre pode). */
+  canRecruit: boolean;
 }
 
 export interface SaveOrganizationPayload {
@@ -584,3 +586,41 @@ export type BackgroundJobKind = G.BackgroundJobKind;
 export type BackgroundJobStatus = G.BackgroundJobStatus;
 
 export type BackgroundJob = G.BackgroundJobDto;
+
+/** Inscricao de voluntarios: etapa da candidatura, area de encaixe e interesse numa tarefa. */
+export type ApplicationStage = G.ApplicationStage;
+export type ApplicationArea = G.ApplicationArea;
+export type TaskInterest = G.TaskInterest;
+
+/** Formulario publico (/inscricao/{codigo}): o nucleo e as listas de opcoes. */
+export type ApplicationForm = G.ApplicationFormDto;
+export type ApplicationCatalog = G.ApplicationCatalogDto;
+export type ApplicationAnswers = G.ApplicationAnswers;
+export type SubmitApplicationPayload = G.SubmitApplicationRequest;
+export type ApplicationCreated = G.ApplicationCreatedDto;
+
+/** Acompanhamento publico (/candidatura/{segredo}). */
+export type ApplicationStatus = G.ApplicationStatusDto;
+export type UpdateApplicationContactPayload = G.UpdateApplicationContactRequest;
+
+/** Telas da equipe de recrutamento. */
+export type ApplicationListItem = G.ApplicationListItemDto;
+export type ApplicationDetail = G.ApplicationDetailDto;
+export type AreaFit = G.AreaFitDto;
+export type ApplicationFormSettings = G.ApplicationFormSettingsDto;
+export type ApproveApplicationResult = G.ApproveApplicationResultDto;
+
+export interface ChangeApplicationStagePayload {
+  stage: ApplicationStage;
+  note: string | null;
+  /** Data e hora da conversa (ISO), so na etapa Entrevista. */
+  interviewAt: string | null;
+  interviewPlace: string | null;
+  /** Recado que a pessoa ve no link de acompanhamento. */
+  messageToCandidate: string | null;
+}
+
+export interface ApproveApplicationPayload {
+  sectorId: string | null;
+  note: string | null;
+}

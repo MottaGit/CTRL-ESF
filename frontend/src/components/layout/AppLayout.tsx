@@ -24,6 +24,7 @@ const titles: Array<{ match: RegExp; title: string }> = [
   { match: /^\/tarefas/, title: 'Tarefas' },
   { match: /^\/agenda/, title: 'Agenda' },
   { match: /^\/voluntarios/, title: 'Voluntários' },
+  { match: /^\/candidaturas/, title: 'Candidaturas' },
   { match: /^\/relatorios/, title: 'Relatórios' },
   { match: /^\/configuracoes/, title: 'Configurações' },
   { match: /^\/ajuda/, title: 'Ajuda' },

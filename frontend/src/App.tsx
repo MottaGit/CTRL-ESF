@@ -35,6 +35,17 @@ const TasksPage = page(() => import('./pages/TasksPage'), 'TasksPage');
 const VolunteerDetailPage = page(() => import('./pages/VolunteerDetailPage'), 'VolunteerDetailPage');
 const VolunteersPage = page(() => import('./pages/VolunteersPage'), 'VolunteersPage');
 
+const ApplyPage = page(() => import('./pages/ApplyPage'), 'ApplyPage');
+const ApplicationStatusPage = page(() => import('./pages/ApplicationStatusPage'), 'ApplicationStatusPage');
+const ApplicationsPage = page(() => import('./pages/ApplicationsPage'), 'ApplicationsPage');
+const ApplicationDetailPage = page(() => import('./pages/ApplicationDetailPage'), 'ApplicationDetailPage');
+
+/** Candidaturas: administrador do nucleo ou quem tem a permissao de recrutamento. */
+function RecruitRoute({ children }: { children: JSX.Element }) {
+  const { canRecruit } = useAuth();
+  return canRecruit ? children : <Navigate to="/" replace />;
+}
+
 /** Area Nacional: so para quem faz parte da gestao nacional. */
 function NationalRoute() {
   const { isNational } = useAuth();
@@ -54,6 +65,9 @@ export function App() {
               <Route path="/privacidade" element={<PrivacyPage />} />
               {/* Pagina publica do programa: sem login, para parceiros e financiadores. */}
               <Route path="/publico/:token" element={<PublicProgramPage />} />
+              {/* Inscricao de voluntarios e o acompanhamento da candidatura: sem login. */}
+              <Route path="/inscricao/:token" element={<ApplyPage />} />
+              <Route path="/candidatura/:token" element={<ApplicationStatusPage />} />
               {/* Tela Autorizar do login OAuth das IAs: fora do menu, mas so com sessao (o login volta para ca). */}
               <Route
                 path="/autorizar"
@@ -81,6 +95,22 @@ export function App() {
                 <Route path="/programas/:id/modelo" element={<ProgramTemplateRedirect />} />
                 <Route path="/voluntarios" element={<VolunteersPage />} />
                 <Route path="/voluntarios/:id" element={<VolunteerDetailPage />} />
+                <Route
+                  path="/candidaturas"
+                  element={
+                    <RecruitRoute>
+                      <ApplicationsPage />
+                    </RecruitRoute>
+                  }
+                />
+                <Route
+                  path="/candidaturas/:id"
+                  element={
+                    <RecruitRoute>
+                      <ApplicationDetailPage />
+                    </RecruitRoute>
+                  }
+                />
                 <Route path="/relatorios" element={<ReportsPage />} />
                 <Route path="/configuracoes" element={<SettingsPage />} />
                 <Route path="/ajuda" element={<HelpPage />} />

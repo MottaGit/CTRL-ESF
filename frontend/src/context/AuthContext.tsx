@@ -22,6 +22,8 @@ interface AuthContextValue {
   hasNucleo: boolean;
   /** Faz parte da gestao nacional (area Nacional no menu). */
   isNational: boolean;
+  /** Ve e cuida das candidaturas de voluntarios: o administrador do nucleo ou quem tem a permissao de recrutamento. */
+  canRecruit: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -110,7 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canManage: Boolean(user?.organizationId) && (user?.role === 'Administrador' || user?.role === 'Coordenador'),
       isAdmin: Boolean(user?.organizationId) && user?.role === 'Administrador',
       hasNucleo: Boolean(user?.organizationId),
-      isNational: Boolean(user?.isNational)
+      isNational: Boolean(user?.isNational),
+      canRecruit: Boolean(user?.organizationId) && (user?.role === 'Administrador' || Boolean(user?.canRecruit))
     }),
     [user, initializing, login, startSession, logout, refreshUser]
   );

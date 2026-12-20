@@ -499,6 +499,36 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
+        question: 'Como recebo inscrições de novos voluntários?',
+        answer: (
+          <>
+            <p>
+              Em <strong>Candidaturas</strong>, copie o link de inscrição do núcleo e divulgue: ele fica aberto sempre,
+              sem data de fim. <strong>Pausar</strong> desliga o link até você retomar, e <strong>Trocar o link</strong>{' '}
+              (no <strong>⋯</strong>) faz o endereço antigo parar de funcionar. Ao enviar, a pessoa recebe um link
+              próprio para acompanhar a etapa, ver o recado e a data da conversa e corrigir o contato; guarde o código
+              (ESF-…) que ela informar para achá-la na busca.
+            </p>
+            <p>
+              Na ficha, <strong>Onde encaixa</strong> mostra, em cada área, quanto das respostas combina com ela e por
+              quê: é um ponto de partida para a conversa, não uma decisão, e a pessoa nunca vê. Depois da conversa,{' '}
+              <strong>Aprovar e criar cadastro</strong> cria o voluntário com o contato, os turnos e as habilidades
+              (ou reativa quem já tinha o mesmo e-mail); o acesso à plataforma se dá depois, na página dele.
+            </p>
+          </>
+        )
+      },
+      {
+        question: 'Quem vê as candidaturas?',
+        answer: (
+          <p>
+            Os administradores do núcleo e quem tiver a caixa <strong>Cuida das candidaturas de voluntários</strong>{' '}
+            marcada em <strong>Configurações › Usuários</strong>. As candidaturas de quem não entrou têm os dados
+            apagados 12 meses depois.
+          </p>
+        )
+      },
+      {
         question: 'Quais são os perfis de acesso?',
         answer: (
           <p>
