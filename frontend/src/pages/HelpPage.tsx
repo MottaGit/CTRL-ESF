@@ -97,7 +97,8 @@ const SECTIONS: HelpSection[] = [
             um setor em vez de um projeto: a tarefa fica só no setor (a pauta da reunião, o post da Comunicação, a
             prestação de contas). Sem escolher, ela vai para o seu setor. Só o título é obrigatório. Para ver as tarefas
             de um setor, use <strong>Filtros</strong> › <strong>Setor</strong>. A tarefa pode ganhar ou trocar de projeto
-            depois: abra a tarefa e mude o <strong>Onde</strong>.
+            depois: abra a tarefa e mude o <strong>Onde</strong>. A lista de setores do núcleo fica em{' '}
+            <strong>Configurações › Setores</strong> (coordenação).
           </p>
         )
       },
@@ -117,11 +118,24 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             Abra a tarefa. Clique no título ou na descrição para mudar ali mesmo (<strong>Enter</strong> salva,{' '}
-            <strong>Esc</strong> cancela). Responsável, prazo, onde fica e <strong>Urgente</strong> ficam na coluna da
-            direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. Sem abrir,
+            <strong>Esc</strong> cancela). Responsável, prazo, onde fica, etiquetas e <strong>Urgente</strong> ficam na
+            coluna da direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. Sem abrir,
             o <strong>⋯</strong> de cada linha e de cada cartão muda o responsável, o prazo e o urgente, ou arquiva; o
             aviso de baixo tem <strong>Desfazer</strong>. Dentro da tarefa, o menu <strong>⋯</strong> tem{' '}
             <strong>Copiar link</strong> (o link abre a mesma tarefa) e <strong>Arquivar tarefa</strong>.
+          </p>
+        )
+      },
+      {
+        question: 'Como uso as etiquetas?',
+        answer: (
+          <p>
+            Na tarefa aberta (ou em <strong>Editar projeto</strong>), no campo <strong>Etiquetas</strong>, digite: escolha
+            uma da lista ou toque em <strong>Criar</strong>, com a cor que quiser. Uma tarefa ou um projeto pode ter
+            várias (Visita, Compras, Mutirão…), e elas aparecem nas listas e nos cartões. Para ver só as de uma etiqueta,
+            use <strong>Filtros</strong> › <strong>Etiqueta</strong> em Tarefas e Projetos, ou o seletor da Agenda.
+            Renomear, trocar a cor e excluir ficam em <strong>Configurações › Etiquetas</strong> (coordenação): excluir
+            tira a etiqueta de tudo, sem apagar tarefas nem projetos.
           </p>
         )
       },
@@ -171,12 +185,13 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
-        question: 'Como vejo os prazos, as visitas e as datas dos projetos num calendário?',
+        question: 'Como vejo os prazos e as datas dos projetos num calendário?',
         answer: (
           <p>
             Toque no ícone de calendário no topo, ao lado do sininho: abre a <strong>Agenda</strong>, por mês ou por
-            semana. Cada tarefa aparece no dia do prazo, a visita no dia dela, e cada projeto aberto no dia em que começa
-            e no dia previsto para terminar (em vermelho, se passou). Em <strong>Minhas</strong>, só o que é seu. Arraste
+            semana. Cada tarefa aparece no dia do prazo, e cada projeto aberto no dia em que começa e no dia previsto
+            para terminar (em vermelho, se passou). Em <strong>Minhas</strong>, só o que é seu; escolhendo uma etiqueta
+            (Visita, por exemplo), só as tarefas e os projetos com ela. Arraste
             uma tarefa para outro dia para mudar a data (no celular, segure antes de arrastar); as sem prazo ficam
             embaixo, prontas para ganhar um dia. O <strong>+</strong> de um dia cria uma tarefa com aquele prazo. As
             datas do projeto mudam em <strong>Editar projeto</strong>. No celular, o mês mostra quantas coisas há em
@@ -198,12 +213,10 @@ const SECTIONS: HelpSection[] = [
         question: 'Como marco uma visita à obra ou à família?',
         answer: (
           <p>
-            Crie a tarefa no projeto, abra e, no menu <strong>⋯</strong>, escolha <strong>Marcar como visita</strong>.
-            Informe o dia, o turno, a hora combinada (se houver) e as duas pessoas que vão: o responsável e o
-            acompanhante. As duas recebem o aviso e veem a visita em <strong>Minhas tarefas</strong>.
-            Para a coordenação, o painel <strong>Quem pode ir</strong> mostra os turnos com mais gente livre e quem está
-            livre e chega mais rápido (tempo estimado pela distância e pelo meio de transporte de cada um), com as duas
-            melhores marcadas como <strong>Sugerida</strong>.
+            Crie a tarefa no projeto com a etiqueta <strong>Visita</strong>, o dia no <strong>Prazo</strong> e quem
+            responde por ela no <strong>Responsável</strong>. O horário e quem vai junto ficam na descrição; quem vai
+            junto toca em <strong>Seguir</strong> para receber os avisos da visita. Para ver todas as visitas, escolha a
+            etiqueta Visita na Agenda ou nos filtros de Tarefas.
           </p>
         )
       },
@@ -309,7 +322,7 @@ const SECTIONS: HelpSection[] = [
             no <strong>⋯</strong>). Quem segue uma tarefa recebe os comentários, a conclusão, o bloqueio e o atraso dela;
             quem segue um projeto recebe as tarefas novas e as concluídas. Quem cria, comenta ou é responsável já segue a
             tarefa, e o responsável pelo projeto já segue o projeto. <strong>Seguindo</strong> desliga. Quem é responsável
-            pela tarefa (ou acompanha a visita) recebe os avisos dela enquanto estiver nela.
+            pela tarefa recebe os avisos dela enquanto estiver nela.
           </p>
         )
       },
@@ -355,7 +368,8 @@ const SECTIONS: HelpSection[] = [
           <p>
             Em <strong>Minha conta</strong>, no painel <strong>Disponibilidade para visitas</strong>. Busque o seu
             bairro e escolha na lista (não achou? marque no mapa, perto de onde mora), diga como se desloca e marque os
-            turnos livres da semana. A coordenação usa isso para sugerir quem vai a cada visita; só ela e você veem.
+            turnos livres da semana. A coordenação consulta isso para combinar quem vai a cada visita; só ela e você
+            veem.
             Quando o horário mudar (no começo do semestre, por exemplo), atualize a grade.
           </p>
         )
@@ -458,6 +472,17 @@ const SECTIONS: HelpSection[] = [
             Edite o voluntário e mude a <strong>Situação</strong> para Inativo ou Ex-membro: a janela oferece desativar o
             acesso e deixar as tarefas dele sem responsável, para reatribuir. Para apagar os dados pessoais, use{' '}
             <strong>Anonimizar dados</strong> no <strong>⋯</strong> da página dele.
+          </p>
+        )
+      },
+      {
+        question: 'Como mudo os setores do núcleo?',
+        answer: (
+          <p>
+            Em <strong>Configurações › Setores</strong> (coordenação): <strong>Novo setor</strong> cria, e o{' '}
+            <strong>⋯</strong> de cada um renomeia, troca a cor ou exclui. Cada voluntário fica num setor (ou em nenhum),
+            escolhido no cadastro dele, e cada tarefa sem projeto também. Excluir um setor deixa essas pessoas e tarefas
+            sem setor; nada é apagado.
           </p>
         )
       },

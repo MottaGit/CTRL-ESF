@@ -39,6 +39,8 @@ public static class AuditTrail
 
     public static string ProjectRef(Guid? id) => id.HasValue ? $"[[proj:{id:N}]]" : "—";
 
+    public static string SectorRef(Guid? id) => id.HasValue ? $"[[sect:{id:N}]]" : "—";
+
     private const string Hidden = "(dado pessoal)";
 
     /// <summary>Campos acompanhados em cada tipo e o nome exibido. Fora desta lista, a mudanca nao entra.</summary>
@@ -56,9 +58,7 @@ public static class AuditTrail
         {
             ["Title"] = "Título", ["Status"] = "Status", ["Priority"] = "Prioridade",
             ["AssignedVolunteerId"] = "Responsável", ["DueDate"] = "Prazo", ["BlockedReason"] = "O que está travando",
-            ["Description"] = "Descrição", ["Kind"] = "Tipo", ["VisitShift"] = "Turno da visita",
-            ["VisitTime"] = "Hora da visita", ["CompanionVolunteerId"] = "Acompanhante",
-            ["Sector"] = "Setor", ["ProjectId"] = "Projeto", ["ArchivedAt"] = "Arquivada"
+            ["Description"] = "Descrição", ["SectorId"] = "Setor", ["ProjectId"] = "Projeto", ["ArchivedAt"] = "Arquivada"
         },
         [typeof(Volunteer)] = new()
         {
@@ -113,7 +113,12 @@ public static class AuditTrail
             ["SignatoryNote"] = "Linha abaixo do cargo", ["LogoUrl"] = "Logo", ["SignatureStoredName"] = "Assinatura",
             ["DriveFolderName"] = "Pasta do Google Drive"
         },
-        [typeof(AiAccessKey)] = new() { ["Name"] = "Nome", ["Scope"] = "Permissão", ["RevokedAt"] = "Revogada em" }
+        [typeof(AiAccessKey)] = new() { ["Name"] = "Nome", ["Scope"] = "Permissão", ["RevokedAt"] = "Revogada em" },
+        [typeof(Tag)] = new() { ["Name"] = "Nome", ["Color"] = "Cor" },
+        // Por e tirar etiqueta (so entra e sai: nao ha campo para mudar).
+        [typeof(ActivityTag)] = new(),
+        [typeof(Sector)] = new() { ["Name"] = "Nome", ["Color"] = "Cor" },
+        [typeof(ProjectTag)] = new()
     };
 
     /// <summary>Campos cujo valor nunca vai para o historico (so o fato de terem mudado).</summary>
@@ -172,6 +177,7 @@ public static class AuditTrail
                 Activity a => a.Id,
                 ActivityChecklistItem c => c.ActivityId,
                 ActivityComment c => c.ActivityId,
+                ActivityTag t => t.ActivityId,
                 ProjectFile f => f.ActivityId,
                 _ => (Guid?)null
             };
@@ -222,6 +228,12 @@ public static class AuditTrail
         ActivityChecklistItem c => ("Checklist", $"{c.Activity?.Title ?? "Tarefa"}: {c.Text}", c.Id, c.Activity?.ProjectId),
         ActivityComment c => ("Comentário", $"{c.Activity?.Title ?? "Tarefa"}: {Truncate(c.Text, 80)}", c.Id, c.Activity?.ProjectId),
         Organization o => ("Organização", o.Name, o.Id, null),
+        Tag t => ("Etiqueta", t.Name, t.Id, null),
+        Sector s => ("Setor", s.Name, s.Id, null),
+        ActivityTag t => ("Etiqueta da tarefa", $"{t.Activity?.Title ?? "Tarefa"}: {t.Tag?.Name ?? "etiqueta"}", t.TagId,
+            t.Activity?.ProjectId),
+        ProjectTag t => ("Etiqueta do projeto", $"{t.Project?.Name ?? "Projeto"}: {t.Tag?.Name ?? "etiqueta"}", t.TagId,
+            t.ProjectId),
         AiAccessKey k => ("Chave de IA",
             k.Kind == AiKeyKind.OAuth ? $"{k.Name} (conectada pelo login)" : $"{k.Name} ({k.Prefix}…)", k.Id, null),
         _ => ("Registro", entity.GetType().Name, Guid.Empty, null)
@@ -260,14 +272,15 @@ public static class AuditTrail
             return property.EndsWith("VolunteerId", StringComparison.Ordinal)
                 ? VolunteerRef(id)
                 : property == "ProgramId" ? ProgramRef(id)
-                : property == "ProjectId" ? ProjectRef(id) : id.ToString();
+                : property == "ProjectId" ? ProjectRef(id)
+                : property == "SectorId" ? SectorRef(id) : id.ToString();
 
         return value switch
         {
             string text when type == typeof(ProjectUpdate) => Truncate(RichText.ToPlainText(text), 160),
             string key when (type == typeof(ProjectProgram) || type == typeof(Project)) && property == "Icon" =>
                 ProgramAppearance.Icons.GetValueOrDefault(key, key),
-            string key when (type == typeof(ProjectProgram) || type == typeof(Project)) && property == "Color" =>
+            string key when (type == typeof(ProjectProgram) || type == typeof(Project) || type == typeof(Tag) || type == typeof(Sector)) && property == "Color" =>
                 ProgramAppearance.Colors.GetValueOrDefault(key, key),
             string text => Truncate(text, 160),
             bool flag => flag ? "sim" : "não",
@@ -310,10 +323,7 @@ public static class AuditTrail
                 _ => "Usuário"
             },
             ProgramStatus status => status == ProgramStatus.Ativo ? "Ativo" : "Arquivado",
-            ActivityKind kind => kind == ActivityKind.Visita ? "Visita" : "Tarefa",
             AiKeyScope scope => scope == AiKeyScope.LeituraEscrita ? "Consultar e gravar" : "Só consultar",
-            Shift shift => shift switch { Shift.Manha => "Manhã", Shift.Tarde => "Tarde", _ => "Noite" },
-            VolunteerSector sector => SectorNames.Label(sector),
             _ => Truncate(value.ToString() ?? "—", 160)
         };
     }

@@ -5,7 +5,6 @@ import type {
   Shift,
   TransportMode,
   UserRole,
-  VolunteerSector,
   VolunteerStatus,
   WeekDay
 } from '../types/api';
@@ -21,15 +20,6 @@ export const ACTIVITY_STATUSES: ActivityStatus[] = ['AFazer', 'EmAndamento', 'Bl
 
 export const USER_ROLES: UserRole[] = ['Administrador', 'Coordenador', 'Usuario'];
 
-export const VOLUNTEER_SECTORS: VolunteerSector[] = [
-  'Projetos',
-  'Juridico',
-  'Pessoas',
-  'Comunicacao',
-  'Qualidade',
-  'Financeiro',
-  'Gestao'
-];
 
 export const VOLUNTEER_STATUSES: VolunteerStatus[] = ['Ativo', 'Inativo', 'ExMembro', 'Afastado'];
 
@@ -57,16 +47,6 @@ const roleLabels: Record<UserRole, string> = {
   Usuario: 'Usuário'
 };
 
-const sectorLabels: Record<VolunteerSector, string> = {
-  Projetos: 'Projetos',
-  Juridico: 'Jurídico',
-  Pessoas: 'Pessoas',
-  Comunicacao: 'Comunicação',
-  Qualidade: 'Qualidade',
-  Financeiro: 'Financeiro',
-  Gestao: 'Gestão'
-};
-
 const volunteerStatusLabels: Record<VolunteerStatus, string> = {
   Ativo: 'Ativo',
   Inativo: 'Inativo',
@@ -77,7 +57,6 @@ const volunteerStatusLabels: Record<VolunteerStatus, string> = {
 export const projectStatusLabel = (status: ProjectStatus) => projectStatusLabels[status] ?? status;
 export const activityStatusLabel = (status: ActivityStatus) => activityStatusLabels[status] ?? status;
 export const roleLabel = (role: UserRole) => roleLabels[role] ?? role;
-export const sectorLabel = (sector: VolunteerSector) => sectorLabels[sector] ?? sector;
 export const volunteerStatusLabel = (status: VolunteerStatus) => volunteerStatusLabels[status] ?? status;
 
 /** Grade de disponibilidade: dias a partir da segunda e os tres turnos. */
@@ -141,28 +120,6 @@ export function travelTimeLabel(minutes: number) {
 
 /** Turno no meio de uma frase: "segunda de manhã", "quinta à tarde". */
 export const shiftPhrase = (shift: Shift) => shiftPhrases[shift] ?? shift;
-
-const WEEK_DAY_SHORT_BY_JS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const WEEK_DAY_LONG_BY_JS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-
-/** Dia da semana de uma data "2026-11-20" (0 = domingo, como no Date). */
-function weekDayIndex(date: string) {
-  return new Date(`${date.slice(0, 10)}T00:00:00`).getDay();
-}
-
-/** Dia da visita nas listas: "qui 20/11 · tarde" (com o ano quando nao e o deste ano). */
-export function visitDayLabel(date: string | null, shift: Shift | null) {
-  if (!date) return 'sem dia';
-  const day = `${WEEK_DAY_SHORT_BY_JS[weekDayIndex(date)]} ${shortDate(date)}`;
-  return shift ? `${day} · ${shiftLabel(shift).toLowerCase()}` : day;
-}
-
-/** Dia da visita por extenso, na janela da tarefa: "quinta, 20/11/2026 à tarde, 14:30". */
-export function visitWhenLabel(date: string | null, shift: Shift | null, time: string | null) {
-  if (!date) return 'Sem dia marcado';
-  const day = `${WEEK_DAY_LONG_BY_JS[weekDayIndex(date)]}, ${formatDate(date)}`;
-  return `${day}${shift ? ` ${shiftPhrase(shift)}` : ''}${time ? `, ${time}` : ''}`;
-}
 
 export const roleDescription: Record<UserRole, string> = {
   Administrador: 'Acesso completo, incluindo usuários e dados da organização.',

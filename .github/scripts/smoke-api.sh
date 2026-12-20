@@ -116,9 +116,13 @@ done
 call "$admin" GET "/api/projects/$project/documents/template"
 expect_pdf "O modelo de autorização de imagem"
 
-# Quem pode ir a uma visita (bairro e turnos dos voluntários de demonstração).
-call "$admin" GET "/api/projects/$project/visit-suggestions?date=$today&shift=Tarde"
-expect '.candidates | length > 0' 'As sugestões de visita vieram sem ninguém.'
+# Setores e etiquetas do nucleo (os da demonstracao; a visita e uma tarefa com a etiqueta Visita).
+call "$admin" GET /api/sectors
+expect 'any(.[]; .name == "Comunicação")' 'Os setores da demonstração vieram sem o Comunicação.'
+comunicacao=$(field 'first(.[] | select(.name == "Comunicação") | .id)')
+call "$admin" GET /api/tags
+expect 'any(.[]; .name == "Visita" and .activitiesCount > 0)' 'A etiqueta Visita da demonstração veio sem tarefa.'
+visita=$(field 'first(.[] | select(.name == "Visita") | .id)')
 
 call "$admin" GET "/api/projects/$project/activities"
 activity=$(field '.[0].id')
@@ -146,10 +150,15 @@ fi
 echo "== Gravações (passam pelo histórico de alterações)"
 call "$admin" POST "/api/projects/$project/activities" "${JSON[@]}" \
   -d '{"title":"Tarefa criada pelo CI","status":"AFazer","priority":"Media"}'
-# Tarefa so do setor (sem projeto): aparece no quadro e abre pelo link.
+# Etiqueta nova (qualquer pessoa cria) e tarefa so do setor (sem projeto), com duas etiquetas: aparece no quadro e
+# abre pelo link.
+call "$admin" POST /api/tags "${JSON[@]}" -d '{"name":"Etiqueta do CI","color":"teal"}'
+expect '.name == "Etiqueta do CI" and .color == "teal"' 'A etiqueta criada voltou diferente.'
+ci_tag=$(field '.id')
 call "$admin" POST /api/activities "${JSON[@]}" \
-  -d '{"title":"Post do CI","sector":"Comunicacao","projectId":null,"status":"AFazer","priority":"Media"}'
-expect '.projectId == null and .sector == "Comunicacao"' 'A tarefa sem projeto não ficou no setor Comunicação.'
+  -d "{\"title\":\"Post do CI\",\"sectorId\":\"$comunicacao\",\"projectId\":null,\"status\":\"AFazer\",\"priority\":\"Media\",\"tagIds\":[\"$visita\",\"$ci_tag\"]}"
+expect '.projectId == null and .sector.name == "Comunicação" and (.tags | length == 2)' \
+  'A tarefa sem projeto não ficou no setor Comunicação com as duas etiquetas.'
 loose=$(field '.id')
 if [[ -n $loose ]]; then
   call "$admin" GET "/api/activities/$loose"
@@ -260,6 +269,10 @@ deny "$user" GET /api/spreadsheets/template
 deny "$user" POST /api/spreadsheets/export
 deny "$user" GET /api/drive
 deny "$user" GET /api/national/panel
+# Renomear ou excluir etiqueta e mexer nos setores e da coordenacao.
+# (a politica recusa antes de ler o corpo, por isso vao sem ele)
+deny "$user" PUT "/api/tags/${ci_tag:-00000000-0000-0000-0000-000000000000}"
+deny "$user" POST /api/sectors
 # Excluir de vez uma tarefa e so da coordenacao (o voluntario arquiva).
 deny "$user" DELETE "/api/activities/${archived_loose:-00000000-0000-0000-0000-000000000000}"
 # Relatorio de outra pessoa do mesmo nucleo: so quem pediu ve e baixa.

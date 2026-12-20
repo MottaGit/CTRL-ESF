@@ -40,7 +40,8 @@ public static class DocumentTemplates
             {
                 new("1. Objeto.",
                     "O(A) VOLUNTÁRIO(A) prestará serviço voluntário à ORGANIZAÇÃO, em atividades relacionadas aos seus " +
-                    $"objetivos institucionais, especialmente na área de {SectorNames.Label(volunteer.Sector)}, " +
+                    "objetivos institucionais, " +
+                    (volunteer.Sector is { } sector ? $"especialmente na área de {sector.Name}, " : "") +
                     "nos projetos sociais desenvolvidos pela ORGANIZAÇÃO."),
                 new("2. Gratuidade.",
                     "O serviço voluntário não é remunerado e não gera vínculo empregatício nem obrigação de natureza " +

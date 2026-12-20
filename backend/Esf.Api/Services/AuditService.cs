@@ -16,7 +16,7 @@ public partial class AuditService
 
     public AuditService(EsfDbContext db) => _db = db;
 
-    [GeneratedRegex(@"\[\[(vol|prog|proj):([0-9a-f]{32})\]\]")]
+    [GeneratedRegex(@"\[\[(vol|prog|proj|sect):([0-9a-f]{32})\]\]")]
     private static partial Regex ReferencePattern();
 
     public async Task<AuditPageDto> ListAsync(AuditQuery q)
@@ -72,6 +72,8 @@ public partial class AuditService
         var referencedProjectIds = references.Where(r => r.Kind == "proj").Select(r => r.Id).ToList();
         var referencedProjects = await _db.Projects.Where(p => referencedProjectIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.Name);
+        var sectorIds = references.Where(r => r.Kind == "sect").Select(r => r.Id).ToList();
+        var sectors = await _db.Sectors.Where(s => sectorIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name);
 
         string Resolve(string text) => ReferencePattern().Replace(text, match =>
         {
@@ -80,6 +82,7 @@ public partial class AuditService
             {
                 "vol" => volunteers.GetValueOrDefault(id, "voluntário excluído"),
                 "proj" => referencedProjects.GetValueOrDefault(id, "projeto excluído"),
+                "sect" => sectors.GetValueOrDefault(id, "setor excluído"),
                 _ => programs.GetValueOrDefault(id, "programa excluído")
             };
         });

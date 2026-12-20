@@ -415,7 +415,7 @@ export function AvailabilityModal({ volunteerId, availability, isSelf, onClose, 
     <Modal
       guardChanges
       title={isSelf ? 'Onde você mora e quando está livre' : 'Bairro, deslocamento e turnos'}
-      subtitle="Serve para sugerir quem pode ir a cada visita. Só a coordenação e a própria pessoa veem."
+      subtitle="Serve para a coordenação combinar quem vai a cada visita. Só ela e a própria pessoa veem."
       onClose={onClose}
       footer={
         <>

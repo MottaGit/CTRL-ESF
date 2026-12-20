@@ -96,6 +96,7 @@
 .board-card__project:hover { color: var(--accent-text); }
 /* Setor e projeto do cartao, na mesma linha. */
 .board-card__where { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.board-card__tags { display: flex; min-width: 0; }
 /* O que esta travando a atividade bloqueada. */
 .act-row__blocked { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--st-blocked-fg); overflow-wrap: anywhere; }
 .act-row__blocked::before { content: "Bloqueada: "; font-weight: 500; }

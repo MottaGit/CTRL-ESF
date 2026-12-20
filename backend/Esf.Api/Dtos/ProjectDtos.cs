@@ -33,7 +33,9 @@ public record ProjectListItemDto(
     string ProgramColor,
     // Ponto do projeto no mapa (vazio: ainda nao marcado).
     double? Latitude,
-    double? Longitude)
+    double? Longitude,
+    // Etiquetas do nucleo marcadas no projeto, por nome.
+    IReadOnlyList<TagDto> Tags)
 {
     /// <summary>Calculado a partir das atividades (ver Mapping.ProjectProgress).</summary>
     public int Progress => Mapping.ProjectProgress(Status, ActivitiesTotal, ActivitiesDone);
@@ -81,7 +83,9 @@ public record ProjectDetailDto(
     // Dia em que foi concluido ou cancelado (null: em aberto, ou encerrado antes de o campo existir).
     DateOnly? ClosedOn,
     // Pasta do projeto no Google Drive do nucleo (null: Drive desligado ou pasta ainda nao criada).
-    string? DriveFolderUrl)
+    string? DriveFolderUrl,
+    // Etiquetas do nucleo marcadas no projeto, por nome.
+    IReadOnlyList<TagDto> Tags)
 {
     /// <summary>Calculado a partir das atividades (ver Mapping.ProjectProgress).</summary>
     public int Progress => Mapping.ProjectProgress(
@@ -106,6 +110,9 @@ public class SaveProjectRequest
     /// <summary>Cor propria (chave de ProgramAppearance), junto com o icone.</summary>
     [StringLength(20)]
     public string? Color { get; set; }
+
+    /// <summary>Etiquetas do nucleo do projeto, todas (null: ficam as que estavam).</summary>
+    public List<Guid>? TagIds { get; set; }
 
     public Guid? OwnerVolunteerId { get; set; }
 
@@ -178,6 +185,8 @@ public class ProjectQuery
     public bool OnlyLate { get; set; }
     /// <summary>So os parados: em andamento e sem relato ha mais de 30 dias.</summary>
     public bool OnlyStale { get; set; }
+    /// <summary>So os projetos com esta etiqueta.</summary>
+    public Guid? TagId { get; set; }
     public bool IncludeArchived { get; set; }
     /// <summary>recent | name | status | deadline | progress</summary>
     public string? Sort { get; set; }

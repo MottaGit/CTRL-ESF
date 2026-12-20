@@ -3,6 +3,7 @@ import { authApi } from '../api/endpoints';
 import { onUnauthorized, tokenStore } from '../api/client';
 import { clearOfflineData } from '../offline/offline';
 import { clearAllDrafts } from '../utils/drafts';
+import { resetLabelLists } from '../utils/labels';
 import type { LoginResponse, User } from '../types/api';
 
 interface AuthContextValue {
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Rascunhos so somem no "Sair" (o aparelho pode ser de outra pessoa); com a sessao vencida eles ficam, para quem
     // entrar de novo nao perder o que estava escrevendo.
     clearAllDrafts();
+    resetLabelLists();
     setUser(null);
   }, []);
 
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onUnauthorized(() => {
         void clearOfflineData();
+        resetLabelLists();
         setUser(null);
       }),
     []
@@ -84,6 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const startSession = useCallback((result: LoginResponse) => {
     // O que estava guardado para uso sem internet pode ser de quem usou o aparelho antes.
     void clearOfflineData();
+    // Etiquetas e setores sao do nucleo: quem entra (talvez de outro nucleo) busca de novo.
+    resetLabelLists();
     tokenStore.set(result.token);
     setUser(result.user);
   }, []);

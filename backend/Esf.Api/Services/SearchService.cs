@@ -58,14 +58,15 @@ public class SearchService
             .ThenByDescending(a => a.CreatedAt)
             .Take(PerType)
             .Select(a => new SearchActivityDto(a.Id, a.Title, a.ProjectId, a.Project != null ? a.Project.Name : null, a.Status,
-                a.Sector))
+                a.Sector != null ? new SectorDto(a.Sector.Id, a.Sector.Name, a.Sector.Color) : null))
             .ToListAsync();
 
         var volunteers = await _db.Volunteers.AsNoTracking()
             .Where(v => v.AnonymizedAt == null && EF.Functions.Like(EsfDbContext.Fold(v.Name), pattern, Escape))
             .OrderBy(v => v.Status).ThenBy(v => v.Name)
             .Take(PerType)
-            .Select(v => new SearchVolunteerDto(v.Id, v.Name, v.Sector,
+            .Select(v => new SearchVolunteerDto(v.Id, v.Name,
+                v.Sector != null ? new SectorDto(v.Sector.Id, v.Sector.Name, v.Sector.Color) : null,
                 v.PhotoStoredName != null ? Mapping.UploadsUrlPrefix + "/" + v.PhotoStoredName : null))
             .ToListAsync();
 

@@ -103,6 +103,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 
 - **C1** Uma cor de ação (`--accent`). Verde, azul, laranja, roxo e vermelho só com significado: status, aviso, erro. —
   ADS; Linear (interface neutra, cor só na ação e no status)
+  - Exceção: etiqueta, setor e programa usam a cor que o núcleo escolheu (a paleta de `PROGRAM_COLORS`), sempre com o
+    nome escrito ao lado; no chip, a cor vem da variável `--label`. — Trello, Linear, Notion (etiquetas coloridas)
 - **C2** Vermelho (`--danger`) só para problema: atraso, erro, exclusão. — Trello, Linear, ADS
 - **C3** Cor de status fixa, igual em selo, bolinha de coluna e lista: Não iniciada cinza, Em andamento azul,
   Concluída verde. — Jira (categorias de status com cor fixa), ADS
@@ -117,10 +119,12 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   contagem. — Notion, Linear, Trello (contagem no cabeçalho); casa (colunas fixas: o quadro é o mapa do fluxo)
 - **Q2** Coluna vazia mostra uma linha curta em `--text-muted` dentro dela ("Nenhuma tarefa"). Ao arrastar para uma
   coluna vazia, o fundo dela se destaca (sem linha de inserção). — casa (texto); ADS (destaque)
-- **Q3** Ordem do cartão: título primeiro; depois onde fica (projeto ou setor); no rodapé, responsável à esquerda e
-  prazo à direita. A descrição nunca aparece no cartão. — Jira (título no topo, responsável embaixo); Linear (sem descrição)
-- **Q4** Além do título, no máximo três informações fixas (onde fica, responsável, prazo), mais os selos de exceção
-  (Urgente, Bloqueada com o motivo). — Jira (até 3 campos extras no cartão); ADS (prévia de arraste com até 3 informações)
+- **Q3** Ordem do cartão: título primeiro; depois onde fica (projeto ou setor) e, numa linha, as etiquetas; no rodapé,
+  responsável à esquerda e prazo à direita. A descrição nunca aparece no cartão. — Jira (título no topo, responsável
+  embaixo); Linear (sem descrição); Trello (etiquetas embaixo do título)
+- **Q4** Além do título, no máximo três informações fixas (onde fica, responsável, prazo), mais as etiquetas (até três
+  e "+N", `TagChips`) e os selos de exceção (Urgente, Bloqueada com o motivo). — Jira (até 3 campos extras no cartão);
+  ADS (prévia de arraste com até 3 informações); casa (etiquetas cortadas em três)
 - **Q5** Contadores (checklist 2/4, comentários, anexos) só aparecem quando são maiores que zero. — Trello
 - **Q6** Título do cartão quebra em até 3 linhas e corta com reticências; o texto inteiro fica no `title`. — casa (nenhum dos cinco documenta)
 - **Q7** A coluna Concluídas mostra só as dos últimos `DONE_DAYS` (30) dias. — Jira (esconde concluídas após 1–4 semanas); Linear (arquiva sozinho); Asana
@@ -165,7 +169,7 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **F6** Campo de busca tem lupa e rótulo acessível; o texto de exemplo diz o que é buscado ("Buscar tarefa ou projeto").
   No computador, o resultado atualiza enquanto digita, com espera de 300 ms. — ADS; casa (NN/g)
 - **F7** Lista | Quadro é um controle segmentado no canto direito da barra, com o mesmo filtro nas duas visões. O
-  calendário não é visão de Tarefas: é a Agenda (ícone do topo), que junta prazos, visitas e datas dos projetos. —
+  calendário não é visão de Tarefas: é a Agenda (ícone do topo), que junta os prazos das tarefas e as datas dos projetos. —
   Jira, Trello, Linear, Asana, Notion (várias visões dos mesmos dados); casa (controle segmentado, já usado no projeto;
   Agenda à parte porque mistura tarefas e projetos)
 - **F8** No celular, os filtros abrem num painel (`FilterSheet`) com o botão "Ver N resultados". — Trello (celular); casa (NN/g)
@@ -176,7 +180,7 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   (título e status), Jira (criação rápida), Trello
 - **FO2** O contexto preenche o formulário: dentro do projeto, o projeto vem fixo; com filtro ligado, os valores do
   filtro vêm escolhidos. — Jira, Linear
-- **FO3** Uma coluna. Dois campos lado a lado só quando são um par curto (dia e turno, cidade e UF). — ADS (uma coluna); casa (exceção)
+- **FO3** Uma coluna. Dois campos lado a lado só quando são um par curto (responsável e prazo, cidade e UF). — ADS (uma coluna); casa (exceção)
 - **FO4** Rótulo acima do campo, como substantivo ("Prazo"). O texto de exemplo nunca substitui o rótulo. — ADS
 - **FO5** Obrigatório leva asterisco depois do rótulo (`Field required`). Opcional não ganha marca: se o campo é
   opcional e raro, ele sai da criação e fica para a edição. — ADS
@@ -293,5 +297,5 @@ Ao mexer numa destas partes, traga-a para a regra; não copie o desvio para tela
 - Espaços de 6, 10, 14 e 18 px em vários arquivos de `styles/` (E1).
 - `.panel` tem sombra e `.panel__body` usa 18 px de espaço interno (S1, E1).
 - Quase nenhum `EmptyState` usa `action` (só o da aba Tarefas do projeto) (V1, V2).
-- A visita ainda se edita num formulário à parte da tarefa aberta, e bloquear abre `BlockActivityDialog` por cima dela (FO11, J5).
+- Bloquear abre `BlockActivityDialog` por cima da tarefa aberta (J5).
 - `--text-soft` aparece em texto pequeno que precisa ser lido (H4).

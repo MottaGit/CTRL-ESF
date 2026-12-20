@@ -13,12 +13,13 @@ import {
 } from '@dnd-kit/core';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Activity } from '../../types/api';
-import { formatDate, shiftLabel, todayInputValue } from '../../utils/format';
+import { formatDate, todayInputValue } from '../../utils/format';
 import { programHex } from '../../utils/programs';
 import { ProgramIcon, ProgramMark } from '../programs/ProgramMark';
 import { compareOpen, isOverdue, peopleLabel } from '../tasks/taskUtils';
 import { Button } from '../ui/Button';
-import { IconChevronLeft, IconChevronRight, IconMapPin, IconPlus } from '../ui/Icons';
+import { IconChevronLeft, IconChevronRight, IconPlus } from '../ui/Icons';
+import { TagChips } from '../ui/LabelChip';
 
 export type CalendarMode = 'mes' | 'semana';
 
@@ -112,14 +113,14 @@ interface AgendaCalendarProps {
   onNavigate: (mode: CalendarMode, anchor: string) => void;
   onOpen: (activity: Activity) => void;
   onOpenProject: (projectId: string) => void;
-  /** Soltar num dia: o prazo (ou o dia da visita) muda para ele. */
+  /** Soltar num dia: o prazo muda para ele. */
   onMove: (activity: Activity, day: string) => void;
   /** "Nova tarefa" ja com o prazo no dia. */
   onCreate: (day: string) => void;
 }
 
 /**
- * Calendario da Agenda, em mes ou semana: cada tarefa no dia do prazo (a visita, no dia dela) e o inicio e a previsao de
+ * Calendario da Agenda, em mes ou semana: cada tarefa no dia do prazo e o inicio e a previsao de
  * termino de cada projeto aberto. Arrastar uma tarefa para outro dia muda a data (as datas do projeto mudam em Editar
  * projeto), e as sem prazo ficam embaixo, prontas para ganhar um dia. Tocar num dia mostra a lista dele (no celular, a
  * grade do mes so tem a contagem).
@@ -334,11 +335,10 @@ export function AgendaCalendar({
   );
 }
 
-/** No dia: visitas primeiro (tem hora marcada), depois urgentes, depois pelo titulo; concluidas no fim. */
+/** No dia: urgentes primeiro, depois pelo titulo; concluidas no fim. */
 function compareCalendar(a: Activity, b: Activity) {
   const done = Number(a.status === 'Concluida') - Number(b.status === 'Concluida');
-  const visit = Number(b.kind === 'Visita') - Number(a.kind === 'Visita');
-  return done || visit || compareOpen(a, b);
+  return done || compareOpen(a, b);
 }
 
 interface CalendarDayProps {
@@ -428,7 +428,6 @@ interface ChipProps {
 /** Tarefa no dia: a cor da borda e a do status; atrasada fica em vermelho e diz no title. */
 function Chip({ activity, onOpen, overlay, dragging, chipRef, dragProps }: ChipProps) {
   const late = isOverdue(activity);
-  const visit = activity.kind === 'Visita';
   const classes = [
     'cal-chip',
     `cal-chip--${activity.status}`,
@@ -440,8 +439,8 @@ function Chip({ activity, onOpen, overlay, dragging, chipRef, dragProps }: ChipP
     .join(' ');
   const details = [
     activity.title,
-    visit ? `Visita${activity.visitShift ? ` · ${shiftLabel(activity.visitShift).toLowerCase()}` : ''}` : null,
-    activity.projectName,
+    activity.tags.map((tag) => tag.name).join(', '),
+    activity.projectName ?? activity.sector?.name,
     peopleLabel(activity),
     late ? 'atrasada' : null
   ]
@@ -450,7 +449,6 @@ function Chip({ activity, onOpen, overlay, dragging, chipRef, dragProps }: ChipP
 
   return (
     <button ref={chipRef} type="button" className={classes} title={details} onClick={onOpen} {...dragProps}>
-      {visit ? <IconMapPin size={12} /> : null}
       <span className="cal-chip__title">{activity.title}</span>
     </button>
   );
@@ -494,7 +492,6 @@ function ProjectRow({ date, onOpen }: { date: AgendaProjectDate; onOpen: () => v
 /** Linha da lista do dia: titulo, onde fica e quem faz. */
 function AgendaRow({ activity, onOpen }: { activity: Activity; onOpen: () => void }) {
   const late = isOverdue(activity);
-  const visit = activity.kind === 'Visita';
   return (
     <button
       type="button"
@@ -504,13 +501,12 @@ function AgendaRow({ activity, onOpen }: { activity: Activity; onOpen: () => voi
       <span className={`board__dot board__dot--${activity.status}`} aria-hidden="true" />
       <span className="calendar__row-main">
         <span className="calendar__row-title">
-          {visit ? <IconMapPin size={14} /> : null}
           {activity.title}
         </span>
+        <TagChips tags={activity.tags} />
         <span className="calendar__row-meta">
           {[
-            visit && activity.visitShift ? shiftLabel(activity.visitShift) : null,
-            activity.projectName,
+            activity.projectName ?? activity.sector?.name,
             peopleLabel(activity, true),
             late ? 'atrasada' : null
           ]

@@ -18,7 +18,6 @@ public class VolunteerLifecycleTests
     {
         Name = name,
         Email = $"{name.Replace(' ', '.').ToLowerInvariant()}@teste.org",
-        Sector = VolunteerSector.Projetos,
         Status = status
     };
 

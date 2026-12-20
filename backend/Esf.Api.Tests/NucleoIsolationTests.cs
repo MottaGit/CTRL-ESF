@@ -56,6 +56,10 @@ public class NucleoIsolationTests
             Assert.Equal(mine.ActivityId, Assert.Single(await db.ActivityComments.ToListAsync()).ActivityId);
             Assert.Equal(mine.ActivityId, Assert.Single(await db.ActivityFollowers.ToListAsync()).ActivityId);
             Assert.Equal(mine.ProjectId, Assert.Single(await db.ProjectFollowers.ToListAsync()).ProjectId);
+            Assert.Equal(mine.OrganizationId, Assert.Single(await db.Tags.ToListAsync()).OrganizationId);
+            Assert.Equal(mine.SectorId, Assert.Single(await db.Sectors.ToListAsync()).Id);
+            Assert.Equal(mine.ActivityId, Assert.Single(await db.ActivityTags.ToListAsync()).ActivityId);
+            Assert.Equal(mine.ProjectId, Assert.Single(await db.ProjectTags.ToListAsync()).ProjectId);
             Assert.Equal(mine.VolunteerId, Assert.Single(await db.VolunteerStatusChanges.ToListAsync()).VolunteerId);
             Assert.Equal(mine.VolunteerId, Assert.Single(await db.Notifications.ToListAsync()).VolunteerId);
             Assert.Equal(2, await db.SignedDocuments.CountAsync());

@@ -38,15 +38,15 @@ public class VolunteerService
     private IQueryable<Activity> OpenTasksOf(Guid volunteerId) =>
         _db.Activities.Involving(volunteerId).Current().Where(a => a.Status != ActivityStatus.Concluida);
 
-    public async Task<List<VolunteerDto>> ListAsync(string? search, bool onlyActive, VolunteerSector? sector)
+    public async Task<List<VolunteerDto>> ListAsync(string? search, bool onlyActive, Guid? sectorId)
     {
         var query = _db.Volunteers.AsNoTracking();
 
         if (onlyActive)
             query = query.Where(v => v.Status == VolunteerStatus.Ativo);
 
-        if (sector.HasValue)
-            query = query.Where(v => v.Sector == sector.Value);
+        if (sectorId.HasValue)
+            query = query.Where(v => v.SectorId == sectorId.Value);
 
         // Sem diferenciar maiusculas nem acentos ("joao" acha "Joao"), como a busca geral; olha tambem as
         // competencias, para achar quem sabe AutoCAD.
@@ -66,7 +66,7 @@ public class VolunteerService
                 v.Name,
                 v.Email,
                 v.Phone,
-                v.Sector,
+                v.Sector != null ? new SectorDto(v.Sector.Id, v.Sector.Name, v.Sector.Color) : null,
                 v.Skills,
                 v.Notes,
                 v.Status,
@@ -101,18 +101,14 @@ public class VolunteerService
     public async Task<List<VolunteerLoadDto>> LoadAsync()
     {
         var today = Mapping.Today;
-        // Responsavel e acompanhante (na visita) contam igual. O volume e pequeno: a soma e feita em memoria.
+        // O volume e pequeno: a soma e feita em memoria.
         var tasks = await _db.Activities
             .Current()
-            .Where(a => (a.AssignedVolunteerId != null || a.CompanionVolunteerId != null)
-                        && a.Status != ActivityStatus.Concluida)
-            .Select(a => new { a.AssignedVolunteerId, a.CompanionVolunteerId, a.DueDate })
+            .Where(a => a.AssignedVolunteerId != null && a.Status != ActivityStatus.Concluida)
+            .Select(a => new { VolunteerId = a.AssignedVolunteerId!.Value, a.DueDate })
             .ToListAsync();
         var open = tasks
-            .SelectMany(a => new[] { a.AssignedVolunteerId, a.CompanionVolunteerId }
-                .Where(id => id.HasValue)
-                .Distinct()
-                .Select(id => (VolunteerId: id!.Value, Late: a.DueDate.HasValue && a.DueDate.Value < today)))
+            .Select(a => (a.VolunteerId, Late: a.DueDate.HasValue && a.DueDate.Value < today))
             .GroupBy(x => x.VolunteerId)
             .ToDictionary(g => g.Key, g => (Open: g.Count(), Late: g.Count(x => x.Late)));
 
@@ -262,10 +258,7 @@ public class VolunteerService
             if (request.DeactivateAccess) await DeactivateAccessAsync(volunteer.Id);
             if (request.ReleaseTasks)
                 foreach (var task in await OpenTasksOf(volunteer.Id).ToListAsync())
-                {
-                    if (task.AssignedVolunteerId == volunteer.Id) task.AssignedVolunteerId = null;
-                    if (task.CompanionVolunteerId == volunteer.Id) task.CompanionVolunteerId = null;
-                }
+                    task.AssignedVolunteerId = null;
         }
         await _db.SaveChangesAsync();
 
@@ -470,7 +463,7 @@ public class VolunteerService
         volunteer.Name = r.Name.Trim();
         volunteer.Email = string.IsNullOrWhiteSpace(r.Email) ? null : r.Email.Trim().ToLowerInvariant();
         volunteer.Phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
-        volunteer.Sector = r.Sector!.Value;
+        volunteer.SectorId = r.SectorId;
         volunteer.Skills = string.IsNullOrWhiteSpace(r.Skills) ? null : r.Skills.Trim();
         volunteer.Notes = string.IsNullOrWhiteSpace(r.Notes) ? null : r.Notes.Trim();
         volunteer.Status = r.Status!.Value;

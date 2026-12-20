@@ -1,32 +1,30 @@
 import { useCallback, useState } from 'react';
 import type { Activity, ActivityPriority, ActivityStatus, SaveActivityPayload } from '../../types/api';
-import { daysFromToday, dueDateLabel, visitDayLabel } from '../../utils/format';
+import { daysFromToday, dueDateLabel } from '../../utils/format';
 
-/** A pessoa esta na tarefa: responsavel ou, na visita, acompanhante. */
+/** A pessoa esta na tarefa (e a responsavel). */
 export function involves(activity: Activity, volunteerId: string | null | undefined) {
-  return Boolean(volunteerId) && (activity.assignedVolunteerId === volunteerId || activity.companionVolunteerId === volunteerId);
+  return Boolean(volunteerId) && activity.assignedVolunteerId === volunteerId;
 }
 
-/** Responsavel e acompanhante (na visita), com nome e foto. */
+/** O responsavel, com nome e foto (lista vazia sem responsavel). */
 export function peopleOf(activity: Activity) {
   const people: Array<{ id: string; name: string; photoUrl: string | null }> = [];
   if (activity.assignedVolunteerId && activity.assignedVolunteerName)
     people.push({ id: activity.assignedVolunteerId, name: activity.assignedVolunteerName, photoUrl: activity.assignedVolunteerPhotoUrl });
-  if (activity.companionVolunteerId && activity.companionVolunteerName)
-    people.push({ id: activity.companionVolunteerId, name: activity.companionVolunteerName, photoUrl: activity.companionVolunteerPhotoUrl });
   return people;
 }
 
-/** "Ana Aumond"; na visita, "Ana e Bruno" (so os primeiros nomes); "Sem responsável" quando nao ha ninguem. */
+/** "Ana Aumond" (ou so "Ana"); "Sem responsável" quando nao ha ninguem. */
 export function peopleLabel(activity: Activity, firstNamesOnly = false) {
-  const names = peopleOf(activity).map((person) => person.name);
-  if (names.length === 0) return 'Sem responsável';
-  return (firstNamesOnly || names.length > 1 ? names.map((name) => name.split(' ')[0]) : names).join(' e ');
+  const name = activity.assignedVolunteerName;
+  if (!activity.assignedVolunteerId || !name) return 'Sem responsável';
+  return firstNamesOnly ? name.split(' ')[0] : name;
 }
 
-/** Data da tarefa nas listas: a visita mostra o dia e o turno ("qui 20/11 · tarde"); a tarefa, o prazo. */
+/** Prazo da tarefa nas listas ("vence amanhã", "atrasada há 3 dias"). */
 export function dueText(activity: Activity) {
-  return activity.kind === 'Visita' ? visitDayLabel(activity.dueDate, activity.visitShift) : dueDateLabel(activity.dueDate);
+  return dueDateLabel(activity.dueDate);
 }
 
 /**
@@ -91,7 +89,7 @@ export function normalize(value: string) {
 export function payloadOf(activity: Activity): SaveActivityPayload {
   return {
     projectId: activity.projectId ?? null,
-    sector: activity.sector,
+    sectorId: activity.sector?.id ?? null,
     title: activity.title,
     description: activity.description ?? null,
     assignedVolunteerId: activity.assignedVolunteerId ?? null,
@@ -99,10 +97,7 @@ export function payloadOf(activity: Activity): SaveActivityPayload {
     priority: activity.priority,
     dueDate: activity.dueDate?.slice(0, 10) ?? null,
     blockedReason: activity.blockedReason ?? null,
-    kind: activity.kind,
-    visitShift: activity.visitShift ?? null,
-    visitTime: activity.visitTime ?? null,
-    companionVolunteerId: activity.companionVolunteerId ?? null
+    tagIds: activity.tags.map((tag) => tag.id)
   };
 }
 

@@ -24,7 +24,6 @@ export function useTasksChanged(onChange: () => void) {
 /** Pedido de "Nova tarefa" (botao do topo, atalho C, "+" da barra do celular, dia do calendario). */
 export interface NewTaskRequest {
   projectId?: string;
-  kind?: 'Tarefa' | 'Visita';
   dueDate?: string;
 }
 

@@ -14,6 +14,7 @@ import { projectTasksPath } from '../components/tasks/taskUtils';
 import { ReportDialog } from '../components/reports/ReportDialog';
 import { NeutralBadge, StatusSelect } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { TagChips } from '../components/ui/LabelChip';
 import { Alert, Loading } from '../components/ui/Feedback';
 import { IconBell, IconCalendar, IconCheck, IconChevronLeft, IconDownload, IconEdit, IconFolder } from '../components/ui/Icons';
 import { Menu } from '../components/ui/Menu';
@@ -253,6 +254,7 @@ export function ProjectDetailPage() {
           <div className="project-head__meta">
             <StatusSelect status={project.status} onChange={(status) => void changeStatus(status)} />
             {project.isArchived ? <NeutralBadge>Arquivado</NeutralBadge> : null}
+            <TagChips tags={project.tags} max={6} />
             <span className={`project-head__deadline${project.isLate ? ' project-head__deadline--late' : ''}`}>
               <IconCalendar size={14} />
               {deadlineLabel(project.endDateForecast, project.status, project.closedOn)}

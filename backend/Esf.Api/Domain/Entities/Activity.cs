@@ -7,8 +7,11 @@ public class Activity : IOrganizationOwned
     /// <summary>Nucleo da tarefa (o mesmo do projeto, quando ela tem um).</summary>
     public Guid OrganizationId { get; set; }
 
-    /// <summary>Setor que cuida da tarefa (Projetos, Comunicacao, Gestao...), com ou sem projeto.</summary>
-    public VolunteerSector Sector { get; set; } = VolunteerSector.Projetos;
+    /// <summary>
+    /// Setor do nucleo que cuida da tarefa: o da tarefa sem projeto; a de projeto em geral fica sem. Vazio: sem setor.
+    /// </summary>
+    public Guid? SectorId { get; set; }
+    public Sector? Sector { get; set; }
 
     /// <summary>Opcional: a tarefa pode ser so do setor, sem comunidade nem indicador.</summary>
     public Guid? ProjectId { get; set; }
@@ -19,19 +22,6 @@ public class Activity : IOrganizationOwned
 
     public Guid? AssignedVolunteerId { get; set; }
     public Volunteer? AssignedVolunteer { get; set; }
-
-    /// <summary>Tarefa comum ou visita (a obra, a familia): a visita tem dia (DueDate), turno e duas pessoas.</summary>
-    public ActivityKind Kind { get; set; } = ActivityKind.Tarefa;
-
-    /// <summary>Turno da visita (so na visita).</summary>
-    public Shift? VisitShift { get; set; }
-
-    /// <summary>Hora combinada da visita, "HH:mm" (opcional, so na visita).</summary>
-    public string? VisitTime { get; set; }
-
-    /// <summary>Segunda pessoa da visita (acompanhante); nas tarefas comuns fica vazio.</summary>
-    public Guid? CompanionVolunteerId { get; set; }
-    public Volunteer? CompanionVolunteer { get; set; }
 
     public ActivityStatus Status { get; set; } = ActivityStatus.AFazer;
     /// <summary>O que esta travando a atividade; so existe enquanto ela esta bloqueada.</summary>
@@ -64,4 +54,7 @@ public class Activity : IOrganizationOwned
 
     /// <summary>Quem segue a tarefa (recebe os avisos dela sem ser o responsavel).</summary>
     public ICollection<ActivityFollower> Followers { get; set; } = new List<ActivityFollower>();
+
+    /// <summary>Etiquetas do nucleo marcadas na tarefa.</summary>
+    public ICollection<ActivityTag> Tags { get; set; } = new List<ActivityTag>();
 }

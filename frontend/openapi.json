@@ -399,73 +399,6 @@
         }
       }
     },
-    "/api/projects/{projectId}/visit-suggestions": {
-      "get": {
-        "tags": [
-          "Activities"
-        ],
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "date",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "shift",
-            "in": "query",
-            "schema": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Shift"
-                }
-              ]
-            }
-          },
-          {
-            "name": "activityId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/VisitSuggestionsDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VisitSuggestionsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VisitSuggestionsDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/activities/board": {
       "get": {
         "tags": [
@@ -5013,6 +4946,14 @@
             }
           },
           {
+            "name": "TagId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "IncludeArchived",
             "in": "query",
             "schema": {
@@ -5928,6 +5869,194 @@
         }
       }
     },
+    "/api/sectors": {
+      "get": {
+        "tags": [
+          "Sectors"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SectorListItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SectorListItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SectorListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sectors"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/{id}": {
+      "put": {
+        "tags": [
+          "Sectors"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveSectorRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorListItemDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sectors"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/volunteers/{volunteerId}/documents": {
       "get": {
         "tags": [
@@ -6384,6 +6513,194 @@
         }
       }
     },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "Tags"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagListItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagListItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tags"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags/{id}": {
+      "put": {
+        "tags": [
+          "Tags"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveTagRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListItemDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tags"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -6549,11 +6866,8 @@
             "name": "sector",
             "in": "query",
             "schema": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/VolunteerSector"
-                }
-              ]
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -7702,59 +8016,27 @@
             "type": "string",
             "nullable": true
           },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ActivityKind"
-              }
-            ]
-          },
-          "visitShift": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Shift"
-              }
-            ],
-            "nullable": true
-          },
-          "visitTime": {
-            "type": "string",
-            "nullable": true
-          },
-          "companionVolunteerId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "companionVolunteerName": {
-            "type": "string",
-            "nullable": true
-          },
-          "companionVolunteerPhotoUrl": {
-            "type": "string",
-            "nullable": true
-          },
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
           }
         },
         "additionalProperties": false
-      },
-      "ActivityKind": {
-        "enum": [
-          "Tarefa",
-          "Visita"
-        ],
-        "type": "string"
       },
       "ActivityPriority": {
         "enum": [
@@ -8761,9 +9043,10 @@
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9838,6 +10121,12 @@
             "type": "string",
             "nullable": true
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
           "progress": {
             "type": "integer",
             "format": "int32",
@@ -10070,6 +10359,12 @@
             "format": "double",
             "nullable": true
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDto"
+            }
+          },
           "progress": {
             "type": "integer",
             "format": "int32",
@@ -10191,9 +10486,10 @@
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "roleInProject": {
             "type": "string",
@@ -10553,12 +10849,9 @@
             "format": "uuid",
             "nullable": true
           },
-          "sector": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VolunteerSector"
-              }
-            ],
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           },
           "title": {
@@ -10600,29 +10893,12 @@
             "type": "string",
             "nullable": true
           },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ActivityKind"
-              }
-            ]
-          },
-          "visitShift": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Shift"
-              }
-            ],
-            "nullable": true
-          },
-          "visitTime": {
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "type": "string",
-            "nullable": true
-          },
-          "companionVolunteerId": {
-            "type": "string",
-            "format": "uuid",
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
             "nullable": true
           }
         },
@@ -11074,6 +11350,14 @@
             "type": "string",
             "nullable": true
           },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
           "ownerVolunteerId": {
             "type": "string",
             "format": "uuid",
@@ -11190,6 +11474,26 @@
         },
         "additionalProperties": false
       },
+      "SaveSectorRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "color": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SaveStatusPeriodRequest": {
         "required": [
           "startsOn",
@@ -11211,6 +11515,26 @@
           "endsOn": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveTagRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "color": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
             "nullable": true
           }
         },
@@ -11294,7 +11618,6 @@
       "SaveVolunteerRequest": {
         "required": [
           "name",
-          "sector",
           "status"
         ],
         "type": "object",
@@ -11317,12 +11640,10 @@
             "type": "string",
             "nullable": true
           },
-          "sector": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VolunteerSector"
-              }
-            ]
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "skills": {
             "type": "string",
@@ -11396,9 +11717,10 @@
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -11531,13 +11853,54 @@
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "photoUrl": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectorListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "volunteersCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activitiesCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -11650,6 +12013,46 @@
         ],
         "type": "string"
       },
+      "TagDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TagListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "activitiesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectsCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "TemplateActivityDto": {
         "type": "object",
         "properties": {
@@ -11722,14 +12125,6 @@
         "enum": [
           "Carro",
           "TransportePublico"
-        ],
-        "type": "string"
-      },
-      "TravelMode": {
-        "enum": [
-          "Carro",
-          "TransportePublico",
-          "APe"
         ],
         "type": "string"
       },
@@ -11975,131 +12370,6 @@
         ],
         "type": "string"
       },
-      "VisitAvailability": {
-        "enum": [
-          "Livre",
-          "NaoInformou",
-          "Ocupado"
-        ],
-        "type": "string"
-      },
-      "VisitCandidateDto": {
-        "type": "object",
-        "properties": {
-          "volunteerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "photoUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "district": {
-            "type": "string",
-            "nullable": true
-          },
-          "availability": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VisitAvailability"
-              }
-            ]
-          },
-          "otherVisit": {
-            "type": "boolean"
-          },
-          "distanceKm": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "transport": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransportMode"
-              }
-            ],
-            "nullable": true
-          },
-          "openActivities": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "suggested": {
-            "type": "boolean"
-          },
-          "travelMinutes": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "travelMode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TravelMode"
-              }
-            ],
-            "nullable": true
-          },
-          "transportAssumed": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "VisitSlotDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "shift": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Shift"
-              }
-            ]
-          },
-          "available": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "withCar": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "VisitSuggestionsDto": {
-        "type": "object",
-        "properties": {
-          "projectLocated": {
-            "type": "boolean"
-          },
-          "withoutAvailability": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VisitSlotDto"
-            }
-          },
-          "candidates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VisitCandidateDto"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
       "VolunteerAccessDto": {
         "type": "object",
         "properties": {
@@ -12195,9 +12465,10 @@
           "sector": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/VolunteerSector"
+                "$ref": "#/components/schemas/SectorDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "skills": {
             "type": "string",
@@ -12338,18 +12609,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "VolunteerSector": {
-        "enum": [
-          "Projetos",
-          "Juridico",
-          "Pessoas",
-          "Comunicacao",
-          "Qualidade",
-          "Financeiro",
-          "Gestao"
-        ],
-        "type": "string"
       },
       "VolunteerStatus": {
         "enum": [

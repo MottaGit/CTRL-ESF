@@ -25,8 +25,7 @@ import {
   birthdayLabel,
   isBirthdayToday,
   isPastProjectStatus,
-  roleLabel,
-  sectorLabel
+  roleLabel
 } from '../utils/format';
 import { VolunteerFormModal } from './VolunteersPage';
 import { useLatestRequest } from '../utils/useLatestRequest';
@@ -128,7 +127,7 @@ export function VolunteerDetailPage() {
           <Avatar name={volunteer.name} photoUrl={volunteer.photoUrl} size={64} />
           <div>
             <h1>{volunteer.name}</h1>
-            <p className="page-head__desc">{sectorLabel(volunteer.sector)}</p>
+            {volunteer.sector ? <p className="page-head__desc">Setor {volunteer.sector.name}</p> : null}
             {/* "Ativo" e o normal: so a excecao (afastado, inativo) ganha etiqueta; o historico fica em Horas. */}
             {volunteer.status !== 'Ativo' || isBirthdayToday(volunteer.birthDay, volunteer.birthMonth) ? (
               <div className="row row--wrap mt-12">

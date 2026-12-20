@@ -1,13 +1,22 @@
-import type { Activity } from '../../types/api';
-import { sectorLabel } from '../../utils/format';
+import type { Sector } from '../../types/api';
+import { labelStyle } from '../ui/LabelChip';
 
-/** A tarefa de projeto do setor Projetos e o caso comum: so as outras levam a etiqueta do setor. */
-export function showsSector(activity: Pick<Activity, 'projectId' | 'sector'>) {
-  return !activity.projectId || activity.sector !== 'Projetos';
+/** Se a tarefa mostra o setor: so quando tem um (a de projeto em geral nao tem). */
+export function showsSector(activity: { sector?: Sector | null }) {
+  return !!activity.sector;
 }
 
-/** Etiqueta do setor da tarefa, nas listas e no quadro (some quando nao diz nada de novo). */
-export function SectorTag({ activity }: { activity: Pick<Activity, 'projectId' | 'sector'> }) {
-  if (!showsSector(activity)) return null;
-  return <span className="sector-tag">{sectorLabel(activity.sector)}</span>;
+/** Setor da tarefa ou da pessoa: o nome com a bolinha da cor dele, nas listas e no quadro. */
+export function SectorTag({ activity }: { activity: { sector?: Sector | null } }) {
+  if (!activity.sector) return null;
+  return <SectorName sector={activity.sector} />;
+}
+
+export function SectorName({ sector }: { sector: Sector }) {
+  return (
+    <span className="sector-tag" style={labelStyle(sector.color)}>
+      <span className="sector-tag__dot" aria-hidden="true" />
+      {sector.name}
+    </span>
+  );
 }

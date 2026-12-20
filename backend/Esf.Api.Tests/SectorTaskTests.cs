@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Esf.Api.Tests;
 
 /// <summary>
-/// Tarefas de todos os setores: a tarefa tem setor e o projeto e opcional (a tarefa so do setor fica no nucleo de quem
+/// Setores do nucleo e tarefas de todos os setores: o projeto e opcional (a tarefa so do setor fica no nucleo de quem
 /// cria, entra na tela Tarefas, no Inicio e nos avisos, e os anexos dela nao vao para projeto nenhum).
 /// </summary>
 public class SectorTaskTests
@@ -24,14 +24,21 @@ public class SectorTaskTests
 
     private static FileStorageService Storage(EsfDbContext db) => new(db, Options.Create(new StorageOptions()));
 
-    private static SaveActivityRequest Task(string title, Guid? projectId = null, VolunteerSector? sector = null) => new()
+    private static SaveActivityRequest Task(string title, Guid? projectId = null, Guid? sector = null) => new()
     {
         Title = title,
         Status = ActivityStatus.AFazer,
         Priority = ActivityPriority.Media,
         ProjectId = projectId,
-        Sector = sector
+        SectorId = sector
     };
+
+    /// <summary>Setor do nucleo A com esse nome (criado na hora; o TwoNucleos so tem Projetos).</summary>
+    private static async Task<Guid> SectorAsync(TwoNucleos f, string name)
+    {
+        await using var db = f.Context(f.A.Admin);
+        return (await new SectorService(db).CreateAsync(new SaveSectorRequest { Name = name, Color = "blue" })).Id;
+    }
 
     private static IFormFile File(string name)
     {
@@ -39,10 +46,10 @@ public class SectorTaskTests
         return new FormFile(stream, 0, stream.Length, "file", name) { Headers = new HeaderDictionary(), ContentType = "text/plain" };
     }
 
-    private static async Task SetSectorAsync(TwoNucleos f, Guid volunteerId, VolunteerSector sector)
+    private static async Task SetSectorAsync(TwoNucleos f, Guid volunteerId, Guid sectorId)
     {
         await using var db = f.SystemContext();
-        (await db.Volunteers.FirstAsync(v => v.Id == volunteerId)).Sector = sector;
+        (await db.Volunteers.FirstAsync(v => v.Id == volunteerId)).SectorId = sectorId;
         await db.SaveChangesAsync();
     }
 
@@ -50,53 +57,44 @@ public class SectorTaskTests
     public async Task TaskWithoutProjectGetsTheCreatorsSectorAndNucleo()
     {
         var f = await TwoNucleos.CreateAsync();
-        await SetSectorAsync(f, f.A.VolunteerId, VolunteerSector.Comunicacao);
+        var communication = await SectorAsync(f, "Comunicação");
+        var finances = await SectorAsync(f, "Financeiro");
+        await SetSectorAsync(f, f.A.VolunteerId, communication);
         await using var db = f.Context(f.A.Admin);
         var activities = Activities(db, f.A.Admin);
 
         var loose = await activities.CreateAsync(Task("Post do dia do voluntariado"));
         Assert.Null(loose.ProjectId);
         Assert.Null(loose.ProjectName);
-        Assert.Equal(VolunteerSector.Comunicacao, loose.Sector);
+        Assert.Equal(("Comunicação", "blue"), (loose.Sector?.Name, loose.Sector?.Color));
         Assert.Equal(f.A.OrganizationId, (await db.Activities.FirstAsync(a => a.Id == loose.Id)).OrganizationId);
 
-        // Setor escolhido vale mais que o de quem cria; na tarefa de projeto tambem.
-        var finance = await activities.CreateAsync(Task("Prestação de contas", sector: VolunteerSector.Financeiro));
-        Assert.Equal(VolunteerSector.Financeiro, finance.Sector);
+        // Setor escolhido vale mais que o de quem cria. A tarefa de projeto fica sem setor, a nao ser que se escolha um.
+        var finance = await activities.CreateAsync(Task("Prestação de contas", sector: finances));
+        Assert.Equal(finances, finance.Sector?.Id);
         var inProject = await activities.CreateAsync(f.A.ProjectId, Task("Arte da obra"));
-        Assert.Equal(VolunteerSector.Comunicacao, inProject.Sector);
+        Assert.Null(inProject.Sector);
         Assert.Equal(f.A.ProjectId, inProject.ProjectId);
+        Assert.Equal(communication, (await activities.CreateAsync(f.A.ProjectId, Task("Post da obra", sector: communication))).Sector?.Id);
 
-        // Sem setor no pedido, salvar mantem o que estava.
-        var saved = await activities.UpdateAsync(finance.Id, Task("Prestação de contas do trimestre"));
-        Assert.Equal(VolunteerSector.Financeiro, saved.Sector);
-        Assert.Null(saved.ProjectId);
+        // Salvar grava o setor enviado; sem setor, a tarefa fica sem.
+        Assert.Equal(finances, (await activities.UpdateAsync(finance.Id, Task("Prestação de contas do trimestre", sector: finances))).Sector?.Id);
+        var cleared = await activities.UpdateAsync(finance.Id, Task("Prestação de contas do trimestre"));
+        Assert.Null(cleared.Sector);
+        Assert.Null(cleared.ProjectId);
+
+        // Setor de outro nucleo nao vale.
+        await Assert.ThrowsAsync<AppException>(() => activities.CreateAsync(Task("Intrusa", sector: f.B.SectorId)));
     }
 
     [Fact]
-    public async Task TaskTemplatesAndOldTasksStayInProjetos()
+    public async Task ProjectTasksHaveNoSectorByDefault()
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
         var existing = await Activities(db, f.A.Admin).GetAsync(f.A.ActivityId);
-        Assert.Equal(VolunteerSector.Projetos, existing.Sector);
+        Assert.Null(existing.Sector);
         Assert.Equal(f.A.ProjectId, existing.ProjectId);
-    }
-
-    [Fact]
-    public async Task VisitNeedsAProject()
-    {
-        var f = await TwoNucleos.CreateAsync();
-        await using var db = f.Context(f.A.Admin);
-        var visit = Task("Visita sem projeto");
-        visit.Kind = ActivityKind.Visita;
-        visit.DueDate = Mapping.Today.AddDays(2);
-        visit.VisitShift = Shift.Manha;
-        visit.AssignedVolunteerId = f.A.VolunteerId;
-        visit.CompanionVolunteerId = f.A.VolunteerWithoutAccessId;
-
-        var error = await Assert.ThrowsAsync<AppException>(() => Activities(db, f.A.Admin).CreateAsync(visit));
-        Assert.Equal("A visita é feita num projeto: escolha o projeto.", error.Message);
     }
 
     [Fact]
@@ -106,7 +104,7 @@ public class SectorTaskTests
         Guid looseId;
         await using (var db = f.Context(f.A.Admin))
         {
-            var loose = Task("Organizar a reunião geral", sector: VolunteerSector.Gestao);
+            var loose = Task("Organizar a reunião geral", sector: f.A.SectorId);
             loose.AssignedVolunteerId = f.A.VolunteerId;
             loose.DueDate = Mapping.Today.AddDays(-2);
             looseId = (await Activities(db, f.A.Admin).CreateAsync(loose)).Id;
@@ -115,7 +113,7 @@ public class SectorTaskTests
         await using (var db = f.Context(f.A.Admin))
         {
             var board = await Activities(db, f.A.Admin).ListBoardAsync();
-            Assert.Contains(board, a => a.Id == looseId && a.ProjectId is null && a.Sector == VolunteerSector.Gestao);
+            Assert.Contains(board, a => a.Id == looseId && a.ProjectId is null && a.Sector!.Id == f.A.SectorId);
             Assert.Contains(board, a => a.Id == f.A.ActivityId);
 
             var home = await new DashboardService(db).GetAsync(f.A.AdminUserId);
@@ -145,7 +143,7 @@ public class SectorTaskTests
         {
             var notifications = new NotificationService(db, f.A.Admin);
             var activities = Activities(db, f.A.Admin);
-            looseId = (await activities.CreateAsync(Task("Contrato com a gráfica", sector: VolunteerSector.Juridico))).Id;
+            looseId = (await activities.CreateAsync(Task("Contrato com a gráfica", sector: f.A.SectorId))).Id;
             await activities.AddChecklistItemAsync(looseId, new SaveChecklistItemRequest { Text = "Revisar cláusulas" });
             await new ActivityCommentService(db, f.A.Admin, notifications).AddAsync(looseId, new SaveCommentRequest { Text = "Mandei ontem" });
             var file = await new ProjectFileService(db, Storage(db)).UploadToActivityAsync(looseId, File("contrato.txt"), null, f.A.AdminUserId);
@@ -221,7 +219,7 @@ public class SectorTaskTests
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
-        var request = Task("Divulgar o mutirão", sector: VolunteerSector.Comunicacao);
+        var request = Task("Divulgar o mutirão", sector: await SectorAsync(f, "Comunicação"));
         request.AssignedVolunteerId = f.A.VolunteerWithoutAccessId;
         var task = await Activities(db, f.A.Admin).CreateAsync(request);
 
@@ -235,11 +233,58 @@ public class SectorTaskTests
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
-        await Activities(db, f.A.Admin).CreateAsync(Task("Renovar o domínio do site", sector: VolunteerSector.Gestao));
+        await Activities(db, f.A.Admin).CreateAsync(Task("Renovar o domínio do site", sector: f.A.SectorId));
 
         var found = Assert.Single((await new SearchService(db).SearchAsync("dominio")).Activities);
         Assert.Null(found.ProjectId);
         Assert.Null(found.ProjectName);
-        Assert.Equal(VolunteerSector.Gestao, found.Sector);
+        Assert.Equal("Projetos", found.Sector?.Name);
+    }
+
+    [Fact]
+    public async Task SectorsAreEditableAndDeletingOneLeavesPeopleAndTasksWithoutIt()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        Guid looseId, archivedId;
+        await using (var db = f.AuditedContext(f.A.Admin))
+        {
+            var sectors = new SectorService(db);
+            // Nome unico no nucleo, sem diferenca de maiusculas nem de acento; cor desconhecida vira cinza.
+            var created = await sectors.CreateAsync(new SaveSectorRequest { Name = "  Captação   de recursos ", Color = "roxo" });
+            Assert.Equal(("Captação de recursos", "gray"), (created.Name, created.Color));
+            var duplicate = await Assert.ThrowsAsync<AppException>(() =>
+                sectors.CreateAsync(new SaveSectorRequest { Name = "PROJETOS" }));
+            Assert.Equal("Já existe o setor “Projetos”.", duplicate.Message);
+
+            // "Projetos" tambem se renomeia; a tarefa mostra o nome novo.
+            var activities = Activities(db, f.A.Admin);
+            looseId = (await activities.CreateAsync(Task("Reunião de obras", sector: f.A.SectorId))).Id;
+            archivedId = (await activities.CreateAsync(Task("Reunião antiga", sector: f.A.SectorId))).Id;
+            await activities.ArchiveAsync(archivedId);
+            var renamed = await sectors.UpdateAsync(f.A.SectorId, new SaveSectorRequest { Name = "Obras", Color = "orange" });
+            Assert.Equal((1, 1), (renamed.VolunteersCount, renamed.ActivitiesCount));
+            Assert.Equal(("Obras", "orange"), ((await activities.GetAsync(looseId)).Sector?.Name, (await activities.GetAsync(looseId)).Sector?.Color));
+
+            // A outra pessoa nao ve setores do outro nucleo.
+            Assert.Equal(new[] { "Captação de recursos", "Obras" }, (await sectors.ListAsync()).Select(s => s.Name));
+
+            await sectors.DeleteAsync(f.A.SectorId);
+        }
+
+        await using (var db = f.Context(f.A.Admin))
+        {
+            Assert.Null((await db.Volunteers.FirstAsync(v => v.Id == f.A.VolunteerId)).SectorId);
+            Assert.Null((await db.Activities.FirstAsync(a => a.Id == looseId)).SectorId);
+            db.IncludeArchivedActivities = true;
+            Assert.Null((await db.Activities.FirstAsync(a => a.Id == archivedId)).SectorId);
+
+            // O historico diz qual setor a tarefa tinha, pelo nome de quando foi excluido.
+            var history = await db.AuditEntries.Where(e => e.EntityType == "Setor").Select(e => e.Action).ToListAsync();
+            Assert.Contains(AuditAction.Deleted, history);
+        }
+
+        // O setor do outro nucleo continua la.
+        await using (var db = f.Context(f.B.Admin))
+            Assert.Single(await db.Sectors.ToListAsync());
     }
 }

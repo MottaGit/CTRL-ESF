@@ -64,12 +64,11 @@ function NextTasks({ project, onOpenTab }: { project: ProjectDetail; onOpenTab: 
               <Link className="side-list__item" to={projectTasksPath(project.id, { tarefa: activity.id })}>
                 <span className="side-list__title">{activity.title}</span>
                 <span className="side-list__meta">
-                  {activity.kind === 'Visita' ? 'Visita: ' : ''}
                   {peopleLabel(activity, true)}
                   {' · '}
                   <span
                     className={activity.isLate ? 'late-text' : undefined}
-                    title={activity.kind === 'Visita' ? undefined : dueDateTitle(activity.dueDate)}
+                    title={dueDateTitle(activity.dueDate)}
                   >
                     {dueText(activity)}
                   </span>

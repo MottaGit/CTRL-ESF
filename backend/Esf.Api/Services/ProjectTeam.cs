@@ -43,11 +43,6 @@ public static class ProjectTeam
             .Where(a => a.ProjectId != null && a.AssignedVolunteerId != null)
             .Select(a => new { ProjectId = a.ProjectId!.Value, VolunteerId = a.AssignedVolunteerId!.Value })
             .ToListAsync();
-        // O acompanhante da visita tambem entra na equipe.
-        assignees.AddRange(await db.Activities
-            .Where(a => a.ProjectId != null && a.CompanionVolunteerId != null)
-            .Select(a => new { ProjectId = a.ProjectId!.Value, VolunteerId = a.CompanionVolunteerId!.Value })
-            .ToListAsync());
 
         var existing = (await db.ProjectVolunteers
             .Select(pv => new { pv.ProjectId, pv.VolunteerId })

@@ -32,7 +32,6 @@ public class DashboardService
             .AsNoTracking()
             .Include(a => a.Project).ThenInclude(p => p!.Program)
             .Include(a => a.AssignedVolunteer)
-            .Include(a => a.CompanionVolunteer)
             .Current()
             .Where(a => a.Status != ActivityStatus.Concluida)
             .ToListAsync();
@@ -116,7 +115,8 @@ public class DashboardService
             .ThenBy(i => i.Position)
             .Take(MyItemsLimit)
             .Select(i => new MyChecklistItemDto(i.Id, i.Text, i.DueDate, i.ActivityId, i.Activity!.Title,
-                i.Activity.ProjectId, i.Activity.Project != null ? i.Activity.Project.Name : null, i.Activity.Sector))
+                i.Activity.ProjectId, i.Activity.Project != null ? i.Activity.Project.Name : null,
+                i.Activity.Sector != null ? new SectorDto(i.Activity.Sector.Id, i.Activity.Sector.Name, i.Activity.Sector.Color) : null))
             .ToListAsync();
     }
 

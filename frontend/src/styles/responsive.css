@@ -107,6 +107,10 @@
   /* 16px: com letra menor, o Safari do iPhone amplia a tela a cada toque num campo. 44px: tamanho do dedo. */
   .input, .select, .textarea, .rich-editor__content { font-size: 16px; }
   .input, .select { min-height: 44px; }
+  .tag-picker__input { font-size: 16px; height: 32px; }
+  .tag-picker__field { min-height: 44px; }
+  .tag-picker__option { min-height: 44px; }
+  .color-choice__dot { width: 28px; height: 28px; }
   .period-picker__name { font-size: var(--fs-lg); }
   .period-picker .period-picker__item { padding: 11px 10px; font-size: var(--fs-md); }
   .btn { height: 40px; }

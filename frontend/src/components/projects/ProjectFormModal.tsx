@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { organizationApi, programsApi, projectsApi } from '../../api/endpoints';
-import type { Program, ProjectDetail, ProjectStatus, SaveProjectPayload, Volunteer } from '../../types/api';
+import type { Program, ProjectDetail, ProjectStatus, SaveProjectPayload, Tag, Volunteer } from '../../types/api';
 import { SENSITIVE_DATA_HINT, emptyToNull, isPastProjectStatus, todayInputValue } from '../../utils/format';
 import { programIconColor, suggestProgramIcon } from '../../utils/programs';
 import { Button } from '../ui/Button';
@@ -9,6 +9,7 @@ import { Field, Select, TextArea, TextInput } from '../ui/Field';
 import { Alert } from '../ui/Feedback';
 import { IconMapPin, IconPlus } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
+import { TagPicker } from '../ui/TagPicker';
 import { ProgramFormModal } from '../programs/ProgramFormModal';
 import { ProgramLookField } from '../programs/ProgramLookField';
 
@@ -105,6 +106,7 @@ export function ProjectFormModal({
 }: ProjectFormModalProps) {
   // Projeto novo: sem programa, a nao ser que a tela Projetos esteja num programa.
   const [form, setForm] = useState<FormState>(() => initialState(project, initialProgramId ?? ''));
+  const [tags, setTags] = useState<Tag[]>(project?.tags ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   // Concluido ou cancelado: o formulario mostra o dia em que terminou.
@@ -250,7 +252,8 @@ export function ProjectFormModal({
       // Guardados mesmo com programa ao editar (voltam se o projeto sair dele); no projeto novo, so sem programa.
       icon: !project && form.programId ? null : form.icon || null,
       color: !project && form.programId ? null : form.color || null,
-      useTemplate: !project && Boolean(templateParts) && useTemplate
+      useTemplate: !project && Boolean(templateParts) && useTemplate,
+      tagIds: tags.map((tag) => tag.id)
     };
 
     setSaving(true);
@@ -405,6 +408,10 @@ export function ProjectFormModal({
                   </option>
                 ))}
               </Select>
+            </Field>
+
+            <Field label="Etiquetas" htmlFor="project-tags" span>
+              <TagPicker id="project-tags" value={tags} onChange={setTags} onError={setFormError} />
             </Field>
 
             {quick ? startDateField : null}

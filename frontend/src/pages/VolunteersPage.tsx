@@ -15,16 +15,16 @@ import { Modal } from '../components/ui/Modal';
 import { ContactIcons } from '../components/volunteers/ContactLinks';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { SaveVolunteerPayload, Volunteer, VolunteerSector, VolunteerStatus } from '../types/api';
+import type { SaveVolunteerPayload, Volunteer, VolunteerStatus } from '../types/api';
+import { SectorName } from '../components/tasks/SectorTag';
+import { labelFromParam, useSectors } from '../utils/labels';
 import {
   MONTH_NAMES,
-  VOLUNTEER_SECTORS,
   VOLUNTEER_STATUSES,
   SENSITIVE_DATA_HINT,
   emptyToNull,
   isBirthdayToday,
   isPastProjectStatus,
-  sectorLabel,
   todayInputValue,
   volunteerStatusLabel
 } from '../utils/format';
@@ -90,7 +90,9 @@ export function VolunteersPage() {
     [setSearchParams]
   );
   const debounced = searchParams.get('busca') ?? '';
-  const sectorFilter = (searchParams.get('setor') ?? '') as VolunteerSector | '';
+  const sectors = useSectors();
+  // Aceita o id e, nos links antigos, o nome do setor.
+  const sectorFilter = labelFromParam(sectors, searchParams.get('setor'));
   const situation = SITUATIONS.find((item) => item.key === (searchParams.get('situacao') ?? '')) ?? SITUATIONS[0];
   const accessFilter = canManage ? ACCESS_FILTERS.find((item) => item.key === searchParams.get('acesso')) ?? null : null;
   const onlyPendingTerm = canManage && searchParams.get('termo') === 'pendente';
@@ -193,9 +195,9 @@ export function VolunteersPage() {
             aria-label="Setor"
           >
             <option value="">Todos os setores</option>
-            {VOLUNTEER_SECTORS.map((value) => (
-              <option key={value} value={value}>
-                {sectorLabel(value)}
+            {sectors.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </Select>
@@ -332,7 +334,7 @@ export function VolunteersPage() {
                       <td className="tight">
                         <ContactIcons name={volunteer.name} email={volunteer.email} phone={volunteer.phone} />
                       </td>
-                      <td>{sectorLabel(volunteer.sector)}</td>
+                      <td>{volunteer.sector ? <SectorName sector={volunteer.sector} /> : '—'}</td>
                       <td className="cell--desktop">{currentPrograms.length > 0 ? currentPrograms.join(', ') : '—'}</td>
                       {/* Celula vazia (ativo) nao ocupa lugar no cartao do celular. */}
                       <td className={volunteer.status === 'Ativo' ? 'cell--desktop' : undefined}>
@@ -377,7 +379,8 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
   const [name, setName] = useState(volunteer?.name ?? '');
   const [email, setEmail] = useState(volunteer?.email ?? '');
   const [phone, setPhone] = useState(volunteer?.phone ?? '');
-  const [sector, setSector] = useState<VolunteerSector>(volunteer?.sector ?? 'Projetos');
+  const sectors = useSectors();
+  const [sector, setSector] = useState(volunteer?.sector?.id ?? '');
   const [skills, setSkills] = useState(volunteer?.skills ?? '');
   const [notes, setNotes] = useState(volunteer?.notes ?? '');
   const [status, setStatus] = useState<VolunteerStatus>(volunteer?.status ?? 'Ativo');
@@ -450,7 +453,7 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
       name: name.trim(),
       email: emptyToNull(email),
       phone: emptyToNull(phone),
-      sector,
+      sectorId: sector || null,
       skills: emptyToNull(skills),
       notes: emptyToNull(notes),
       status,
@@ -631,11 +634,15 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
             </div>
           </Field>
 
-          <Field label="Setor" htmlFor="volunteer-sector" required>
-            <Select id="volunteer-sector" value={sector} onChange={(event) => setSector(event.target.value as VolunteerSector)}>
-              {VOLUNTEER_SECTORS.map((value) => (
-                <option key={value} value={value}>
-                  {sectorLabel(value)}
+          <Field label="Setor" htmlFor="volunteer-sector">
+            <Select id="volunteer-sector" value={sector} onChange={(event) => setSector(event.target.value)}>
+              <option value="">Sem setor</option>
+              {volunteer?.sector && !sectors.some((item) => item.id === volunteer.sector!.id) ? (
+                <option value={volunteer.sector.id}>{volunteer.sector.name}</option>
+              ) : null}
+              {sectors.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
                 </option>
               ))}
             </Select>

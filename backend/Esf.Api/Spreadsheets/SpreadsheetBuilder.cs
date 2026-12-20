@@ -23,6 +23,8 @@ public sealed class SpreadsheetContent
     public IReadOnlyList<ProjectSheetRow> Projects { get; init; } = Array.Empty<ProjectSheetRow>();
     public IReadOnlyList<VolunteerSheetRow> Volunteers { get; init; } = Array.Empty<VolunteerSheetRow>();
     public required IReadOnlyList<string> VolunteerNames { get; init; }
+    /// <summary>Nomes dos setores do nucleo (lista suspensa da coluna Setor).</summary>
+    public required IReadOnlyList<string> Sectors { get; init; }
     public required IReadOnlyList<string> SpecificIndicators { get; init; }
 }
 
@@ -142,7 +144,7 @@ public static class SpreadsheetBuilder
     // ---------- aba Listas ----------
 
     /// <summary>Faixas da aba Listas usadas nas validacoes (sem a faixa quando a lista esta vazia).</summary>
-    private sealed record ListRanges(IXLRange? Programs, IXLRange VolunteerStatuses, IXLRange Sectors, IXLRange ProjectStatuses,
+    private sealed record ListRanges(IXLRange? Programs, IXLRange VolunteerStatuses, IXLRange? Sectors, IXLRange ProjectStatuses,
         IXLRange States, IXLRange? Volunteers, IXLRange? Indicators);
 
     private static ListRanges Lists(IXLWorksheet sheet, SpreadsheetContent content)
@@ -159,7 +161,7 @@ public static class SpreadsheetBuilder
         var ranges = new ListRanges(
             Column(1, "Programas", content.Programs.Select(p => p.Name).ToList()),
             Column(2, "Situação do voluntário", VolunteerStatuses.Select(s => s.Label).ToList())!,
-            Column(3, "Setores", Sectors.Select(s => s.Label).ToList())!,
+            Column(3, "Setores", content.Sectors),
             Column(4, "Situação do projeto", ProjectStatuses.Select(s => s.Label).ToList())!,
             Column(5, "Estados", States)!,
             Column(6, "Voluntários", content.VolunteerNames),

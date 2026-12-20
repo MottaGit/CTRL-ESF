@@ -7,10 +7,12 @@ import { ActivityFormModal } from '../components/projects/ActivityFormModal';
 import { involves, payloadOf } from '../components/tasks/taskUtils';
 import { useTaskInUrl } from '../components/tasks/useTaskInUrl';
 import { Alert, LoadError, Loading } from '../components/ui/Feedback';
+import { Select } from '../components/ui/Field';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Activity, ProjectListItem, Volunteer } from '../types/api';
 import { UNLINKED_MESSAGE, shortDate, todayInputValue } from '../utils/format';
+import { labelFromParam, useTags } from '../utils/labels';
 import { requestNewTask, useTasksChanged } from '../utils/taskEvents';
 
 /** Projetos que entram na agenda: os abertos (concluido e cancelado ja nao tem o que marcar). */
@@ -29,7 +31,7 @@ function projectDatesOf(projects: ProjectListItem[]): AgendaProjectDate[] {
 }
 
 /**
- * Agenda do nucleo (icone de calendario no topo): os prazos das tarefas, as visitas e o inicio e a previsao de termino
+ * Agenda do nucleo (icone de calendario no topo): os prazos das tarefas e o inicio e a previsao de termino
  * dos projetos abertos, em mes ou semana. Minhas | Todas, a escala e o dia ficam na URL (?de, ?escala, ?dia), e a
  * tarefa aberta tambem (?tarefa=id). Os links antigos da visao Calendario de Tarefas chegam aqui.
  */
@@ -70,6 +72,10 @@ export function AgendaPage() {
   const mode: CalendarMode = searchParams.get('escala') === 'semana' ? 'semana' : 'mes';
   const dayParam = searchParams.get('dia') ?? '';
   const anchor = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : todayInputValue();
+  // Etiqueta (?etiqueta=id): so as tarefas e os projetos com ela.
+  const tags = useTags();
+  const tagId = labelFromParam(tags, searchParams.get('etiqueta'));
+  const hasTag = (item: { tags: Array<{ id: string }> }) => !tagId || item.tags.some((tag) => tag.id === tagId);
 
   /** silent: recarrega sem trocar a tela pelo "Carregando" (depois de salvar). */
   const load = useCallback(
@@ -104,9 +110,11 @@ export function AgendaPage() {
     volunteersApi.list(undefined, true).then(setVolunteers).catch(() => undefined);
   }, []);
 
-  // Na visita, o acompanhante tambem tem a tarefa.
-  const visible = mine ? activities.filter((activity) => involves(activity, myVolunteerId)) : activities;
-  const projectDates = useMemo(() => projectDatesOf(projects), [projects]);
+  const visible = activities.filter((activity) => (!mine || involves(activity, myVolunteerId)) && hasTag(activity));
+  const projectDates = useMemo(
+    () => projectDatesOf(tagId ? projects.filter((project) => project.tags.some((tag) => tag.id === tagId)) : projects),
+    [projects, tagId]
+  );
   const activeProjects = useMemo(
     () =>
       projects
@@ -123,7 +131,7 @@ export function AgendaPage() {
     replaceActivity({ ...activity, dueDate: day });
     try {
       replaceActivity(await activitiesApi.update(activity.id, { ...payloadOf(activity), dueDate: day }));
-      notify(`${activity.kind === 'Visita' ? 'Visita' : 'Prazo'}: ${shortDate(day)}`, {
+      notify(`Prazo: ${shortDate(day)}`, {
         label: 'Desfazer',
         onClick: () =>
           void activitiesApi
@@ -167,6 +175,20 @@ export function AgendaPage() {
             Todas
           </button>
         </div>
+        {tags.length > 0 || tagId ? (
+          <Select
+            aria-label="Etiqueta"
+            value={tagId}
+            onChange={(event) => updateParams({ etiqueta: event.target.value || null })}
+          >
+            <option value="">Todas as etiquetas</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
       </div>
 
       {wantsMine && !myVolunteerId ? (

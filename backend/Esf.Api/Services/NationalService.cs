@@ -183,6 +183,7 @@ public class NationalService
         var nucleo = new Organization { UpdatedAt = DateTime.UtcNow };
         await ApplyAsync(nucleo, request);
         _db.Organizations.Add(nucleo);
+        _db.Sectors.AddRange(SectorDefaults.For(nucleo.Id));
         await _db.SaveChangesAsync();
 
         var link = await AddAdminAsync(nucleo, request.AdminName, request.AdminEmail);
@@ -348,7 +349,9 @@ public class NationalService
                 OrganizationId = nucleo.Id,
                 Name = name.Trim(),
                 Email = email,
-                Sector = VolunteerSector.Projetos,
+                // Setor Projetos do nucleo, se ainda existir.
+                SectorId = await _db.Sectors.Where(s => s.OrganizationId == nucleo.Id && s.Name == "Projetos")
+                    .Select(s => (Guid?)s.Id).FirstOrDefaultAsync(),
                 Status = VolunteerStatus.Ativo,
                 CreatedAt = DateTime.UtcNow
             };

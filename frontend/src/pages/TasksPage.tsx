@@ -16,8 +16,9 @@ import { FilterSheet } from '../components/ui/FilterSheet';
 import { IconBoard, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { Activity, ActivityStatus, SaveActivityPayload, Volunteer, VolunteerSector } from '../types/api';
-import { UNLINKED_MESSAGE, VOLUNTEER_SECTORS, sectorLabel, shortDate } from '../utils/format';
+import type { Activity, ActivityStatus, SaveActivityPayload, Volunteer } from '../types/api';
+import { UNLINKED_MESSAGE, shortDate } from '../utils/format';
+import { labelFromParam, useSectors, useTags } from '../utils/labels';
 import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
 
 // O quadro (e a biblioteca de arrastar e soltar) so e baixado quando alguem abre a visao.
@@ -116,8 +117,11 @@ export function TasksPage() {
   const scopeParam = searchParams.get('de');
   const wantsMine = scopeParam ? scopeParam === 'minhas' : !canManage && Boolean(myVolunteerId);
   const mine = wantsMine && Boolean(myVolunteerId);
-  const sectorParam = searchParams.get('setor');
-  const sectorFilter = (VOLUNTEER_SECTORS.find((item) => item === sectorParam) ?? '') as VolunteerSector | '';
+  // Setor e etiqueta pelo id (os links antigos traziam o nome do setor, que ainda vale).
+  const sectors = useSectors();
+  const tags = useTags();
+  const sectorFilter = labelFromParam(sectors, searchParams.get('setor'));
+  const tagFilter = labelFromParam(tags, searchParams.get('etiqueta'));
   const programFilter = searchParams.get('programa') ?? '';
   const projectFilter = searchParams.get('projeto') ?? '';
   const assigneeFilter = mine ? '' : (searchParams.get('responsavel') ?? '');
@@ -217,15 +221,20 @@ export function TasksPage() {
   // Filtros (sem o recorte): base dos numeros dos atalhos.
   const term = normalize(query.trim());
   const filtered = activities.filter((activity) => {
-    // Na visita, o acompanhante tambem tem a tarefa.
     if (mine && !involves(activity, myVolunteerId)) return false;
-    if (sectorFilter && activity.sector !== sectorFilter) return false;
+    if (sectorFilter && activity.sector?.id !== sectorFilter) return false;
+    if (tagFilter && !activity.tags.some((tag) => tag.id === tagFilter)) return false;
     if (programFilter && activity.programId !== programFilter) return false;
     if (projectFilter === NO_PROJECT && activity.projectId) return false;
     if (projectFilter && projectFilter !== NO_PROJECT && activity.projectId !== projectFilter) return false;
     if (assigneeFilter === UNASSIGNED && activity.assignedVolunteerId) return false;
     if (assigneeFilter && assigneeFilter !== UNASSIGNED && !involves(activity, assigneeFilter)) return false;
-    if (term && !normalize(`${activity.title} ${activity.projectName ?? ''} ${sectorLabel(activity.sector)}`).includes(term))
+    if (
+      term &&
+      !normalize(
+        [activity.title, activity.projectName, activity.sector?.name, ...activity.tags.map((tag) => tag.name)].filter(Boolean).join(' ')
+      ).includes(term)
+    )
       return false;
     return true;
   });
@@ -235,10 +244,10 @@ export function TasksPage() {
     : filtered;
 
   const hasFilters = Boolean(
-    term || scopeParam || sectorFilter || programFilter || projectFilter || assigneeFilter || (cut && cut !== 'arquivadas')
+    term || scopeParam || sectorFilter || tagFilter || programFilter || projectFilter || assigneeFilter || (cut && cut !== 'arquivadas')
   );
   // O botao conta o que esta no painel; a busca fica a mostra no computador (no celular, vira etiqueta).
-  const sheetFilters = [cut, sectorFilter, programFilter, projectFilter, assigneeFilter].filter(Boolean).length;
+  const sheetFilters = [cut, sectorFilter, tagFilter, programFilter, projectFilter, assigneeFilter].filter(Boolean).length;
   const openCount = filtered.filter((activity) => activity.status !== 'Concluida').length;
   const lateCount = filtered.filter((activity) => isOverdue(activity)).length;
   // O que a tela mostra: a lista so tem as concluidas na situacao "Concluidas"; o quadro tem a coluna delas.
@@ -249,7 +258,12 @@ export function TasksPage() {
   // Etiquetas do que esta ligado, cada uma com o x que tira o filtro.
   const chips = ([
     cut ? { key: 'recorte', label: CUTS.find((item) => item.key === cut)!.chip, clear: { recorte: null } } : null,
-    sectorFilter ? { key: 'setor', label: `Setor ${sectorLabel(sectorFilter)}`, clear: { setor: null } } : null,
+    sectorFilter
+      ? { key: 'setor', label: `Setor ${sectors.find((item) => item.id === sectorFilter)?.name ?? ''}`.trim(), clear: { setor: null } }
+      : null,
+    tagFilter
+      ? { key: 'etiqueta', label: tags.find((item) => item.id === tagFilter)?.name ?? 'Etiqueta', clear: { etiqueta: null } }
+      : null,
     programFilter
       ? { key: 'programa', label: nameOf(programOptions, programFilter) || 'Programa', clear: { programa: null, projeto: null } }
       : null,
@@ -280,7 +294,7 @@ export function TasksPage() {
   /** Limpa busca e filtros; Minhas | Todas fica como esta. */
   function clearFilters() {
     setSearch('');
-    updateParams({ busca: null, setor: null, programa: null, projeto: null, responsavel: null, recorte: null });
+    updateParams({ busca: null, setor: null, etiqueta: null, programa: null, projeto: null, responsavel: null, recorte: null });
   }
 
   const searchField = (id: string) => (
@@ -288,7 +302,7 @@ export function TasksPage() {
       <IconSearch className="search__icon" />
       <TextInput
         id={id}
-        placeholder="Buscar tarefa, projeto ou setor"
+        placeholder="Buscar tarefa, projeto, setor ou etiqueta"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         aria-label="Buscar tarefas"
@@ -307,16 +321,16 @@ export function TasksPage() {
 
   /**
    * Criacao rapida no quadro: so o titulo, no status da coluna. O resto vem do que a tela mostra (regra FO2): o projeto
-   * e o setor do filtro, e o responsavel do filtro (ou quem cria, em "Minhas").
+   * e o setor do filtro (sem setor, na tarefa sem projeto, o servidor usa o de quem cria), a etiqueta do filtro e o
+   * responsavel do filtro (ou quem cria, em "Minhas").
    */
   async function quickAdd(title: string, status: ActivityStatus) {
     const project = projectFilter && projectFilter !== NO_PROJECT ? projectFilter : null;
-    const mySector = volunteers.find((volunteer) => volunteer.id === myVolunteerId)?.sector;
     const assignee = mine ? myVolunteerId : assigneeFilter && assigneeFilter !== UNASSIGNED ? assigneeFilter : null;
     try {
       const created = await activitiesApi.create({
         projectId: project,
-        sector: sectorFilter || mySector || (project ? 'Projetos' : 'Gestao'),
+        sectorId: sectorFilter || null,
         title,
         description: null,
         assignedVolunteerId: assignee,
@@ -324,10 +338,7 @@ export function TasksPage() {
         priority: 'Media',
         dueDate: null,
         blockedReason: null,
-        kind: 'Tarefa',
-        visitShift: null,
-        visitTime: null,
-        companionVolunteerId: null
+        tagIds: tagFilter ? [tagFilter] : []
       });
       setActivities((current) => [...current, created]);
       notify('Tarefa criada');
@@ -576,13 +587,26 @@ export function TasksPage() {
           <Field label="Setor" htmlFor="task-sector">
             <Select id="task-sector" value={sectorFilter} onChange={(event) => updateParams({ setor: event.target.value || null })}>
               <option value="">Todos os setores</option>
-              {VOLUNTEER_SECTORS.map((item) => (
-                <option key={item} value={item}>
-                  {sectorLabel(item)}
+              {sectors.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
                 </option>
               ))}
             </Select>
           </Field>
+
+          {tags.length > 0 || tagFilter ? (
+            <Field label="Etiqueta" htmlFor="task-tag">
+              <Select id="task-tag" value={tagFilter} onChange={(event) => updateParams({ etiqueta: event.target.value || null })}>
+                <option value="">Todas as etiquetas</option>
+                {tags.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
 
           <Field label="Programa" htmlFor="task-program">
             <Select
@@ -777,7 +801,7 @@ export function TasksPage() {
       {creating ? (
         <ActivityFormModal
           // O pedido pode trazer o projeto; filtrando por um projeto, ele ja vem escolhido; por um programa, so os
-          // projetos dele aparecem. O setor do filtro tambem ja vem escolhido.
+          // projetos dele aparecem. O setor e a etiqueta do filtro tambem ja vem escolhidos.
           projectId={
             creating.projectId ??
             (projectFilter && projectFilter !== NO_PROJECT
@@ -788,7 +812,7 @@ export function TasksPage() {
           }
           projects={projectChoices}
           initialSector={sectorFilter || undefined}
-          initialKind={creating.kind}
+          initialTagIds={tagFilter ? [tagFilter] : undefined}
           initialDueDate={creating.dueDate}
           activity={null}
           volunteers={volunteers}

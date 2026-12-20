@@ -4,7 +4,7 @@ import { ApiError } from '../../api/client';
 import { projectHoursApi, volunteersApi } from '../../api/endpoints';
 import { useToast } from '../../context/ToastContext';
 import type { ProjectDetail, ProjectHours, ProjectVolunteer, Volunteer, VolunteerLoad } from '../../types/api';
-import { formatHours, sectorLabel } from '../../utils/format';
+import { formatHours } from '../../utils/format';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Field, TextInput } from '../ui/Field';
@@ -150,7 +150,7 @@ export function TeamTab({ project, onOpenTasks, onChanged }: TeamTabProps) {
                   <div className="team-list__main">
                     <div className="team-list__name">
                       <Link to={`/voluntarios/${member.volunteerId}`}>{member.name}</Link>
-                      <span className="team-list__sector">{sectorLabel(member.sector)}</span>
+                      {member.sector ? <span className="team-list__sector">{member.sector.name}</span> : null}
                     </div>
                     {editingRole === member.volunteerId ? (
                       <form
@@ -298,7 +298,7 @@ function LinkVolunteerModal({ projectId, available, onClose, onSaved }: LinkVolu
 
   const term = fold(query.trim());
   const shown = term
-    ? available.filter((volunteer) => fold(`${volunteer.name} ${sectorLabel(volunteer.sector)}`).includes(term))
+    ? available.filter((volunteer) => fold(`${volunteer.name} ${volunteer.sector?.name ?? ''}`).includes(term))
     : available;
   const chosen = available.find((volunteer) => volunteer.id === volunteerId);
 
@@ -383,8 +383,9 @@ function LinkVolunteerModal({ projectId, available, onClose, onSaved }: LinkVolu
                   <span className="volunteer-pick__text">
                     <span className="volunteer-pick__name">{volunteer.name}</span>
                     <span className="volunteer-pick__meta">
-                      {sectorLabel(volunteer.sector)}
-                      {open > 0 ? ` · ${plural(open, 'tarefa', 'tarefas')} em aberto` : ''}
+                      {[volunteer.sector?.name, open > 0 ? `${plural(open, 'tarefa', 'tarefas')} em aberto` : null]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                   </span>
                   {selected ? <IconCheck size={16} className="volunteer-pick__check" /> : null}

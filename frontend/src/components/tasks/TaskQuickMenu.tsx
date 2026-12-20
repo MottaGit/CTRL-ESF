@@ -40,14 +40,12 @@ function dayFromToday(days: number) {
 
 /**
  * Menu "..." do cartao do quadro e da linha da lista: muda responsavel, prazo e urgencia e arquiva sem abrir a tarefa
- * (regra L5: so o que e de um toque; o resto se edita abrindo). A visita tem dia, turno e duas pessoas: so urgencia e
- * arquivar. Na arquivada, so "Restaurar".
+ * (regra L5: so o que e de um toque; o resto se edita abrindo). Na arquivada, so "Restaurar".
  */
 export function TaskQuickMenu({ activity, myVolunteerId, people, onAction }: TaskQuickMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [panel, setPanel] = useState<'menu' | 'person' | 'due'>('menu');
   const [due, setDue] = useState(activity.dueDate?.slice(0, 10) ?? '');
-  const visit = activity.kind === 'Visita';
   const done = activity.status === 'Concluida';
   const archived = Boolean(activity.archivedAt);
   const label = `Ações rápidas de "${activity.title}"`;
@@ -155,19 +153,17 @@ export function TaskQuickMenu({ activity, myVolunteerId, people, onAction }: Tas
             </form>
           ) : (
             <>
-              {!visit && !done && !activity.assignedVolunteerId && myVolunteerId ? (
+              {!done && !activity.assignedVolunteerId && myVolunteerId ? (
                 <button type="button" role="menuitem" className="menu__item" onClick={() => choose({ type: 'assume' })}>
                   <IconUserCheck size={15} />
                   Assumir
                 </button>
               ) : null}
-              {!visit ? (
-                <button type="button" role="menuitem" className="menu__item" onClick={() => setPanel('person')}>
-                  <IconVolunteers size={15} />
-                  Responsável…
-                </button>
-              ) : null}
-              {!visit && !done ? (
+              <button type="button" role="menuitem" className="menu__item" onClick={() => setPanel('person')}>
+                <IconVolunteers size={15} />
+                Responsável…
+              </button>
+              {!done ? (
                 <button type="button" role="menuitem" className="menu__item" onClick={() => setPanel('due')}>
                   <IconCalendar size={15} />
                   Prazo…

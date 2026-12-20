@@ -52,21 +52,19 @@ public class NotificationService
 
     // ---------- registro (chamado pelos outros servicos, antes do SaveChanges deles) ----------
 
-    /// <summary>Avisa quem acabou de entrar na tarefa (o responsavel e, na visita, o acompanhante).</summary>
+    /// <summary>Avisa quem acabou de entrar na tarefa (o responsavel).</summary>
     public async Task ActivityAssignedAsync(Activity activity, IReadOnlyCollection<Guid> volunteerIds)
     {
         if (volunteerIds.Count == 0) return;
         var actor = await GetActorAsync();
-        var message = activity.Kind == ActivityKind.Visita
-            ? $"{actor.Name} marcou você para a visita \"{activity.Title}\" ({ActivityPeople.VisitWhen(activity)})"
-            : $"{actor.Name} atribuiu a você \"{activity.Title}\"";
+        var message = $"{actor.Name} atribuiu a você \"{activity.Title}\"";
         var context = await ContextOfAsync(activity);
         foreach (var volunteerId in volunteerIds)
             await AddAsync(volunteerId, NotificationType.ActivityAssigned, message, activity.ProjectId, activity.Id, context);
     }
 
     /// <summary>
-    /// Avisa quem esta na tarefa (responsavel e, na visita, o acompanhante) e quem segue a tarefa ou o projeto dela
+    /// Avisa quem esta na tarefa (o responsavel) e quem segue a tarefa ou o projeto dela
     /// quando outra pessoa bloqueia, conclui ou reabre a tarefa. except: quem ja recebeu outro aviso agora (acabou de
     /// entrar na tarefa).
     /// </summary>
@@ -249,7 +247,7 @@ public class NotificationService
 
     /// <summary>Tarefa com prazo, como os lembretes precisam (sem carregar a tarefa inteira).</summary>
     private record DueActivity(Guid Id, string Title, DateOnly DueDate, Guid? ProjectId, string? ProjectName,
-        VolunteerSector Sector, ActivityKind Kind, Shift? VisitShift, Guid? AssignedVolunteerId, Guid? CompanionVolunteerId);
+        string? SectorName, Guid? AssignedVolunteerId);
 
     private static IQueryable<DueActivity> DueQuery(IQueryable<Activity> activities, DateOnly from, DateOnly to) =>
         activities
@@ -257,8 +255,8 @@ public class NotificationService
             .Current()
             .Where(a => a.Status != ActivityStatus.Concluida && a.DueDate != null && a.DueDate >= from && a.DueDate <= to)
             .Select(a => new DueActivity(a.Id, a.Title, a.DueDate!.Value, a.ProjectId,
-                a.Project != null ? a.Project.Name : null, a.Sector, a.Kind, a.VisitShift, a.AssignedVolunteerId,
-                a.CompanionVolunteerId));
+                a.Project != null ? a.Project.Name : null,
+                a.Sector != null ? a.Sector.Name : null, a.AssignedVolunteerId));
 
     private static string DueKey(DueActivity activity, DateOnly today) => activity.DueDate < today
         ? $"late:{activity.Id:N}:{activity.DueDate:yyyy-MM-dd}"
@@ -269,15 +267,9 @@ public class NotificationService
     {
         var late = activity.DueDate < today;
         var isToday = activity.DueDate == today;
-        var visit = activity.Kind == ActivityKind.Visita;
-        // Visita nao "vence": e o dia dela.
         var message = late
-            ? visit
-                ? $"Visita \"{activity.Title}\" de {activity.DueDate:dd/MM} ainda não foi concluída"
-                : $"\"{activity.Title}\" passou do prazo ({activity.DueDate:dd/MM})"
-            : visit
-                ? $"Visita \"{activity.Title}\" {(isToday ? "hoje" : "amanhã")}{ShiftPhrase(activity.VisitShift)}"
-                : $"\"{activity.Title}\" vence {(isToday ? "hoje" : "amanhã")}";
+            ? $"\"{activity.Title}\" passou do prazo ({activity.DueDate:dd/MM})"
+            : $"\"{activity.Title}\" vence {(isToday ? "hoje" : "amanhã")}";
 
         return new Notification
         {
@@ -285,7 +277,7 @@ public class NotificationService
             Type = late ? NotificationType.ActivityOverdue
                 : isToday ? NotificationType.ActivityDueToday : NotificationType.ActivityDueTomorrow,
             Message = Truncate(message, 400),
-            Context = Truncate(activity.ProjectName ?? SectorNames.Label(activity.Sector), 200),
+            Context = (activity.ProjectName ?? activity.SectorName) is { } context ? Truncate(context, 200) : null,
             ProjectId = activity.ProjectId,
             ActivityId = activity.Id,
             Key = DueKey(activity, today),
@@ -294,10 +286,7 @@ public class NotificationService
     }
 
     private static IEnumerable<Guid> PeopleOf(DueActivity activity) =>
-        new[] { activity.AssignedVolunteerId, activity.CompanionVolunteerId }
-            .Where(id => id.HasValue)
-            .Select(id => id!.Value)
-            .Distinct();
+        activity.AssignedVolunteerId is { } id ? new[] { id } : Array.Empty<Guid>();
 
     /// <summary>Gera (uma vez so) os lembretes das atividades da pessoa que vencem hoje ou amanha.</summary>
     private async Task EnsureDueRemindersAsync(Guid volunteerId)
@@ -429,7 +418,11 @@ public class NotificationService
     /// <summary>Linha de apoio do aviso: o nome do projeto ou, na tarefa sem projeto, o setor.</summary>
     private async Task<string?> ContextOfAsync(Activity activity)
     {
-        if (activity.ProjectId is not { } projectId) return SectorNames.Label(activity.Sector);
+        if (activity.ProjectId is not { } projectId)
+            return activity.SectorId is { } sectorId
+                ? _db.Sectors.Local.FirstOrDefault(s => s.Id == sectorId)?.Name
+                  ?? await _db.Sectors.Where(s => s.Id == sectorId).Select(s => s.Name).FirstOrDefaultAsync()
+                : null;
         return await ProjectNameAsync(projectId);
     }
 
@@ -439,11 +432,4 @@ public class NotificationService
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
 
-    private static string ShiftPhrase(Shift? shift) => shift switch
-    {
-        Shift.Manha => " de manhã",
-        Shift.Tarde => " à tarde",
-        Shift.Noite => " à noite",
-        _ => ""
-    };
 }

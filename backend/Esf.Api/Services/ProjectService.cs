@@ -40,6 +40,9 @@ public class ProjectService
         if (q.MemberVolunteerId is { } member)
             query = query.Where(p => p.OwnerVolunteerId == member || p.Volunteers.Any(v => v.VolunteerId == member));
 
+        if (q.TagId is { } tagId)
+            query = query.Where(p => p.Tags.Any(t => t.TagId == tagId));
+
         if (q.OnlyLate)
             query = query.Where(p => p.EndDateForecast != null
                                      && p.EndDateForecast < today
@@ -103,8 +106,12 @@ public class ProjectService
                 p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
                 p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor,
                 p.Latitude,
-                p.Longitude))
+                p.Longitude,
+                new List<TagDto>()))
             .ToListAsync();
+
+        var tags = await TagService.OfProjectsAsync(_db, items.Select(p => p.Id).ToList());
+        items = items.Select(p => tags.TryGetValue(p.Id, out var list) ? p with { Tags = list } : p).ToList();
 
         // O progresso e calculado em memoria, entao a ordenacao por ele tambem (a lista ja vem por nome).
         return q.Sort == "progress"
@@ -125,7 +132,9 @@ public class ProjectService
             .Where(i => i.Kind == DriveItemKind.Projeto && i.EntityId == id && i.DriveId != null)
             .Select(i => i.DriveId)
             .FirstOrDefaultAsync();
-        return Mapping.ToDetailDto(project, updatesCount, filesCount, imageAuthorizedOn, counts, driveFolderId);
+        var tags = await TagService.OfProjectsAsync(_db, new[] { id });
+        return Mapping.ToDetailDto(project, updatesCount, filesCount, imageAuthorizedOn, counts, driveFolderId,
+            tags.GetValueOrDefault(id));
     }
 
     /// <summary>
@@ -144,7 +153,6 @@ public class ProjectService
             .Include(p => p.Program)
             .Include(p => p.OwnerVolunteer)
             .Include(p => p.Activities).ThenInclude(a => a.AssignedVolunteer)
-            .Include(p => p.Activities).ThenInclude(a => a.CompanionVolunteer)
             .Include(p => p.Volunteers).ThenInclude(pv => pv.Volunteer)
             .Include(p => p.Indicators)
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -173,6 +181,7 @@ public class ProjectService
         }
 
         _db.Projects.Add(project);
+        await TagService.ApplyAsync(_db, project, request.TagIds);
         var nationals = await NationalIndicatorService.AddActiveToNewProjectAsync(_db, project);
         if (request.UseTemplate && project.ProgramId is { } templateProgramId)
             await ApplyProgramTemplateAsync(project, templateProgramId, nationals);
@@ -194,6 +203,7 @@ public class ProjectService
         var previousOwner = project.OwnerVolunteerId;
         Apply(project, request);
         project.UpdatedAt = DateTime.UtcNow;
+        await TagService.ApplyAsync(_db, project, request.TagIds);
 
         await ProjectTeam.EnsureMemberAsync(_db, project.Id, project.OwnerVolunteerId);
         if (project.OwnerVolunteerId.HasValue && project.OwnerVolunteerId != previousOwner)

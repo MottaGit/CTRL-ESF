@@ -41,17 +41,6 @@ public class ActivitiesController : ControllerBase
     }
 
     /// <summary>
-    /// Sugestoes para uma visita do projeto (coordenacao, porque usa bairro e turnos das pessoas): os turnos com mais
-    /// gente livre nas proximas duas semanas e, com dia e turno, todos os voluntarios ativos na ordem sugerida.
-    /// activityId: a visita sendo editada (nao conta como "outra visita" no turno).
-    /// </summary>
-    [HttpGet("projects/{projectId:guid}/visit-suggestions")]
-    [Authorize(Policy = Policies.ManageProjects)]
-    public async Task<ActionResult<VisitSuggestionsDto>> VisitSuggestions(Guid projectId, [FromQuery] DateOnly? date,
-        [FromQuery] Shift? shift, [FromQuery] Guid? activityId, [FromServices] VisitPlannerService planner)
-        => Ok(await planner.SuggestAsync(projectId, date, shift, activityId));
-
-    /// <summary>
     /// Tela Tarefas (lista, quadro e calendario): tarefas sem projeto e as de projetos ativos; concluidas dos ultimos
     /// 30 dias. Com projectId, todas as tarefas daquele projeto (mesmo pausado ou concluido).
     /// </summary>

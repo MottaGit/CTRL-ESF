@@ -47,17 +47,10 @@ export interface ActivityDto {
   commentsCount: number;
   programIcon: string | null;
   programColor: string | null;
-  kind: ActivityKind;
-  visitShift: Shift | null;
-  visitTime: string | null;
-  companionVolunteerId: string | null;
-  companionVolunteerName: string | null;
-  companionVolunteerPhotoUrl: string | null;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
   archivedAt: string | null;
+  tags: TagDto[];
 }
-
-export type ActivityKind = 'Tarefa' | 'Visita';
 
 export type ActivityPriority = 'Baixa' | 'Media' | 'Alta';
 
@@ -331,7 +324,7 @@ export interface MyChecklistItemDto {
   activityTitle: string;
   projectId: string | null;
   projectName: string | null;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
 }
 
 export interface MyTermDto {
@@ -631,6 +624,7 @@ export interface ProjectDetailDto {
   color: string | null;
   closedOn: string | null;
   driveFolderUrl: string | null;
+  tags: TagDto[];
   progress: number;
 }
 
@@ -693,6 +687,7 @@ export interface ProjectListItemDto {
   programColor: string;
   latitude: number | null;
   longitude: number | null;
+  tags: TagDto[];
   progress: number;
 }
 
@@ -724,7 +719,7 @@ export interface ProjectVolunteerDto {
   name: string;
   email: string | null;
   phone: string | null;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
   roleInProject: string | null;
   joinedAt: string;
   photoUrl: string | null;
@@ -820,7 +815,7 @@ export interface ReportRequest {
 
 export interface SaveActivityRequest {
   projectId: string | null;
-  sector: VolunteerSector | null;
+  sectorId: string | null;
   title: string;
   description: string | null;
   assignedVolunteerId: string | null;
@@ -828,10 +823,7 @@ export interface SaveActivityRequest {
   priority: ActivityPriority;
   dueDate: string | null;
   blockedReason: string | null;
-  kind: ActivityKind;
-  visitShift: Shift | null;
-  visitTime: string | null;
-  companionVolunteerId: string | null;
+  tagIds: string[] | null;
 }
 
 export interface SaveAvailabilityRequest {
@@ -935,6 +927,7 @@ export interface SaveProjectRequest {
   programId: string | null;
   icon: string | null;
   color: string | null;
+  tagIds: string[] | null;
   ownerVolunteerId: string | null;
   objective: string | null;
   beneficiaries: string | null;
@@ -959,10 +952,20 @@ export interface SaveProjectUpdateRequest {
   kind: ProjectUpdateKind | null;
 }
 
+export interface SaveSectorRequest {
+  name: string;
+  color: string | null;
+}
+
 export interface SaveStatusPeriodRequest {
   status: VolunteerStatus;
   startsOn: string;
   endsOn: string | null;
+}
+
+export interface SaveTagRequest {
+  name: string;
+  color: string | null;
 }
 
 export interface SaveTemplateActivityRequest {
@@ -985,7 +988,7 @@ export interface SaveVolunteerRequest {
   name: string;
   email: string | null;
   phone: string | null;
-  sector: VolunteerSector;
+  sectorId: string | null;
   skills: string | null;
   notes: string | null;
   status: VolunteerStatus;
@@ -1002,7 +1005,7 @@ export interface SearchActivityDto {
   projectId: string | null;
   projectName: string | null;
   status: ActivityStatus;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
 }
 
 export interface SearchProgramDto {
@@ -1042,8 +1045,22 @@ export interface SearchUpdateDto {
 export interface SearchVolunteerDto {
   id: string;
   name: string;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
   photoUrl: string | null;
+}
+
+export interface SectorDto {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface SectorListItemDto {
+  id: string;
+  name: string;
+  color: string;
+  volunteersCount: number;
+  activitiesCount: number;
 }
 
 export interface SetFollowRequest {
@@ -1080,6 +1097,20 @@ export interface SignedDocumentDto {
 
 export type SignedDocumentKind = 'VolunteerTerm' | 'BeneficiaryImageAuthorization';
 
+export interface TagDto {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface TagListItemDto {
+  id: string;
+  name: string;
+  color: string;
+  activitiesCount: number;
+  projectsCount: number;
+}
+
 export interface TemplateActivityDto {
   id: string;
   title: string;
@@ -1102,8 +1133,6 @@ export interface TermClause {
 }
 
 export type TransportMode = 'Carro' | 'TransportePublico';
-
-export type TravelMode = 'Carro' | 'TransportePublico' | 'APe';
 
 export interface UnreadNotificationsDto {
   linked: boolean;
@@ -1169,38 +1198,6 @@ export interface UserDto {
 
 export type UserRole = 'Administrador' | 'Coordenador' | 'Usuario';
 
-export type VisitAvailability = 'Livre' | 'NaoInformou' | 'Ocupado';
-
-export interface VisitCandidateDto {
-  volunteerId: string;
-  name: string;
-  photoUrl: string | null;
-  district: string | null;
-  availability: VisitAvailability;
-  otherVisit: boolean;
-  distanceKm: number | null;
-  transport: TransportMode | null;
-  openActivities: number;
-  suggested: boolean;
-  travelMinutes: number | null;
-  travelMode: TravelMode | null;
-  transportAssumed: boolean;
-}
-
-export interface VisitSlotDto {
-  date: string;
-  shift: Shift;
-  available: number;
-  withCar: number;
-}
-
-export interface VisitSuggestionsDto {
-  projectLocated: boolean;
-  withoutAvailability: number;
-  slots: VisitSlotDto[];
-  candidates: VisitCandidateDto[];
-}
-
 export interface VolunteerAccessDto {
   userId: string;
   role: UserRole;
@@ -1225,7 +1222,7 @@ export interface VolunteerDto {
   name: string;
   email: string | null;
   phone: string | null;
-  sector: VolunteerSector;
+  sector: SectorDto | null;
   skills: string | null;
   notes: string | null;
   status: VolunteerStatus;
@@ -1260,8 +1257,6 @@ export interface VolunteerProjectDto {
   programName: string | null;
   roleInProject: string | null;
 }
-
-export type VolunteerSector = 'Projetos' | 'Juridico' | 'Pessoas' | 'Comunicacao' | 'Qualidade' | 'Financeiro' | 'Gestao';
 
 export type VolunteerStatus = 'Ativo' | 'Inativo' | 'ExMembro' | 'Afastado';
 

@@ -26,7 +26,7 @@ export function ProjectTasksSummary({ project }: { project: ProjectDetail }) {
   const activities = project.activities;
   const open = activities.filter((activity) => activity.status !== 'Concluida').sort(compareOpen);
   const late = open.filter(isOverdue).length;
-  const unassigned = open.filter((activity) => !activity.assignedVolunteerId && activity.kind !== 'Visita').length;
+  const unassigned = open.filter((activity) => !activity.assignedVolunteerId).length;
   const newTask = () => requestNewTask({ projectId: project.id });
 
   if (activities.length === 0) {
@@ -124,10 +124,9 @@ function NextTask({ projectId, activity }: { projectId: string; activity: Activi
     <Link className="side-list__item" to={projectTasksPath(projectId, { tarefa: activity.id })}>
       <span className="side-list__title">{activity.title}</span>
       <span className="side-list__meta">
-        {activity.kind === 'Visita' ? 'Visita: ' : ''}
         {peopleLabel(activity, true)}
         {' · '}
-        <span className={late ? 'late-text' : undefined} title={activity.kind === 'Visita' ? undefined : dueDateTitle(activity.dueDate)}>
+        <span className={late ? 'late-text' : undefined} title={dueDateTitle(activity.dueDate)}>
           {dueText(activity)}
         </span>
         {activity.status === 'Bloqueada' ? <span className="side-list__blocked"> · bloqueada</span> : null}

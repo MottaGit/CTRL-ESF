@@ -126,6 +126,8 @@ public class SpreadsheetImportService
         private List<NationalColumn> _nationals = new();
         private List<ExistingVolunteer> _volunteers = new();
         private Dictionary<string, ExistingProgram> _programs = new();
+        /// <summary>Setores do nucleo pelo nome sem acento.</summary>
+        private Dictionary<string, Guid> _sectors = new();
         private HashSet<(Guid? ProgramId, string Name)> _projects = new();
 
         private string? _sourceNucleo;
@@ -183,6 +185,10 @@ public class SpreadsheetImportService
                 .Where(v => v.AnonymizedAt == null)
                 .Select(v => new ExistingVolunteer(v.Id, v.Name, v.Email))
                 .ToListAsync();
+
+            _sectors = (await _db.Sectors.AsNoTracking().Select(s => new { s.Id, s.Name }).ToListAsync())
+                .GroupBy(s => SearchText.Fold(s.Name))
+                .ToDictionary(g => g.Key, g => g.First().Id);
 
             var programs = await _db.Programs.AsNoTracking()
                 .Include(p => p.TemplateIndicators)
@@ -294,10 +300,10 @@ public class SpreadsheetImportService
                 v.Skills = SheetReader.Text(Cell(row, Skills));
                 v.Notes = SheetReader.Text(Cell(row, OtherInfo));
 
-                var sector = SheetReader.Text(Cell(row, Sector));
-                if (sector is null) v.Sector = VolunteerSector.Projetos;
-                else if (Find(Sectors, sector) is { } foundSector) v.Sector = foundSector;
-                else plan.Errors.Add($"Setor fora da lista: {sector}.");
+                var sector = SheetReader.Text(Cell(row, SpreadsheetLayout.Sector));
+                if (sector is null) v.SectorId = null;
+                else if (_sectors.TryGetValue(SearchText.Fold(sector), out var sectorId)) v.SectorId = sectorId;
+                else plan.Errors.Add($"Setor fora da lista: {sector}. Os setores do núcleo ficam em Configurações › Setores.");
 
                 var status = SheetReader.Text(Cell(row, VolunteerStatusColumn));
                 if (status is null) plan.Errors.Add("Falta a Situação (Ativo, Afastado, Inativo ou Ex-membro).");

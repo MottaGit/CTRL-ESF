@@ -6,7 +6,8 @@ import { SectorTag } from './SectorTag';
 import { ActivityCounters } from '../projects/ActivityCounters';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
 import { EmptyState } from '../ui/Feedback';
-import { TaskPeople, VisitBadge } from './TaskPeople';
+import { TaskPeople } from './TaskPeople';
+import { TagChips } from '../ui/LabelChip';
 import { type QuickAction, TaskQuickMenu } from './TaskQuickMenu';
 import { DONE_DAYS, compareDone, compareOpen, dueText, isOverdue, peopleLabel } from './taskUtils';
 
@@ -152,8 +153,8 @@ interface TaskRowProps {
 function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen, quick }: TaskRowProps) {
   const done = activity.status === 'Concluida';
   const late = isOverdue(activity);
-  // "Assumir" no lugar do "Sem responsavel": a tarefa sem dono e de quem pegar (a visita escolhe dupla, abrindo).
-  const canAssume = Boolean(quick?.myVolunteerId) && !done && activity.kind !== 'Visita';
+  // "Assumir" no lugar do "Sem responsavel": a tarefa sem dono e de quem pegar.
+  const canAssume = Boolean(quick?.myVolunteerId) && !done;
 
   return (
     <li className={`task-row${done ? ' task-row--done' : ''}`}>
@@ -169,7 +170,6 @@ function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen, quick 
       <button type="button" className="task-row__main" onClick={() => onOpen(activity)}>
         <span className="task-row__title">
           {activity.title}
-          <VisitBadge activity={activity} />
           {!done ? <UrgentBadge priority={activity.priority} /> : null}
         </span>
         <span className="task-row__meta">
@@ -183,6 +183,7 @@ function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen, quick 
               <span className="task-row__project">{activity.projectName}</span>
             </span>
           ) : null}
+          <TagChips tags={activity.tags} />
           {/* No celular as colunas de responsavel e status somem: o essencial vem aqui. */}
           <span className={`task-row__mobile${activity.assignedVolunteerName ? '' : ' task-row__mobile--none'}`}>
             {peopleLabel(activity, true)}
@@ -228,7 +229,7 @@ function TaskRow({ activity, justDone, onOpen, onRequestStatus, onReopen, quick 
       </span>
       <span
         className={`task-row__due${late ? ' task-row__due--late' : ''}`}
-        title={done || activity.kind === 'Visita' ? undefined : dueDateTitle(activity.dueDate)}
+        title={done ? undefined : dueDateTitle(activity.dueDate)}
       >
         {done ? (activity.completedAt ? `concluída em ${formatDate(activity.completedAt)}` : 'concluída') : dueText(activity)}
       </span>

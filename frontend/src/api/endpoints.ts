@@ -66,7 +66,9 @@ import type {
   SaveAvailabilityPayload,
   SaveStatusPeriodPayload,
   SaveVolunteerPayload,
-  Shift,
+  SaveLabelPayload,
+  SectorListItem,
+  TagListItem,
   SearchResults,
   SignedDocument,
   SignTermPayload,
@@ -81,9 +83,7 @@ import type {
   Volunteer,
   VolunteerAvailability,
   VolunteerHours,
-  VolunteerLoad,
-  VolunteerSector,
-  VisitSuggestions
+  VolunteerLoad
 } from '../types/api';
 
 export const authApi = {
@@ -115,6 +115,7 @@ export const projectsApi = {
         memberVolunteerId: filters.memberVolunteerId,
         onlyLate: filters.onlyLate,
         onlyStale: filters.onlyStale,
+        tagId: filters.tagId || undefined,
         includeArchived: filters.includeArchived,
         sort: filters.sort
       }
@@ -175,9 +176,6 @@ export const activitiesApi = {
   board: (projectId?: string) => http.request<Activity[]>('/api/activities/board', { query: { projectId } }),
   /** Tarefas arquivadas, as mais recentes primeiro. */
   archived: () => http.request<Activity[]>('/api/activities/archived'),
-  /** Quem pode ir a uma visita do projeto (coordenacao); sem dia e turno, so os turnos com mais gente livre. */
-  visitSuggestions: (projectId: string, options: { date?: string; shift?: Shift; activityId?: string }) =>
-    http.request<VisitSuggestions>(`/api/projects/${projectId}/visit-suggestions`, { query: options }),
   /** Acha tambem a arquivada (com archivedAt preenchido). */
   get: (id: string) => http.request<Activity>(`/api/activities/${id}`),
   /** O projeto vai no payload (vazio: tarefa so do setor). */
@@ -226,7 +224,8 @@ export const activitiesApi = {
 };
 
 export const volunteersApi = {
-  list: (search?: string, onlyActive = false, sector?: VolunteerSector) =>
+  /** sector: id do setor. */
+  list: (search?: string, onlyActive = false, sector?: string) =>
     http.request<Volunteer[]>('/api/volunteers', { query: { search, onlyActive, sector } }),
   get: (id: string) => http.request<Volunteer>(`/api/volunteers/${id}`),
   /** Situacao e tarefas em aberto de cada voluntario (formulario da tarefa). */
@@ -489,6 +488,24 @@ export const myTermApi = {
   get: () => http.request<MyTerm>('/api/me/term'),
   sign: (payload: SignTermPayload) => http.request<MyTerm>('/api/me/term/sign', { method: 'POST', body: payload }),
   download: () => http.download('/api/me/term/download', undefined, 'termo-de-adesao.pdf')
+};
+
+/** Etiquetas do nucleo: todos veem e criam; renomear, trocar a cor e excluir e da coordenacao. */
+export const tagsApi = {
+  list: () => http.request<TagListItem[]>('/api/tags'),
+  create: (payload: SaveLabelPayload) => http.request<TagListItem>('/api/tags', { method: 'POST', body: payload }),
+  update: (id: string, payload: SaveLabelPayload) =>
+    http.request<TagListItem>(`/api/tags/${id}`, { method: 'PUT', body: payload }),
+  remove: (id: string) => http.request<void>(`/api/tags/${id}`, { method: 'DELETE' })
+};
+
+/** Setores do nucleo: todos veem; criar, renomear, trocar a cor e excluir e da coordenacao. */
+export const sectorsApi = {
+  list: () => http.request<SectorListItem[]>('/api/sectors'),
+  create: (payload: SaveLabelPayload) => http.request<SectorListItem>('/api/sectors', { method: 'POST', body: payload }),
+  update: (id: string, payload: SaveLabelPayload) =>
+    http.request<SectorListItem>(`/api/sectors/${id}`, { method: 'PUT', body: payload }),
+  remove: (id: string) => http.request<void>(`/api/sectors/${id}`, { method: 'DELETE' })
 };
 
 /** Historico de alteracoes (so administradores). */

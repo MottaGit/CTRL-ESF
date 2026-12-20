@@ -108,16 +108,31 @@ public class McpReadTools
     [Description("Tarefas que estão valendo, como a tela Tarefas: as só de um setor (sem projeto) e as dos projetos em " +
                  "planejamento ou em andamento. Por padrão, só as em aberto; as concluídas vêm só dos últimos 30 dias.")]
     public Task<List<TarefaView>> ListarTarefas(
-        [Description("Só as deste setor: Projetos, Juridico, Pessoas, Comunicacao, Qualidade, Financeiro ou Gestao.")]
-        VolunteerSector? setor = null,
+        [Description("Só as deste setor, pelo nome (como em Configurações › Setores do núcleo; sem diferença de acento).")]
+        string? setor = null,
         [Description("Só as sem projeto (true) ou só as de projeto (false).")] bool? semProjeto = null,
         [Description("Incluir as concluídas nos últimos 30 dias.")] bool incluirConcluidas = false) =>
-        McpRun.Do(async () => (await _activities.ListBoardAsync())
-            .Where(a => setor is null || a.Sector == setor)
-            .Where(a => semProjeto is null || (a.ProjectId is null) == semProjeto)
-            .Where(a => incluirConcluidas || a.Status != ActivityStatus.Concluida)
-            .OrderBy(a => a.DueDate ?? DateOnly.MaxValue).ThenByDescending(a => a.Priority).ThenBy(a => a.Title)
-            .Select(TarefaView.From).ToList());
+        McpRun.Do(async () =>
+        {
+            var sectorId = await SectorIdAsync(_db, setor);
+            return (await _activities.ListBoardAsync())
+                .Where(a => sectorId is null || a.Sector?.Id == sectorId)
+                .Where(a => semProjeto is null || (a.ProjectId is null) == semProjeto)
+                .Where(a => incluirConcluidas || a.Status != ActivityStatus.Concluida)
+                .OrderBy(a => a.DueDate ?? DateOnly.MaxValue).ThenByDescending(a => a.Priority).ThenBy(a => a.Title)
+                .Select(TarefaView.From).ToList();
+        });
+
+    /// <summary>Setor pelo nome (vazio: nenhum). Nome que nao existe: erro com os setores do nucleo.</summary>
+    internal static async Task<Guid?> SectorIdAsync(EsfDbContext db, string? setor)
+    {
+        if (string.IsNullOrWhiteSpace(setor)) return null;
+        if (await SectorService.FindByNameAsync(db, setor) is { } found) return found.Id;
+        var names = await SectorService.NamesAsync(db);
+        throw new AppException(names.Count == 0
+            ? "O núcleo não tem setores."
+            : $"Setor “{setor.Trim()}” não existe. Os setores do núcleo: {string.Join(", ", names)}.");
+    }
 
     [McpServerTool(Name = "minhas_proximas_tarefas", Title = "Minhas próximas tarefas", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Tarefas em aberto de quem está conectado, o prazo mais próximo primeiro.")]

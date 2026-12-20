@@ -206,13 +206,18 @@ public static class DbSeeder
         // Voluntarios: um ou mais por setor, com contato, competencias, aniversario e historico.
         // ---------------------------------------------------------------
 
+        // Setores iniciais do nucleo (os mesmos de todo nucleo novo).
+        var poaSectors = SectorDefaults.For(org.Id);
+        db.Sectors.AddRange(poaSectors);
+        Sector PoaSector(string name) => poaSectors.First(s => s.Name == name);
+
         // Um aniversario logo adiante e outro de poucos dias atras, para o painel do Inicio nao ficar vazio.
         var birthdaySoon = Day(4);
         var birthdayRecent = Day(-3);
 
         var vLeonardo = new Volunteer
         {
-            Name = "Leonardo Motta", Sector = VolunteerSector.Projetos,
+            Name = "Leonardo Motta", Sector = PoaSector("Projetos"),
             Email = "leonardo.motta@esf.org.br", Phone = "(51) 99000-0101",
             Skills = "Engenharia civil, orçamento de obras, AutoCAD, gestão de projetos",
             Notes = "Coordena a frente técnica do Banheiro Direito da Gente. Disponível à noite e aos sábados.",
@@ -220,7 +225,7 @@ public static class DbSeeder
         };
         var vAna = new Volunteer
         {
-            Name = "Ana Aumond", Sector = VolunteerSector.Projetos,
+            Name = "Ana Aumond", Sector = PoaSector("Projetos"),
             Email = "ana.aumond@esf.org.br", Phone = "(51) 99000-0102",
             Skills = "Arquitetura, acessibilidade (NBR 9050), levantamento técnico, articulação com lideranças comunitárias",
             Notes = "Coordenadora do núcleo e ponto de contato com as gestoras locais (CPCA e ACONVI).",
@@ -228,7 +233,7 @@ public static class DbSeeder
         };
         var vFausto = new Volunteer
         {
-            Name = "Fausto da Silva", Sector = VolunteerSector.Projetos,
+            Name = "Fausto da Silva", Sector = PoaSector("Projetos"),
             Email = "fausto.silva@esf.org.br", Phone = "(51) 99000-0103",
             Skills = "Técnico em edificações, instalações hidrossanitárias, acompanhamento de obra",
             Notes = "Acompanha as obras do Beco dos Herdeiros junto com a CPCA.",
@@ -236,7 +241,7 @@ public static class DbSeeder
         };
         var vAdriano = new Volunteer
         {
-            Name = "Adriano Panazzolo", Sector = VolunteerSector.Projetos,
+            Name = "Adriano Panazzolo", Sector = PoaSector("Projetos"),
             Email = "adriano.panazzolo@esf.org.br", Phone = "(51) 99000-0104",
             Skills = "Engenharia civil, estruturas e fundações, visitas técnicas",
             Notes = "Disponível para visitas técnicas aos sábados pela manhã.",
@@ -244,7 +249,7 @@ public static class DbSeeder
         };
         var vEdu = new Volunteer
         {
-            Name = "Edu Grehs", Sector = VolunteerSector.Projetos,
+            Name = "Edu Grehs", Sector = PoaSector("Projetos"),
             Email = "edu.grehs@esf.org.br", Phone = "(51) 99000-0105",
             Skills = "Engenharia elétrica, instalações elétricas residenciais, padrão de entrada",
             Notes = "Afastado temporariamente; na volta, retoma as instalações elétricas da obra da Sra. Beatriz.",
@@ -252,7 +257,7 @@ public static class DbSeeder
         };
         var vLuca = new Volunteer
         {
-            Name = "Luca Moura", Sector = VolunteerSector.Projetos,
+            Name = "Luca Moura", Sector = PoaSector("Projetos"),
             Email = "luca.moura@esf.org.br", Phone = "(51) 99000-0106",
             Skills = "Engenharia ambiental (estudante), compostagem, irrigação por gotejamento",
             Notes = "Cuida da parte técnica das hortas: canteiros, irrigação e oficinas.",
@@ -260,7 +265,7 @@ public static class DbSeeder
         };
         var vGuilherme = new Volunteer
         {
-            Name = "Guilherme Fd", Sector = VolunteerSector.Juridico,
+            Name = "Guilherme Fd", Sector = PoaSector("Jurídico"),
             Email = "guilherme.fd@esf.org.br", Phone = "(51) 99000-0107",
             Skills = "Direito civil, contratos com construtores locais, termos e autorizações (LGPD)",
             Notes = "Revisa os contratos com os construtores e os termos assinados pelas famílias.",
@@ -268,7 +273,7 @@ public static class DbSeeder
         };
         var vCarol = new Volunteer
         {
-            Name = "Carol Metz", Sector = VolunteerSector.Pessoas,
+            Name = "Carol Metz", Sector = PoaSector("Pessoas"),
             Email = "carol.metz@esf.org.br", Phone = "(51) 99000-0108",
             Skills = "Psicologia, acolhimento de novos voluntários, processo seletivo",
             Notes = "Entrou no último processo seletivo; organiza a escala de voluntários dos mutirões.",
@@ -276,7 +281,7 @@ public static class DbSeeder
         };
         var vJulia = new Volunteer
         {
-            Name = "Julia Schafer", Sector = VolunteerSector.Pessoas,
+            Name = "Julia Schafer", Sector = PoaSector("Pessoas"),
             Email = "julia.schafer@esf.org.br", Phone = "(51) 99000-0109",
             Skills = "Serviço social, mobilização comunitária, cadastro de famílias",
             Notes = "Faz o cadastro das famílias junto com as gestoras locais.",
@@ -284,7 +289,7 @@ public static class DbSeeder
         };
         var vAlice = new Volunteer
         {
-            Name = "Alice Marques", Sector = VolunteerSector.Comunicacao,
+            Name = "Alice Marques", Sector = PoaSector("Comunicação"),
             Email = "alice.marques@esf.org.br", Phone = "(51) 99000-0110",
             Skills = "Fotografia, redes sociais, relatórios para parceiros",
             Notes = "Fotografa as entregas para os relatórios, só onde há autorização de imagem assinada.",
@@ -292,7 +297,7 @@ public static class DbSeeder
         };
         var vYasminM = new Volunteer
         {
-            Name = "Yasmin Meirelles", Sector = VolunteerSector.Comunicacao,
+            Name = "Yasmin Meirelles", Sector = PoaSector("Comunicação"),
             Email = "yasmin.meirelles@esf.org.br", Phone = "(51) 99000-0111",
             Skills = "Design gráfico, redes sociais",
             Notes = "Saiu da organização; cuidou da comunicação da horta do Cristal.",
@@ -300,7 +305,7 @@ public static class DbSeeder
         };
         var vFrancielly = new Volunteer
         {
-            Name = "Francielly Ramos", Sector = VolunteerSector.Financeiro,
+            Name = "Francielly Ramos", Sector = PoaSector("Financeiro"),
             Email = "francielly.ramos@esf.org.br", Phone = "(51) 99000-0112",
             Skills = "Contabilidade, cotação de material, prestação de contas",
             Notes = "Faz as cotações e guarda as notas fiscais de cada obra.",
@@ -308,7 +313,7 @@ public static class DbSeeder
         };
         var vMariaAntonia = new Volunteer
         {
-            Name = "Maria Antonia", Sector = VolunteerSector.Qualidade,
+            Name = "Maria Antonia", Sector = PoaSector("Qualidade"),
             Email = "maria.antonia@esf.org.br", Phone = "(51) 99000-0113",
             Skills = "Engenharia de produção, padrão BDG, vistorias de entrega",
             Notes = "Confere cada entrega com o checklist de vistoria do programa.",
@@ -800,13 +805,13 @@ public static class DbSeeder
                 Project = hFarrapos, Title = "Oficina de manejo e compostagem", Status = ActivityStatus.AFazer, Priority = ActivityPriority.Media,
                 AssignedVolunteer = vLuca, DueDate = Day(30)
             },
-            // Visita: sempre duas pessoas (a Julia mora ao lado, em Navegantes).
+            // Visita (etiqueta "Visita", em SeedTagsAsync): o Luca vai junto e segue a tarefa.
             new Activity
             {
-                Project = hFarrapos, Title = "Visita à associação para combinar o mutirão", Kind = ActivityKind.Visita,
+                Project = hFarrapos, Title = "Visita à associação para combinar o mutirão",
                 Status = ActivityStatus.AFazer, Priority = ActivityPriority.Media, DueDate = Day(3),
-                VisitShift = Shift.Tarde, VisitTime = "15:00", AssignedVolunteer = vJulia, CompanionVolunteer = vLuca,
-                Description = "Combinar com a associação o dia do mutirão de plantio e o uso do ponto de água."
+                AssignedVolunteer = vJulia,
+                Description = "Visita à tarde, 15:00. A Julia vai com o Luca.\n\nCombinar com a associação o dia do mutirão de plantio e o uso do ponto de água."
             });
         db.ActivityComments.AddRange(
             new ActivityComment
@@ -833,7 +838,7 @@ public static class DbSeeder
         // ---------------------------------------------------------------
         var gestaoReuniao = new Activity
         {
-            Sector = VolunteerSector.Gestao, Title = "Pauta da reunião geral de fim de ano", Status = ActivityStatus.EmAndamento,
+            Sector = PoaSector("Gestão"), Title = "Pauta da reunião geral de fim de ano", Status = ActivityStatus.EmAndamento,
             Priority = ActivityPriority.Media, AssignedVolunteer = vAna, DueDate = Day(2), CreatedAt = At(-6),
             Description = "Balanço do ano, calendário do primeiro semestre e eleição da nova coordenação.",
             ChecklistItems = Checklist(("Reservar a sala", -3), ("Levantar os números do ano", null), ("Enviar a convocação", null))
@@ -842,31 +847,31 @@ public static class DbSeeder
             gestaoReuniao,
             new Activity
             {
-                Sector = VolunteerSector.Comunicacao, Title = "Post de agradecimento aos doadores", Status = ActivityStatus.AFazer,
+                Sector = PoaSector("Comunicação"), Title = "Post de agradecimento aos doadores", Status = ActivityStatus.AFazer,
                 Priority = ActivityPriority.Media, AssignedVolunteer = vAlice, DueDate = Day(5), CreatedAt = At(-2),
                 Description = "Carrossel com as fotos das obras entregues no ano e o agradecimento a quem doou."
             },
             new Activity
             {
-                Sector = VolunteerSector.Financeiro, Title = "Prestação de contas do trimestre", Status = ActivityStatus.AFazer,
+                Sector = PoaSector("Financeiro"), Title = "Prestação de contas do trimestre", Status = ActivityStatus.AFazer,
                 Priority = ActivityPriority.Alta, AssignedVolunteer = vFrancielly, DueDate = Day(-1), CreatedAt = At(-20),
                 Description = "Notas fiscais das compras de material e extrato da conta do núcleo."
             },
             new Activity
             {
-                Sector = VolunteerSector.Pessoas, Title = "Integração dos novos voluntários", Status = ActivityStatus.AFazer,
+                Sector = PoaSector("Pessoas"), Title = "Integração dos novos voluntários", Status = ActivityStatus.AFazer,
                 Priority = ActivityPriority.Media, AssignedVolunteer = vCarol, DueDate = Day(9), CreatedAt = At(-5),
                 ChecklistItems = Checklist(("Mandar o termo de adesão", null), ("Apresentar a plataforma", null))
             },
             new Activity
             {
-                Sector = VolunteerSector.Juridico, Title = "Revisar o termo de parceria com a escola", Status = ActivityStatus.Bloqueada,
+                Sector = PoaSector("Jurídico"), Title = "Revisar o termo de parceria com a escola", Status = ActivityStatus.Bloqueada,
                 Priority = ActivityPriority.Media, AssignedVolunteer = vGuilherme, DueDate = Day(12), CreatedAt = At(-15),
                 BlockedReason = "Aguardando a minuta da escola"
             },
             new Activity
             {
-                Sector = VolunteerSector.Qualidade, Title = "Pesquisa de satisfação com as famílias atendidas", Status = ActivityStatus.Concluida,
+                Sector = PoaSector("Qualidade"), Title = "Pesquisa de satisfação com as famílias atendidas", Status = ActivityStatus.Concluida,
                 Priority = ActivityPriority.Media, AssignedVolunteer = vMariaAntonia, DueDate = Day(-4), CreatedAt = At(-30),
                 CompletedAt = At(-5)
             });
@@ -894,8 +899,11 @@ public static class DbSeeder
             UpdatedAt = DateTime.UtcNow
         };
         db.Organizations.Add(curitiba);
+        var curitibaSectors = SectorDefaults.For(curitiba.Id);
+        db.Sectors.AddRange(curitibaSectors);
+        Sector CuritibaSector(string name) => curitibaSectors.First(s => s.Name == name);
 
-        Volunteer CuritibaVolunteer(string name, VolunteerSector sector, string phone, string skills) => new()
+        Volunteer CuritibaVolunteer(string name, Sector sector, string phone, string skills) => new()
         {
             OrganizationId = curitiba.Id,
             Name = name,
@@ -904,10 +912,10 @@ public static class DbSeeder
             Phone = phone,
             Skills = skills
         };
-        var cMarina = CuritibaVolunteer("Marina Costa", VolunteerSector.Projetos, "(41) 99000-0201", "Engenharia civil, patologia das construções, gestão de obras");
-        var cPedro = CuritibaVolunteer("Pedro Alves", VolunteerSector.Projetos, "(41) 99000-0202", "Instalações elétricas e hidráulicas");
-        var cCamila = CuritibaVolunteer("Camila Rocha", VolunteerSector.Pessoas, "(41) 99000-0203", "Mobilização comunitária, conversa com as famílias");
-        var cRafael = CuritibaVolunteer("Rafael Lima", VolunteerSector.Financeiro, "(41) 99000-0204", "Orçamento, compras e prestação de contas");
+        var cMarina = CuritibaVolunteer("Marina Costa", CuritibaSector("Projetos"), "(41) 99000-0201", "Engenharia civil, patologia das construções, gestão de obras");
+        var cPedro = CuritibaVolunteer("Pedro Alves", CuritibaSector("Projetos"), "(41) 99000-0202", "Instalações elétricas e hidráulicas");
+        var cCamila = CuritibaVolunteer("Camila Rocha", CuritibaSector("Pessoas"), "(41) 99000-0203", "Mobilização comunitária, conversa com as famílias");
+        var cRafael = CuritibaVolunteer("Rafael Lima", CuritibaSector("Financeiro"), "(41) 99000-0204", "Orçamento, compras e prestação de contas");
         db.Volunteers.AddRange(cMarina, cPedro, cCamila, cRafael);
         Joined(cMarina, -420, false);
         Joined(cPedro, -310, false);
@@ -1075,6 +1083,7 @@ public static class DbSeeder
         await db.SaveChangesAsync();
         await ProjectTeam.SyncAllAsync(db);
         await SeedFollowersAsync(db);
+        await SeedTagsAsync(db, org.Id);
         logger.LogInformation("Dados iniciais criados: {Nucleos} nucleos, {Users} usuarios, {Volunteers} voluntarios, {Projects} projetos.",
             db.Organizations.Local.Count, db.Users.Local.Count, db.Volunteers.Local.Count, db.Projects.Local.Count);
     }
@@ -1097,6 +1106,51 @@ public static class DbSeeder
             .Distinct()
             .ToListAsync();
         db.ActivityFollowers.AddRange(commenters.Select(c => new ActivityFollower { ActivityId = c.ActivityId, VolunteerId = c.Volunteer }));
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Etiquetas de exemplo do nucleo de Porto Alegre, marcadas pelo titulo das tarefas e pelo nome dos projetos: as
+    /// visitas, as compras e o mutirao.
+    /// </summary>
+    private static async Task SeedTagsAsync(EsfDbContext db, Guid organizationId)
+    {
+        var visita = new Tag { OrganizationId = organizationId, Name = "Visita", Color = "blue" };
+        var compras = new Tag { OrganizationId = organizationId, Name = "Compras", Color = "amber" };
+        var mutirao = new Tag { OrganizationId = organizationId, Name = "Mutirão", Color = "pink" };
+        var acessibilidade = new Tag { OrganizationId = organizationId, Name = "Acessibilidade", Color = "teal" };
+        db.Tags.AddRange(visita, compras, mutirao, acessibilidade);
+
+        var tasks = await db.Activities.Where(a => a.OrganizationId == organizationId)
+            .Select(a => new { a.Id, a.Title }).ToListAsync();
+        foreach (var task in tasks)
+        {
+            if (task.Title.StartsWith("Visita", StringComparison.Ordinal))
+                db.ActivityTags.Add(new ActivityTag { ActivityId = task.Id, TagId = visita.Id });
+            if (task.Title.StartsWith("Compra", StringComparison.Ordinal))
+                db.ActivityTags.Add(new ActivityTag { ActivityId = task.Id, TagId = compras.Id });
+            if (task.Title.Contains("mutirão", StringComparison.Ordinal) || task.Title.StartsWith("Plantio", StringComparison.Ordinal))
+                db.ActivityTags.Add(new ActivityTag { ActivityId = task.Id, TagId = mutirao.Id });
+        }
+
+        var projects = await db.Projects.Where(p => p.OrganizationId == organizationId)
+            .Select(p => new { p.Id, p.Name }).ToListAsync();
+        foreach (var project in projects)
+        {
+            if (project.Name.EndsWith("Sra. Julia", StringComparison.Ordinal))
+                db.ProjectTags.Add(new ProjectTag { ProjectId = project.Id, TagId = acessibilidade.Id });
+            if (project.Name.StartsWith("Horta Comunitária", StringComparison.Ordinal))
+                db.ProjectTags.Add(new ProjectTag { ProjectId = project.Id, TagId = mutirao.Id });
+        }
+
+        // O Luca vai junto na visita a associacao.
+        var visit = tasks.FirstOrDefault(t => t.Title == "Visita à associação para combinar o mutirão");
+        var luca = await db.Volunteers.Where(v => v.OrganizationId == organizationId && v.Name.StartsWith("Luca"))
+            .Select(v => (Guid?)v.Id).FirstOrDefaultAsync();
+        if (visit is not null && luca is { } lucaId
+            && !await db.ActivityFollowers.AnyAsync(f => f.ActivityId == visit.Id && f.VolunteerId == lucaId))
+            db.ActivityFollowers.Add(new ActivityFollower { ActivityId = visit.Id, VolunteerId = lucaId });
+
         await db.SaveChangesAsync();
     }
 

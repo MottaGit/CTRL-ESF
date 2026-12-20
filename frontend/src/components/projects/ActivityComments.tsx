@@ -51,6 +51,10 @@ function describeChange(entry: AuditEntry, activityTitle: string): { text: strin
       return { text: `${doneChange.after === 'sim' ? 'marcou como feito' : 'desmarcou'} ${step}`, changes: [] };
     return { text: `mudou no checklist ${step}`, changes: entry.changes };
   }
+  if (entry.entityType === 'Etiqueta da tarefa') {
+    const tag = `“${stepText(entry.entityLabel, activityTitle)}”`;
+    return { text: entry.action === 'Deleted' ? `tirou a etiqueta ${tag}` : `pôs a etiqueta ${tag}`, changes: [] };
+  }
   if (entry.entityType === 'Arquivo') {
     if (entry.action === 'Created') return { text: `anexou “${entry.entityLabel}”`, changes: [] };
     if (entry.action === 'Deleted') return { text: `removeu o anexo “${entry.entityLabel}”`, changes: [] };

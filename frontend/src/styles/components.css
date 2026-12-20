@@ -514,3 +514,162 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
 .how-it-works__body { display: grid; gap: 12px; margin-top: 8px; max-width: 680px; font-size: var(--fs-sm); color: var(--text-muted); }
 .how-it-works__body p { margin: 0; }
 .how-it-works__body .drive-tree { margin: 0; }
+
+/* ---------- etiquetas (cor escolhida pelo nucleo, em --label) ---------- */
+
+.label-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 160px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--label) 16%, var(--surface));
+  color: color-mix(in srgb, var(--label) 70%, var(--text));
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.label-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.label-chip__remove:hover {
+  background: color-mix(in srgb, var(--label) 24%, var(--surface));
+}
+
+.label-chips__more {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Cores para escolher (etiqueta, setor). */
+.color-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-choice__dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--label);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+}
+
+.color-choice__dot.is-selected {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+/* Campo de etiquetas: chips escolhidos e o texto na mesma caixa; a lista abre embaixo. */
+.tag-picker {
+  position: relative;
+}
+
+.tag-picker__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: text;
+}
+
+.tag-picker__field:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.tag-picker__input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.tag-picker__menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.tag-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tag-picker__option.is-active,
+.tag-picker__create.is-active .tag-picker__option {
+  background: var(--surface-hover);
+}
+
+.tag-picker__create {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.tag-picker__create .color-choice {
+  padding: 0 8px;
+}

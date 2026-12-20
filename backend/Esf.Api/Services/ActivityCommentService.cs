@@ -48,13 +48,15 @@ public class ActivityCommentService
     /// </summary>
     public async Task<List<MentionableDto>> MentionableAsync(Guid activityId)
     {
-        var activity = await _db.Activities.Where(a => a.Id == activityId).Select(a => new { a.ProjectId, a.Sector })
+        var activity = await _db.Activities.Where(a => a.Id == activityId).Select(a => new { a.ProjectId, a.SectorId })
                            .FirstOrDefaultAsync()
                        ?? throw AppException.NotFound("Tarefa", feminine: true);
 
         var team = activity.ProjectId is { } projectId
             ? await _db.ProjectVolunteers.Where(pv => pv.ProjectId == projectId).Select(pv => pv.VolunteerId).ToListAsync()
-            : await _db.Volunteers.Where(v => v.Sector == activity.Sector).Select(v => v.Id).ToListAsync();
+            : activity.SectorId is { } sectorId
+                ? await _db.Volunteers.Where(v => v.SectorId == sectorId).Select(v => v.Id).ToListAsync()
+                : new List<Guid>();
 
         var people = await _db.Users.AsNoTracking()
             .Where(u => u.IsActive && u.VolunteerId != null && u.Volunteer!.AnonymizedAt == null)

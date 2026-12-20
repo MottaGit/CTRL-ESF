@@ -67,14 +67,9 @@ public static class Mapping
             // Sem programa, o icone proprio do projeto (se tiver).
             a.Project?.Program?.Icon ?? a.Project?.Icon,
             a.Project?.Program?.Color ?? (a.Project?.Icon is null ? null : a.Project.Color),
-            a.Kind,
-            a.VisitShift,
-            a.VisitTime,
-            a.CompanionVolunteerId,
-            a.CompanionVolunteer?.Name,
-            PhotoUrl(a.CompanionVolunteer?.PhotoStoredName),
-            a.Sector,
-            a.ArchivedAt);
+            ToDto(a.Sector),
+            a.ArchivedAt,
+            counts?.Tags ?? new List<TagDto>());
 
     /// <summary>Item do checklist (com o nome de quem cuida, se AssignedVolunteer foi carregado).</summary>
     public static ChecklistItemDto ToDto(ActivityChecklistItem i) =>
@@ -83,10 +78,12 @@ public static class Mapping
     public static IndicatorDto ToDto(Indicator i) =>
         new(i.Id, i.ProjectId, i.Name, i.Unit, i.Value, i.CreatedAt, i.NationalIndicatorId, i.ValueUpdatedAt);
 
+    public static SectorDto? ToDto(Sector? s) => s is null ? null : new SectorDto(s.Id, s.Name, s.Color);
+
     /// <summary>withAvailability: bairro, deslocamento e turnos (so para a coordenacao e para a propria pessoa).</summary>
     public static VolunteerDto ToDto(Volunteer v, List<VolunteerProjectDto> projects, DateOnly? termSignedOn = null,
         VolunteerAccessDto? access = null, bool withAvailability = false) =>
-        new(v.Id, v.Name, v.Email, v.Phone, v.Sector, v.Skills, v.Notes, v.Status, projects, v.CreatedAt,
+        new(v.Id, v.Name, v.Email, v.Phone, ToDto(v.Sector), v.Skills, v.Notes, v.Status, projects, v.CreatedAt,
             v.BirthDay, v.BirthMonth, PhotoUrl(v.PhotoStoredName), termSignedOn, v.AnonymizedAt != null, access,
             withAvailability ? ToAvailabilityDto(v) : null);
 
@@ -116,7 +113,7 @@ public static class Mapping
             pv.Volunteer?.Name ?? "Voluntário removido",
             pv.Volunteer?.Email,
             pv.Volunteer?.Phone,
-            pv.Volunteer?.Sector ?? default,
+            ToDto(pv.Volunteer?.Sector),
             pv.RoleInProject,
             pv.JoinedAt,
             PhotoUrl(pv.Volunteer?.PhotoStoredName));
@@ -164,7 +161,7 @@ public static class Mapping
     /// <summary>Detalhe do projeto, com tarefas, equipe e indicadores ja carregados.</summary>
     public static ProjectDetailDto ToDetailDto(Project p, int updatesCount, int filesCount,
         DateOnly? imageAuthorizedOn = null, IReadOnlyDictionary<Guid, ActivityCounts>? counts = null,
-        string? driveFolderId = null) =>
+        string? driveFolderId = null, IReadOnlyList<TagDto>? tags = null) =>
         new(p.Id,
             p.Name,
             p.Description,
@@ -207,5 +204,6 @@ public static class Mapping
             p.Icon,
             p.Color,
             p.ClosedOn,
-            driveFolderId is null ? null : Drive.DriveNames.FolderUrl(driveFolderId));
+            driveFolderId is null ? null : Drive.DriveNames.FolderUrl(driveFolderId),
+            tags ?? new List<TagDto>());
 }

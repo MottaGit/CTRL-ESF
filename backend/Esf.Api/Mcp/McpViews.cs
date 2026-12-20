@@ -70,8 +70,8 @@ public record ProjetoDetalhe(
 
 public record TarefaView(
     Guid Id,
-    // Setor que cuida da tarefa.
-    VolunteerSector Setor,
+    // Setor que cuida da tarefa (vazio: sem setor).
+    string? Setor,
     // Vazios na tarefa so do setor (sem projeto).
     Guid? ProjetoId,
     string? Projeto,
@@ -85,19 +85,16 @@ public record TarefaView(
     bool Atrasada,
     // O que esta travando (so na Bloqueada).
     string? Bloqueio,
-    ActivityKind Tipo,
-    // Visita: turno, hora e a segunda pessoa.
-    Shift? Turno,
-    string? Hora,
-    string? Acompanhante,
+    // Etiquetas do nucleo (nomes).
+    List<string> Etiquetas,
     int ChecklistTotal,
     int ChecklistFeitos,
     int Comentarios,
     DateTime? ConcluidaEm)
 {
-    public static TarefaView From(ActivityDto a) => new(a.Id, a.Sector, a.ProjectId, a.ProjectName, a.Title, a.Description, a.Status,
+    public static TarefaView From(ActivityDto a) => new(a.Id, a.Sector?.Name, a.ProjectId, a.ProjectName, a.Title, a.Description, a.Status,
         a.Priority == ActivityPriority.Alta, a.AssignedVolunteerId, a.AssignedVolunteerName, a.DueDate, a.IsLate,
-        a.BlockedReason, a.Kind, a.VisitShift, a.VisitTime, a.CompanionVolunteerName, a.ChecklistTotal, a.ChecklistDone,
+        a.BlockedReason, a.Tags.Select(t => t.Name).ToList(), a.ChecklistTotal, a.ChecklistDone,
         a.CommentsCount, a.CompletedAt);
 }
 
@@ -174,7 +171,7 @@ public record BuscaView(
 {
     public static BuscaView From(SearchResultsDto s) => new(
         s.Projects.Select(p => new BuscaProjeto(p.Id, p.Name, p.ProgramName, p.Status, p.IsArchived)).ToList(),
-        s.Activities.Select(a => new BuscaTarefa(a.Id, a.Title, a.Sector, a.ProjectId, a.ProjectName, a.Status)).ToList(),
+        s.Activities.Select(a => new BuscaTarefa(a.Id, a.Title, a.Sector?.Name, a.ProjectId, a.ProjectName, a.Status)).ToList(),
         s.Updates.Select(u => new BuscaRegistro(u.Id, u.ProjectId, u.ProjectName, u.CreatedAt, u.Snippet)).ToList(),
         s.Programs.Select(p => new BuscaItem(p.Id, p.Name)).ToList(),
         s.Volunteers.Select(v => new BuscaItem(v.Id, v.Name)).ToList());
@@ -183,7 +180,7 @@ public record BuscaView(
 public record BuscaProjeto(Guid Id, string Nome, string? Programa, ProjectStatus Situacao, bool Arquivado);
 
 // ProjetoId e Projeto vazios: tarefa so do setor.
-public record BuscaTarefa(Guid Id, string Titulo, VolunteerSector Setor, Guid? ProjetoId, string? Projeto,
+public record BuscaTarefa(Guid Id, string Titulo, string? Setor, Guid? ProjetoId, string? Projeto,
     ActivityStatus Situacao);
 
 public record BuscaRegistro(Guid Id, Guid ProjetoId, string Projeto, DateTime PublicadoEm, string Trecho);

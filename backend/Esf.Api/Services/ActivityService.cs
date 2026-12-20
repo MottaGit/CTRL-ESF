@@ -34,7 +34,6 @@ public class ActivityService
         var activities = await _db.Activities
             .AsNoTracking()
             .Include(a => a.AssignedVolunteer)
-            .Include(a => a.CompanionVolunteer)
             .Where(a => a.ProjectId == projectId)
             .OrderBy(a => a.Status)
             .ThenByDescending(a => a.Priority)
@@ -57,7 +56,6 @@ public class ActivityService
         var query = _db.Activities
             .AsNoTracking()
             .Include(a => a.AssignedVolunteer)
-            .Include(a => a.CompanionVolunteer)
             .Include(a => a.Project).ThenInclude(p => p!.Program)
             .AsQueryable();
 
@@ -85,7 +83,6 @@ public class ActivityService
             var activities = await _db.Activities
                 .AsNoTracking()
                 .Include(a => a.AssignedVolunteer)
-                .Include(a => a.CompanionVolunteer)
                 .Include(a => a.Project).ThenInclude(p => p!.Program)
                 .Where(a => a.ArchivedAt != null)
                 .OrderByDescending(a => a.ArchivedAt)
@@ -100,12 +97,10 @@ public class ActivityService
         var query = _db.Activities
             .AsNoTracking()
             .Include(a => a.AssignedVolunteer)
-            .Include(a => a.CompanionVolunteer)
             .Include(a => a.Project)
             .NotArchived()
             .Where(a => a.Status != ActivityStatus.Concluida);
 
-        // Na visita, o acompanhante tambem tem a tarefa.
         if (assignedVolunteerId.HasValue)
             query = query.Involving(assignedVolunteerId.Value);
 
@@ -115,7 +110,7 @@ public class ActivityService
             .Take(take)
             .ToListAsync();
 
-        return activities.Select(Mapping.ToDto).ToList();
+        return await WithCountsAsync(activities);
     }
 
     /// <summary>"Minhas atividades": pendentes atribuidas ao voluntario vinculado ao usuario.</summary>
@@ -138,26 +133,23 @@ public class ActivityService
     }
 
     /// <summary>
-    /// Tarefa nova, com ou sem projeto (ProjectId). Sem setor informado, vale o de quem cria. Quem cria passa a seguir a
+    /// Tarefa nova, com ou sem projeto (ProjectId). Sem projeto e sem setor, vale o de quem cria. Quem cria passa a seguir a
     /// tarefa, e quem segue o projeto e avisado.
     /// </summary>
     public async Task<ActivityDto> CreateAsync(SaveActivityRequest request)
     {
         var projectId = request.ProjectId;
         await EnsureProjectExistsAsync(projectId);
-        ValidateVisit(request);
         await EnsureAssigneeExistsAsync(request.AssignedVolunteerId);
-        await EnsureAssigneeExistsAsync(request.CompanionVolunteerId);
+        await SectorService.EnsureExistsAsync(_db, request.SectorId);
 
-        var activity = new Activity
-        {
-            ProjectId = projectId,
-            Sector = request.Sector ?? await DefaultSectorAsync(projectId)
-        };
+        var activity = new Activity { ProjectId = projectId };
         Apply(activity, request);
+        activity.SectorId = request.SectorId ?? (projectId.HasValue ? null : await DefaultSectorAsync());
         activity.CreatedAt = DateTime.UtcNow;
 
         _db.Activities.Add(activity);
+        await TagService.ApplyAsync(_db, activity, request.TagIds);
         await JoinTeamAsync(activity);
         await _notifications.ActivityAssignedAsync(activity, ActivityPeople.Of(activity));
         await _notifications.ActivityCreatedAsync(activity);
@@ -170,14 +162,13 @@ public class ActivityService
 
     /// <summary>
     /// Salva a tarefa inteira, inclusive o projeto (ProjectId vazio: tarefa so do setor). Mudar de projeto leva os
-    /// anexos junto (eles ficam na aba Arquivos do projeto da tarefa). Sem setor informado, fica o que estava.
+    /// anexos junto (eles ficam na aba Arquivos do projeto da tarefa). O setor e o enviado (vazio: sem setor).
     /// </summary>
     public async Task<ActivityDto> UpdateAsync(Guid id, SaveActivityRequest request)
     {
         var activity = await _db.Activities.FirstOrDefaultAsync(a => a.Id == id) ?? throw await ArchivedOrMissingAsync(id);
-        ValidateVisit(request);
         await EnsureAssigneeExistsAsync(request.AssignedVolunteerId);
-        await EnsureAssigneeExistsAsync(request.CompanionVolunteerId);
+        await SectorService.EnsureExistsAsync(_db, request.SectorId);
 
         var previousPeople = ActivityPeople.Of(activity);
         var previousStatus = activity.Status;
@@ -191,8 +182,9 @@ public class ActivityService
                 attachment.ProjectId = request.ProjectId;
         }
 
-        if (request.Sector is { } sector) activity.Sector = sector;
+        activity.SectorId = request.SectorId;
         Apply(activity, request);
+        await TagService.ApplyAsync(_db, activity, request.TagIds);
         await JoinTeamAsync(activity);
 
         // Quem entrou na tarefa recebe o aviso de atribuicao (ja basta); quem continua, o da mudanca de status.
@@ -293,7 +285,6 @@ public class ActivityService
         var activity = await _db.Activities
             .AsNoTracking()
             .Include(a => a.AssignedVolunteer)
-            .Include(a => a.CompanionVolunteer)
             .Include(a => a.Project).ThenInclude(p => p!.Program)
             .FirstOrDefaultAsync(a => a.Id == id) ?? throw AppException.NotFound("Tarefa", feminine: true);
 
@@ -459,7 +450,7 @@ public class ActivityService
         var activity = new Activity
         {
             ProjectId = parent.ProjectId,
-            Sector = parent.Sector,
+            SectorId = parent.SectorId,
             Title = title.Length <= 200 ? title : title[..200],
             AssignedVolunteerId = item.AssignedVolunteerId,
             DueDate = item.DueDate,
@@ -468,6 +459,9 @@ public class ActivityService
             CreatedAt = DateTime.UtcNow
         };
         _db.Activities.Add(activity);
+        // As etiquetas da tarefa de onde o passo saiu vao junto.
+        await TagService.ApplyAsync(_db, activity,
+            await _db.ActivityTags.Where(x => x.ActivityId == parent.Id).Select(x => x.TagId).ToListAsync());
         _db.ActivityChecklistItems.Remove(item);
         await JoinTeamAsync(activity);
         await _notifications.ActivityAssignedAsync(activity, ActivityPeople.Of(activity));
@@ -530,19 +524,6 @@ public class ActivityService
         return await _db.Users.Where(u => u.Id == userId).Select(u => u.VolunteerId).FirstOrDefaultAsync();
     }
 
-    /// <summary>A visita pede o dia, o turno e duas pessoas diferentes (responsavel e acompanhante).</summary>
-    private static void ValidateVisit(SaveActivityRequest r)
-    {
-        if (r.Kind != ActivityKind.Visita) return;
-        if (!r.ProjectId.HasValue) throw new AppException("A visita é feita num projeto: escolha o projeto.");
-        if (!r.DueDate.HasValue) throw new AppException("Informe o dia da visita.");
-        if (!r.VisitShift.HasValue) throw new AppException("Escolha o turno da visita.");
-        if (!r.AssignedVolunteerId.HasValue || !r.CompanionVolunteerId.HasValue)
-            throw new AppException("A visita precisa de duas pessoas: o responsável e o acompanhante.");
-        if (r.AssignedVolunteerId == r.CompanionVolunteerId)
-            throw new AppException("Escolha duas pessoas diferentes para a visita.");
-    }
-
     private async Task EnsureAssigneeExistsAsync(Guid? volunteerId)
     {
         if (volunteerId.HasValue && !await _db.Volunteers.AnyAsync(v => v.Id == volunteerId.Value))
@@ -555,21 +536,17 @@ public class ActivityService
             throw AppException.NotFound("Projeto");
     }
 
-    /// <summary>
-    /// Setor de quem cria (o do voluntario vinculado ao acesso). Sem voluntario: Projetos na tarefa de projeto,
-    /// Gestao na tarefa solta.
-    /// </summary>
-    private async Task<VolunteerSector> DefaultSectorAsync(Guid? projectId)
+    /// <summary>Setor de quem cria (o do voluntario vinculado ao acesso), para a tarefa sem projeto.</summary>
+    private async Task<Guid?> DefaultSectorAsync()
     {
         var userId = _db.CurrentUserId;
-        var sector = userId.HasValue
+        return userId.HasValue
             ? await _db.Users.Where(u => u.Id == userId.Value && u.VolunteerId != null)
-                .Select(u => (VolunteerSector?)u.Volunteer!.Sector).FirstOrDefaultAsync()
+                .Select(u => u.Volunteer!.SectorId).FirstOrDefaultAsync()
             : null;
-        return sector ?? (projectId.HasValue ? VolunteerSector.Projetos : VolunteerSector.Gestao);
     }
 
-    /// <summary>Na tarefa de projeto, o responsavel e o acompanhante entram na equipe dele.</summary>
+    /// <summary>Na tarefa de projeto, o responsavel entra na equipe dele.</summary>
     private async Task JoinTeamAsync(Activity activity)
     {
         if (activity.ProjectId is not { } projectId) return;
@@ -593,13 +570,6 @@ public class ActivityService
         activity.Priority = r.Priority!.Value;
         activity.DueDate = r.DueDate;
         activity.BlockedReason = BlockedReasonFor(activity.Status, r.BlockedReason);
-
-        // Turno, hora e acompanhante so existem na visita.
-        var visit = r.Kind == ActivityKind.Visita;
-        activity.Kind = r.Kind;
-        activity.VisitShift = visit ? r.VisitShift : null;
-        activity.VisitTime = visit && !string.IsNullOrWhiteSpace(r.VisitTime) ? r.VisitTime.Trim() : null;
-        activity.CompanionVolunteerId = visit ? r.CompanionVolunteerId : null;
 
         if (activity.Status == ActivityStatus.Concluida)
             activity.CompletedAt ??= DateTime.UtcNow;

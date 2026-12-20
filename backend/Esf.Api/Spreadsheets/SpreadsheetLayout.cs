@@ -51,7 +51,7 @@ public record VolunteerSheetRow(
     string Name,
     string? Email,
     string? Phone,
-    VolunteerSector Sector,
+    string? Sector,
     VolunteerStatus Status,
     DateOnly? Joined,
     DateOnly? Left,
@@ -148,8 +148,6 @@ public static class SpreadsheetLayout
         (VolunteerStatus.ExMembro, "Ex-membro"), (VolunteerStatus.Afastado, "Afastado")
     };
 
-    public static readonly IReadOnlyList<(VolunteerSector Value, string Label)> Sectors = Common.SectorNames.All;
-
     public static readonly IReadOnlyList<string> States = new[]
     {
         "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ",
@@ -158,7 +156,6 @@ public static class SpreadsheetLayout
 
     public static string Label(ProjectStatus status) => ProjectStatuses.First(s => s.Value == status).Label;
     public static string Label(VolunteerStatus status) => VolunteerStatuses.First(s => s.Value == status).Label;
-    public static string Label(VolunteerSector sector) => Sectors.First(s => s.Value == sector).Label;
 
     /// <summary>Indicador como a planilha escreve: "Nome (unidade)".</summary>
     public static string IndicatorLabel(string name, string? unit) =>
@@ -266,9 +263,9 @@ public static class SpreadsheetLayout
                 "patricia.lemos@gmail.com", r => r.Email),
             new(Phone, ColumnKind.Optional, 17, "@", "Telefone com DDD.", "Texto, em qualquer formato.", "(51) 99000-0115",
                 r => r.Phone),
-            new(Sector, ColumnKind.Optional, 14, null, "Setor da organização.",
-                "Um destes: Projetos; Jurídico; Pessoas; Comunicação; Qualidade; Financeiro; Gestão. Em branco: Projetos.", "Projetos",
-                r => Label(r.Sector)),
+            new(Sector, ColumnKind.Optional, 14, null, "Setor do núcleo.",
+                "O nome de um setor do núcleo, como na lista suspensa (os setores ficam em Configurações › Setores). Em branco: sem setor.",
+                "Projetos", r => r.Sector),
             new(VolunteerStatusColumn, ColumnKind.Required, 12, null, "Situação da pessoa hoje.",
                 "Um destes: Ativo (participa hoje); Afastado (pausa temporária); Inativo (cadastrado, sem participar); Ex-membro (saiu da organização).",
                 "Ex-membro", r => Label(r.Status)),

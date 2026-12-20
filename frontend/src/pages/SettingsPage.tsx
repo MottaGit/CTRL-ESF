@@ -2,13 +2,14 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { AiKeysSection } from '../components/settings/AiKeysSection';
 import { AuditSection } from '../components/settings/AuditSection';
 import { DriveSection } from '../components/settings/DriveSection';
+import { LabelsSection } from '../components/settings/LabelsSection';
 import { SpreadsheetsSection } from '../components/settings/SpreadsheetsSection';
 import { useAuth } from '../context/AuthContext';
 import { AccountSection } from '../components/settings/AccountSection';
 import { OrganizationSection } from '../components/settings/OrganizationSection';
 import { UsersSection } from '../components/settings/UsersSection';
 
-type TabKey = 'organization' | 'users' | 'spreadsheets' | 'drive' | 'history' | 'account' | 'ai';
+type TabKey = 'organization' | 'users' | 'sectors' | 'tags' | 'spreadsheets' | 'drive' | 'history' | 'account' | 'ai';
 
 interface SettingsTab {
   key: TabKey;
@@ -29,6 +30,8 @@ const groups: Array<{ label: string; tabs: SettingsTab[] }> = [
     tabs: [
       { key: 'organization', label: 'Organização', slug: 'organizacao', manageOnly: true },
       { key: 'users', label: 'Acessos', slug: 'acessos', manageOnly: true },
+      { key: 'sectors', label: 'Setores', slug: 'setores', manageOnly: true },
+      { key: 'tags', label: 'Etiquetas', slug: 'etiquetas', manageOnly: true },
       { key: 'history', label: 'Histórico', slug: 'historico', adminOnly: true }
     ]
   },
@@ -71,6 +74,8 @@ export function SettingsPage() {
     <>
       {tab === 'organization' ? <OrganizationSection canEdit={isAdmin} /> : null}
       {tab === 'users' ? <UsersSection canEdit={isAdmin} canGrant={canManage} /> : null}
+      {tab === 'sectors' ? <LabelsSection key="sectors" kind="sectors" /> : null}
+      {tab === 'tags' ? <LabelsSection key="tags" kind="tags" /> : null}
       {tab === 'spreadsheets' ? <SpreadsheetsSection /> : null}
       {tab === 'drive' ? <DriveSection /> : null}
       {tab === 'history' ? <AuditSection /> : null}

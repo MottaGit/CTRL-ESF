@@ -22,7 +22,8 @@ import { ActivityCounters } from '../projects/ActivityCounters';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { IconPlus } from '../ui/Icons';
-import { TaskPeople, VisitBadge } from './TaskPeople';
+import { TaskPeople } from './TaskPeople';
+import { TagChips } from '../ui/LabelChip';
 import { SectorTag, showsSector } from './SectorTag';
 import type { TaskQuickProps } from './TaskList';
 import { TaskQuickMenu } from './TaskQuickMenu';
@@ -251,7 +252,7 @@ function DraggableCard(props: BoardCardProps) {
 /** Card da tarefa: clicar abre a tarefa; o nome do projeto leva para o projeto. */
 function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listeners, dragging, quick }: BoardCardProps) {
   const done = activity.status === 'Concluida';
-  const canAssume = Boolean(quick?.myVolunteerId) && !done && !overlay && activity.kind !== 'Visita';
+  const canAssume = Boolean(quick?.myVolunteerId) && !done && !overlay;
   const modifiers = [
     done ? ' board-card--done' : '',
     overlay ? ' board-card--overlay' : '',
@@ -265,7 +266,6 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
         <button type="button" className="board-card__title">
           {activity.title}
         </button>
-        <VisitBadge activity={activity} />
         {!done ? <UrgentBadge priority={activity.priority} /> : null}
         {quick && !overlay ? (
           <TaskQuickMenu activity={activity} myVolunteerId={quick.myVolunteerId} people={quick.people} onAction={quick.onAction} />
@@ -285,6 +285,12 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
               {activity.projectName}
             </Link>
           ) : null}
+        </div>
+      ) : null}
+
+      {activity.tags.length > 0 ? (
+        <div className="board-card__tags">
+          <TagChips tags={activity.tags} />
         </div>
       ) : null}
 
@@ -325,9 +331,7 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
               ? activity.completedAt
                 ? `Concluída em ${formatDate(activity.completedAt)}`
                 : undefined
-              : activity.kind === 'Visita'
-                ? undefined
-                : dueDateTitle(activity.dueDate)
+              : dueDateTitle(activity.dueDate)
           }
         >
           {/* Ja esta na coluna Concluidas: basta o dia curto, e o nome da pessoa nao corta. */}

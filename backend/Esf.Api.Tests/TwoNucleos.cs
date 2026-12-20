@@ -53,7 +53,12 @@ public sealed class TwoNucleos
         var today = Mapping.Today;
 
         var org = new Organization { Name = name };
-        var volunteer = new Volunteer { OrganizationId = org.Id, Name = $"Voluntario {slug}", Email = $"voluntario.{slug}@teste.org" };
+        // Mesmo nome nos dois nucleos, como os setores iniciais de todo nucleo.
+        var sector = new Sector { OrganizationId = org.Id, Name = "Projetos", Color = "teal" };
+        var volunteer = new Volunteer
+        {
+            OrganizationId = org.Id, Name = $"Voluntario {slug}", Email = $"voluntario.{slug}@teste.org", SectorId = sector.Id
+        };
         var withoutAccess = new Volunteer { OrganizationId = org.Id, Name = $"Sem acesso {slug}", Email = $"sem.acesso.{slug}@teste.org" };
         var admin = new User
         {
@@ -73,6 +78,8 @@ public sealed class TwoNucleos
             StartDate = today.AddDays(-10),
             Status = ProjectStatus.EmAndamento
         };
+        // Mesmo nome nos dois nucleos: o nome e unico so dentro do nucleo.
+        var tag = new Tag { OrganizationId = org.Id, Name = "Obra", Color = "orange" };
         var activity = new Activity
         {
             ProjectId = project.Id,
@@ -83,7 +90,7 @@ public sealed class TwoNucleos
             DueDate = today.AddDays(-1)
         };
 
-        db.AddRange(org, volunteer, withoutAccess, admin, program, project, activity,
+        db.AddRange(org, sector, volunteer, withoutAccess, admin, program, project, activity,
             new Indicator { ProjectId = project.Id, Name = "Familias atendidas", Unit = "familias", Value = 1 },
             new ProjectUpdate { ProjectId = project.Id, Text = $"<p>Registro {slug}</p>", AuthorUserId = admin.Id },
             new ProjectFile { ProjectId = project.Id, FileName = "foto.jpg", StoredName = $"{slug}.jpg", ContentType = "image/jpeg" },
@@ -92,6 +99,9 @@ public sealed class TwoNucleos
             new ActivityComment { ActivityId = activity.Id, Text = $"Comentario {slug}", AuthorUserId = admin.Id },
             new ActivityFollower { ActivityId = activity.Id, VolunteerId = volunteer.Id },
             new ProjectFollower { ProjectId = project.Id, VolunteerId = volunteer.Id },
+            tag,
+            new ActivityTag { ActivityId = activity.Id, TagId = tag.Id },
+            new ProjectTag { ProjectId = project.Id, TagId = tag.Id },
             new VolunteerStatusChange { VolunteerId = volunteer.Id, Status = VolunteerStatus.Ativo, StartsOn = today.AddDays(-30) },
             new Notification { VolunteerId = volunteer.Id, ProjectId = project.Id, Type = NotificationType.ActivityAssigned, Message = $"Aviso {slug}" },
             new SignedDocument
@@ -133,7 +143,7 @@ public sealed class TwoNucleos
         // (O programa e o projeto novos tambem deixam avisos para a rotina do Drive: DriveSyncRequests.)
         await db.SaveChangesAsync();
 
-        return new Nucleo(org.Id, admin.Id, admin.Email, volunteer.Id, withoutAccess.Id, program.Id, project.Id, activity.Id);
+        return new Nucleo(org.Id, admin.Id, admin.Email, volunteer.Id, withoutAccess.Id, program.Id, project.Id, activity.Id, sector.Id);
     }
 }
 
@@ -146,7 +156,8 @@ public record Nucleo(
     Guid VolunteerWithoutAccessId,
     Guid ProgramId,
     Guid ProjectId,
-    Guid ActivityId)
+    Guid ActivityId,
+    Guid SectorId)
 {
     /// <summary>O administrador do nucleo, logado.</summary>
     public TestUser Admin => new()

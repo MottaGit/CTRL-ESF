@@ -52,7 +52,12 @@ public class DemoDataTests
             // Tarefas dos outros setores, sem projeto, no nucleo.
             var loose = await poaDb.Activities.Where(a => a.ProjectId == null).ToListAsync();
             Assert.Equal(6, loose.Count);
-            Assert.DoesNotContain(loose, a => a.Sector == VolunteerSector.Projetos);
+            Assert.All(loose, a => Assert.NotEqual("Projetos", a.Sector?.Name));
+            // Os sete setores iniciais, editaveis.
+            Assert.Equal(7, await poaDb.Sectors.CountAsync());
+            // As etiquetas de exemplo, com a visita da horta.
+            Assert.Contains(await poaDb.ActivityTags.Select(t => new { t.Tag!.Name, t.Activity!.Title }).ToListAsync(),
+                t => t.Name == "Visita" && t.Title == "Visita à associação para combinar o mutirão");
         }
         // Toda tarefa fica no nucleo do projeto dela.
         Assert.Empty(await system.Activities.Where(a => a.ProjectId != null && a.OrganizationId != a.Project!.OrganizationId)

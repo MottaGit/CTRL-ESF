@@ -28,6 +28,10 @@ const ENTITY_TYPES = [
   'Parceiro do programa',
   'Usuário',
   'Organização',
+  'Setor',
+  'Etiqueta',
+  'Etiqueta da tarefa',
+  'Etiqueta do projeto',
   'Planilha',
   'Chave de IA'
 ];
@@ -71,13 +75,23 @@ function describe(entry: AuditEntry) {
     // Nome e permissao nao mudam depois de criada: alterar e revogar.
     return `revogou a chave de IA ${entry.entityLabel}`;
   }
+  if (entry.entityType === 'Etiqueta da tarefa' || entry.entityType === 'Etiqueta do projeto') {
+    // O rotulo e "Titulo: Etiqueta" (o titulo pode ter dois-pontos; o nome da etiqueta, quase nunca).
+    const cut = entry.entityLabel.lastIndexOf(': ');
+    const where = cut > 0 ? entry.entityLabel.slice(0, cut) : entry.entityLabel;
+    const tag = cut > 0 ? entry.entityLabel.slice(cut + 2) : '';
+    const what = entry.entityType === 'Etiqueta da tarefa' ? 'na tarefa' : 'no projeto';
+    return entry.action === 'Deleted'
+      ? `tirou a etiqueta "${tag}" ${what === 'na tarefa' ? 'da tarefa' : 'do projeto'} "${where}"`
+      : `pôs a etiqueta "${tag}" ${what} "${where}"`;
+  }
   if (entry.entityType === 'Histórico de status') {
     if (entry.action === 'Created') return `registrou no histórico de status: ${entry.entityLabel}`;
     if (entry.action === 'Deleted') return `tirou do histórico de status: ${entry.entityLabel}`;
     return `alterou no histórico de status: ${entry.entityLabel}`;
   }
   const verb = entry.action === 'Created' ? 'criou' : entry.action === 'Deleted' ? 'excluiu' : 'alterou';
-  const feminine = ['Tarefa', 'Organização'].includes(entry.entityType);
+  const feminine = ['Tarefa', 'Organização', 'Etiqueta'].includes(entry.entityType);
   if (entry.entityType === 'Organização') return `${verb} os dados da organização`;
   return `${verb} ${feminine ? 'a' : 'o'} ${entry.entityType.toLowerCase()} "${entry.entityLabel}"`;
 }

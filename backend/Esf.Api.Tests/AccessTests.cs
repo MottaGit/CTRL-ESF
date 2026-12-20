@@ -17,7 +17,6 @@ public class AccessTests
     {
         Name = name,
         Email = email,
-        Sector = VolunteerSector.Projetos,
         Status = VolunteerStatus.Ativo
     };
 

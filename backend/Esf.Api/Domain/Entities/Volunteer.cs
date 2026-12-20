@@ -10,8 +10,9 @@ public class Volunteer : IOrganizationOwned
     public string Name { get; set; } = string.Empty;
     public string? Email { get; set; }
     public string? Phone { get; set; }
-    /// <summary>Setor interno da organizacao ao qual o voluntario pertence.</summary>
-    public VolunteerSector Sector { get; set; }
+    /// <summary>Setor do nucleo ao qual o voluntario pertence (vazio: sem setor).</summary>
+    public Guid? SectorId { get; set; }
+    public Sector? Sector { get; set; }
     /// <summary>Competencias e habilidades do voluntario.</summary>
     public string? Skills { get; set; }
     public string? Notes { get; set; }

@@ -57,8 +57,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   mensagens em inglês que o próprio ASP.NET gera (JSON em formato errado) não viram `message`: dê sempre um
   `ErrorMessage` em português aos atributos de validação.
 - **Núcleos (multi-tenant):** `Organization` é o núcleo. No fim de `OnModelCreating` do `EsfDbContext` há um filtro
-  global por núcleo em cada tabela, usando `CurrentOrganizationId` (claim `org` do JWT). `Volunteer`, `ProjectProgram`
-  e `Project` implementam `IOrganizationOwned` e recebem o núcleo sozinhos no `SaveChanges`; `User` e `AuditEntry`
+  global por núcleo em cada tabela, usando `CurrentOrganizationId` (claim `org` do JWT). `Volunteer`, `ProjectProgram`,
+  `Project`, `Sector` e `Tag` implementam `IOrganizationOwned` e recebem o núcleo sozinhos no `SaveChanges`; `User` e `AuditEntry`
   também guardam `OrganizationId`, preenchido à mão (`User` fica sem núcleo na conta só nacional); as demais filtram
   pela navegação até o pai (`x.Project!.OrganizationId`…). Ao criar entidade nova:
   inclua o filtro e um caso em `Esf.Api.Tests` (`TwoNucleos` tem um registro de cada tabela em dois núcleos).
@@ -101,6 +101,14 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 - **Tarefa arquivada:** `Activity.ArchivedAt` preenchido. O filtro global da `Activity` esconde a arquivada (e, pela
   navegação, o checklist, os comentários, os seguidores e as contas dela) de toda consulta; só quem liga
   `IncludeArchivedActivities` a vê (lista "Arquivadas", abrir e restaurar). Excluir de vez só vale para a arquivada.
+- **Setores e etiquetas:** os dois são listas do núcleo com nome e cor (chave da paleta de `ProgramAppearance`).
+  `Sector` (`SectorService`, `/api/sectors`): um por voluntário e um por tarefa (`SectorId` opcional; excluir o setor
+  deixa os dois sem setor), com `AutoInclude` para o nome e a cor virem sempre junto; núcleo novo recebe
+  `SectorDefaults`. Na tarefa nova sem projeto e sem setor, vale o setor de quem cria. `Tag` (`TagService`,
+  `/api/tags`): várias por tarefa (`ActivityTags`) e por projeto (`ProjectTags`), gravadas por `TagService.ApplyAsync`
+  a partir de `TagIds` (ausente: não mexe). Qualquer pessoa cria etiqueta; renomear, trocar a cor e excluir, e tudo
+  nos setores, pedem `ManageProjects`. Não há mais tipo "visita": é uma tarefa com a etiqueta "Visita" (a migração
+  `VisitaViraEtiqueta` converteu as antigas).
 - **Avisos (sininho, sem e-mail):** vão para voluntários (`NotificationService`). Quem segue fica em
   `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
   responsável segue a tarefa, o responsável pelo projeto segue o projeto. O `ReminderWorker` (`BackgroundService`, de

@@ -9,9 +9,9 @@ public record SearchProgramDto(Guid Id, string Name, string Icon, string Color, 
 
 /// <summary>ProjectId e ProjectName vazios: tarefa so do setor.</summary>
 public record SearchActivityDto(Guid Id, string Title, Guid? ProjectId, string? ProjectName, ActivityStatus Status,
-    VolunteerSector Sector);
+    SectorDto? Sector);
 
-public record SearchVolunteerDto(Guid Id, string Name, VolunteerSector Sector, string? PhotoUrl);
+public record SearchVolunteerDto(Guid Id, string Name, SectorDto? Sector, string? PhotoUrl);
 
 /// <summary>Relato de andamento: trecho do texto em volta do que foi buscado.</summary>
 public record SearchUpdateDto(Guid Id, Guid ProjectId, string ProjectName, DateTime CreatedAt, string Snippet);

@@ -115,7 +115,7 @@ public class SpreadsheetTests
                 ["Nome*"] = "Rodrigo Teixeira", ["E-mail"] = "Rodrigo.Teixeira@gmail.com", ["Situação*"] = "Ex-membro",
                 ["Entrou em"] = "03/2019", ["Saiu em"] = new DateTime(2022, 12, 31), ["Competências"] = "Engenharia civil"
             },
-            new() { ["Nome*"] = "Patrícia Lemos", ["Situação*"] = "Ativo", ["Aniversário (dia/mês)"] = "25/04" },
+            new() { ["Nome*"] = "Patrícia Lemos", ["Situação*"] = "Ativo", ["Aniversário (dia/mês)"] = "25/04", ["Setor"] = "projetos" },
             new() { ["Nome*"] = "Sem situação" });
         file = Fill(file, SpreadsheetLayout.ProjectsSheet,
             new()
@@ -178,7 +178,9 @@ public class SpreadsheetTests
             Assert.Equal(new[] { (new DateOnly(2019, 3, 1), VolunteerStatus.Ativo), (new DateOnly(2023, 1, 1), VolunteerStatus.ExMembro) },
                 history.Select(h => (h.StartsOn, h.Status!.Value)));
             var patricia = await db.Volunteers.SingleAsync(v => v.Name == "Patrícia Lemos");
-            Assert.Equal((25, 4, VolunteerSector.Projetos), (patricia.BirthDay!.Value, patricia.BirthMonth!.Value, patricia.Sector));
+            // Setor pelo nome do setor do nucleo, sem diferenca de maiusculas; em branco, sem setor.
+            Assert.Equal((25, 4, f.A.SectorId), (patricia.BirthDay!.Value, patricia.BirthMonth!.Value, patricia.SectorId));
+            Assert.Null((await db.Volunteers.SingleAsync(v => v.Name == "Rodrigo Teixeira")).SectorId);
             Assert.False(await db.Volunteers.AnyAsync(v => v.Name == "Sem situação"));
         }
 

@@ -15,7 +15,17 @@ export type ActivityStatus = G.ActivityStatus;
 /** Na tela, Alta e "Urgente" e o resto e normal (Baixa nao e mais usada). */
 export type ActivityPriority = G.ActivityPriority;
 
-export type VolunteerSector = G.VolunteerSector;
+/** Setor do nucleo (nome e cor), na tarefa e no voluntario. A lista fica em Configuracoes > Setores. */
+export type Sector = G.SectorDto;
+
+/** Setor na lista de Configuracoes, com quantos voluntarios e tarefas estao nele. */
+export type SectorListItem = G.SectorListItemDto;
+
+/** Etiqueta do nucleo (nome e cor), varias por tarefa e por projeto. */
+export type Tag = G.TagDto;
+
+/** Etiqueta na lista do nucleo, com quantas tarefas e projetos a usam. */
+export type TagListItem = G.TagListItemDto;
 
 export type VolunteerStatus = G.VolunteerStatus;
 
@@ -128,16 +138,6 @@ export type ProjectListItem = G.ProjectListItemDto;
 
 export type Activity = G.ActivityDto;
 
-/** Tarefa comum ou visita (dia, turno e duas pessoas: responsavel e acompanhante). */
-export type ActivityKind = G.ActivityKind;
-
-/** Sugestoes para uma visita: turnos com mais gente livre e as pessoas na ordem sugerida. */
-export type VisitSuggestions = G.VisitSuggestionsDto;
-
-export type VisitCandidate = G.VisitCandidateDto;
-
-export type VisitSlot = G.VisitSlotDto;
-
 /** Passo do checklist; pode ter quem cuida e prazo. */
 export type ChecklistItem = G.ChecklistItemDto;
 
@@ -189,7 +189,7 @@ export type VolunteerLoad = G.VolunteerLoadDto;
 
 export type WeekDay = G.WeekDay;
 
-/** Turno do dia: na grade de disponibilidade e no horario da visita. */
+/** Turno do dia, na grade de disponibilidade. */
 export type Shift = G.Shift;
 
 export type TransportMode = G.TransportMode;
@@ -299,33 +299,32 @@ export interface SaveProjectPayload {
   color?: string | null;
   /** So na criacao: usa o modelo do programa. */
   useTemplate?: boolean;
+  /** Etiquetas do projeto (todas; ausente: nao mexe). */
+  tagIds?: string[] | null;
 }
 
 export interface SaveActivityPayload {
   /** Vazio: a tarefa e so do setor. Ao salvar uma tarefa existente, muda o projeto (os anexos vao junto). */
   projectId: string | null;
-  /** Setor que cuida da tarefa. */
-  sector: VolunteerSector;
+  /** Setor que cuida da tarefa (vazio: sem setor; na tarefa nova sem projeto, vale o de quem cria). */
+  sectorId: string | null;
   title: string;
   description: string | null;
   assignedVolunteerId: string | null;
   status: ActivityStatus;
   priority: ActivityPriority;
-  /** Na visita, o dia dela (obrigatorio). */
   dueDate: string | null;
   blockedReason: string | null;
-  kind: ActivityKind;
-  /** So na visita: turno (obrigatorio), hora "14:30" (opcional) e o acompanhante (obrigatorio). */
-  visitShift: Shift | null;
-  visitTime: string | null;
-  companionVolunteerId: string | null;
+  /** Etiquetas da tarefa (todas; ausente: nao mexe). */
+  tagIds?: string[] | null;
 }
 
 export interface SaveVolunteerPayload {
   name: string;
   email: string | null;
   phone: string | null;
-  sector: VolunteerSector;
+  /** Vazio: sem setor. */
+  sectorId: string | null;
   skills: string | null;
   notes: string | null;
   status: VolunteerStatus;
@@ -337,6 +336,12 @@ export interface SaveVolunteerPayload {
   deactivateAccess?: boolean;
   /** Saindo do nucleo (Inativo ou Ex-membro): as tarefas em aberto ficam sem responsavel. */
   releaseTasks?: boolean;
+}
+
+/** Etiqueta ou setor: nome e uma das cores de utils/programs.ts. */
+export interface SaveLabelPayload {
+  name: string;
+  color: string;
 }
 
 export interface SaveProgramPayload {
@@ -442,6 +447,8 @@ export interface ProjectFilters {
   onlyLate?: boolean;
   /** So os parados (em andamento, sem relato ha mais de 30 dias). */
   onlyStale?: boolean;
+  /** So os projetos com esta etiqueta. */
+  tagId?: string;
   includeArchived?: boolean;
   sort?: string;
 }

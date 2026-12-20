@@ -106,21 +106,27 @@ public class McpWriteToolsTests
         await using var db = f.Context(ai);
         var tools = WriteTools(db, ai);
 
-        var post = await tools.CriarTarefa("Post sobre o mutirão", setor: VolunteerSector.Comunicacao);
+        await new SectorService(db).CreateAsync(new Dtos.SaveSectorRequest { Name = "Comunicação" });
+        // O setor vai pelo nome, sem diferenca de acento.
+        var post = await tools.CriarTarefa("Post sobre o mutirão", setor: "comunicacao");
         Assert.Null(post.ProjetoId);
-        Assert.Equal(VolunteerSector.Comunicacao, post.Setor);
+        Assert.Equal("Comunicação", post.Setor);
 
         // Mudar so o setor mantem o resto (inclusive ficar sem projeto).
-        var moved = await tools.AtualizarTarefa(post.Id, setor: VolunteerSector.Gestao);
-        Assert.Equal(VolunteerSector.Gestao, moved.Setor);
+        var moved = await tools.AtualizarTarefa(post.Id, setor: "Projetos");
+        Assert.Equal("Projetos", moved.Setor);
         Assert.Null(moved.ProjetoId);
         Assert.Equal("Post sobre o mutirão", moved.Titulo);
+        Assert.Equal("Projetos", (await tools.AtualizarTarefa(post.Id, titulo: "Post do mutirão")).Setor);
 
         var read = McpReadToolsTests.ReadTools(db, ai);
-        Assert.Equal(post.Id, Assert.Single(await read.ListarTarefas(setor: VolunteerSector.Gestao)).Id);
+        Assert.Equal(post.Id, Assert.Single(await read.ListarTarefas(setor: "Projetos")).Id);
         Assert.Equal(post.Id, Assert.Single(await read.ListarTarefas(semProjeto: true)).Id);
         Assert.Equal(f.A.ActivityId, Assert.Single(await read.ListarTarefas(semProjeto: false)).Id);
-        Assert.Empty(await read.ListarTarefas(setor: VolunteerSector.Financeiro));
+        Assert.Empty(await read.ListarTarefas(setor: "Comunicação"));
+        // Setor que nao existe: o erro diz quais existem.
+        var unknown = await Assert.ThrowsAsync<McpException>(() => read.ListarTarefas(setor: "Financeiro"));
+        Assert.Contains("Comunicação, Projetos", unknown.Message);
     }
 
     [Fact]

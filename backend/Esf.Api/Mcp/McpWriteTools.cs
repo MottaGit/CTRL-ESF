@@ -45,8 +45,8 @@ public class McpWriteTools
     public Task<TarefaView> CriarTarefa(
         [Description("Título (3 a 200 letras).")] string titulo,
         [Description("Id do projeto. Vazio: a tarefa é só do setor.")] Guid? projetoId = null,
-        [Description("Setor que cuida: Projetos, Juridico, Pessoas, Comunicacao, Qualidade, Financeiro ou Gestao. " +
-                     "Vazio: o setor de quem está conectado.")] VolunteerSector? setor = null,
+        [Description("Setor que cuida, pelo nome (como em Configurações › Setores do núcleo). Vazio: na tarefa sem " +
+                     "projeto, o setor de quem está conectado.")] string? setor = null,
         [Description("Descrição.")] string? descricao = null,
         [Description("Id do voluntário responsável (veja a equipe em ver_projeto).")] Guid? responsavelId = null,
         [Description("Prazo (AAAA-MM-DD).")] DateOnly? prazo = null,
@@ -61,9 +61,8 @@ public class McpWriteTools
             Status = ActivityStatus.AFazer,
             Priority = urgente ? ActivityPriority.Alta : ActivityPriority.Media,
             DueDate = prazo,
-            Kind = ActivityKind.Tarefa,
             ProjectId = projetoId,
-            Sector = setor
+            SectorId = await McpReadTools.SectorIdAsync(_db, setor)
         });
         return TarefaView.From(await _activities.CreateAsync(request));
     });
@@ -80,8 +79,8 @@ public class McpWriteTools
         [Description("Prazo novo (AAAA-MM-DD).")] DateOnly? prazo = null,
         [Description("Tirar o prazo.")] bool semPrazo = false,
         [Description("Urgente (true) ou normal (false).")] bool? urgente = null,
-        [Description("Setor novo: Projetos, Juridico, Pessoas, Comunicacao, Qualidade, Financeiro ou Gestao.")]
-        VolunteerSector? setor = null) => McpRun.Do(async () =>
+        [Description("Setor novo, pelo nome (como em Configurações › Setores do núcleo).")]
+        string? setor = null) => McpRun.Do(async () =>
     {
         _access.RequireWrite();
         var current = await McpReadTools.FindActivityAsync(_activities, tarefaId);
@@ -94,12 +93,8 @@ public class McpWriteTools
             Priority = urgente is { } urgent ? (urgent ? ActivityPriority.Alta : ActivityPriority.Media) : current.Priority,
             DueDate = semPrazo ? null : prazo ?? current.DueDate,
             BlockedReason = current.BlockedReason,
-            Kind = current.Kind,
-            VisitShift = current.VisitShift,
-            VisitTime = current.VisitTime,
-            CompanionVolunteerId = current.CompanionVolunteerId,
             ProjectId = current.ProjectId,
-            Sector = setor ?? current.Sector
+            SectorId = setor is null ? current.Sector?.Id : await McpReadTools.SectorIdAsync(_db, setor)
         });
         return TarefaView.From(await _activities.UpdateAsync(tarefaId, request));
     });

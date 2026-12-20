@@ -20,7 +20,7 @@ public class VolunteersController : ControllerBase
     public async Task<ActionResult<List<VolunteerDto>>> List(
         [FromQuery] string? search,
         [FromQuery] bool onlyActive = false,
-        [FromQuery] VolunteerSector? sector = null)
+        [FromQuery] Guid? sector = null)
         => Ok(await _volunteers.ListAsync(search, onlyActive, sector));
 
     /// <summary>Situacao e tarefas em aberto de cada voluntario (formulario da tarefa, ao escolher o responsavel).</summary>

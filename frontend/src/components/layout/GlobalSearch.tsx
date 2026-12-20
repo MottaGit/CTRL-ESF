@@ -4,7 +4,7 @@ import { searchApi } from '../../api/endpoints';
 import { isTyping, modalOpen } from '../../utils/keyboard';
 import { projectTasksPath, taskPath } from '../tasks/taskUtils';
 import type { SearchResults } from '../../types/api';
-import { activityStatusLabel, formatDate, projectStatusLabel, sectorLabel } from '../../utils/format';
+import { activityStatusLabel, formatDate, projectStatusLabel } from '../../utils/format';
 import { ProgramMark } from '../programs/ProgramMark';
 import { Avatar } from '../ui/Avatar';
 import { IconClose, IconComment, IconSearch } from '../ui/Icons';
@@ -36,7 +36,7 @@ function flatten(results: SearchResults): ResultItem[] {
       key: `a-${a.id}`,
       group: 'Tarefas',
       label: a.title,
-      meta: `${a.projectName ?? `Setor ${sectorLabel(a.sector)}`} · ${activityStatusLabel(a.status)}`,
+      meta: `${a.projectName ?? (a.sector ? `Setor ${a.sector.name}` : 'Sem projeto')} · ${activityStatusLabel(a.status)}`,
       to: a.projectId ? projectTasksPath(a.projectId, { tarefa: a.id }) : taskPath(a.id),
       icon: <span className="global-search__glyph">✓</span>
     })),
@@ -44,7 +44,7 @@ function flatten(results: SearchResults): ResultItem[] {
       key: `v-${v.id}`,
       group: 'Voluntários',
       label: v.name,
-      meta: sectorLabel(v.sector),
+      meta: v.sector ? `Setor ${v.sector.name}` : 'Voluntário',
       to: `/voluntarios/${v.id}`,
       icon: <Avatar name={v.name} photoUrl={v.photoUrl} size={26} />
     })),

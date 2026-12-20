@@ -34,19 +34,6 @@ public enum ActivityPriority
     Alta = 2
 }
 
-/// <summary>Setor interno da organizacao: o do voluntario e o que cuida de cada tarefa.</summary>
-public enum VolunteerSector
-{
-    Projetos = 0,
-    Juridico = 1,
-    Pessoas = 2,
-    Comunicacao = 3,
-    Qualidade = 4,
-    Financeiro = 5,
-    /// <summary>Gestao do nucleo: coordenacao, reunioes, planejamento.</summary>
-    Gestao = 6
-}
-
 public enum VolunteerStatus
 {
     Ativo = 0,
@@ -171,13 +158,6 @@ public enum SignedDocumentKind
     BeneficiaryImageAuthorization = 1
 }
 
-/// <summary>Tipo da tarefa: a visita tem dia, turno e sempre duas pessoas (responsavel e acompanhante).</summary>
-public enum ActivityKind
-{
-    Tarefa = 0,
-    Visita = 1
-}
-
 /// <summary>Dia da semana na grade de disponibilidade (comeca na segunda, como a grade da tela).</summary>
 public enum WeekDay
 {
@@ -190,32 +170,12 @@ public enum WeekDay
     Domingo = 6
 }
 
-/// <summary>Turno do dia: na grade de disponibilidade e no horario da visita.</summary>
+/// <summary>Turno do dia, na grade de disponibilidade do voluntario.</summary>
 public enum Shift
 {
     Manha = 0,
     Tarde = 1,
     Noite = 2
-}
-
-/// <summary>Como o turno da visita fica para a pessoa, pela grade de disponibilidade dela.</summary>
-public enum VisitAvailability
-{
-    /// <summary>Marcou o turno como livre.</summary>
-    Livre = 0,
-    /// <summary>Nunca preencheu a grade.</summary>
-    NaoInformou = 1,
-    /// <summary>Preencheu a grade sem esse turno.</summary>
-    Ocupado = 2
-}
-
-/// <summary>Meio considerado no tempo estimado ate a obra (ver VisitTravel).</summary>
-public enum TravelMode
-{
-    Carro = 0,
-    TransportePublico = 1,
-    /// <summary>Perto o bastante para andar ser mais rapido que esperar o onibus.</summary>
-    APe = 2
 }
 
 /// <summary>Como o voluntario costuma se deslocar ate as obras.</summary>

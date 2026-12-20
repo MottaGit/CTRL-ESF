@@ -64,6 +64,7 @@ public partial class SpreadsheetService
             Projects = projects,
             Volunteers = volunteers,
             VolunteerNames = await VolunteerNamesAsync(_db),
+            Sectors = await SectorService.NamesAsync(_db),
             SpecificIndicators = SpecificLabels(programs)
         });
 
@@ -99,6 +100,7 @@ public partial class SpreadsheetService
             Nationals = await NationalColumnsAsync(_db),
             Programs = programs,
             VolunteerNames = await VolunteerNamesAsync(_db),
+            Sectors = await SectorService.NamesAsync(_db),
             SpecificIndicators = SpecificLabels(programs)
         });
         return (content, $"{Slug(nucleo)}-modelo-importacao.xlsx");
@@ -270,7 +272,7 @@ public partial class SpreadsheetService
                     v.Name,
                     v.Email,
                     v.Phone,
-                    v.Sector,
+                    v.Sector?.Name,
                     v.Status,
                     started.Count > 0 ? started[0].StartsOn : null,
                     left,

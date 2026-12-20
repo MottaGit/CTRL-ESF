@@ -9,6 +9,7 @@ import { NO_PROGRAM } from '../components/programs/ProgramPicker';
 import { PublicPageDialog } from '../components/programs/PublicPageDialog';
 import { ProjectFormModal } from '../components/projects/ProjectFormModal';
 import { StatusBadge } from '../components/ui/Badge';
+import { TagChips } from '../components/ui/LabelChip';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
 import { FilterSheet } from '../components/ui/FilterSheet';
@@ -32,6 +33,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Program, ProjectDetail, ProjectListItem, ProjectStatus, Volunteer } from '../types/api';
 import { PROJECT_STATUSES, coverageLabel, formatDateTime, formatNumber, projectStatusLabel, timeAgo } from '../utils/format';
+import { labelFromParam, useTags } from '../utils/labels';
 import { rememberProjectsQuery } from '../utils/listState';
 import { useLatestRequest } from '../utils/useLatestRequest';
 
@@ -115,10 +117,12 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
   // Lista ou mapa: os mesmos filtros valem para os dois.
   const showMap = searchParams.get('exibir') === 'mapa';
   const focusId = searchParams.get('foco');
+  const tags = useTags();
+  const tagId = labelFromParam(tags, searchParams.get('etiqueta'));
 
   const [search, setSearch] = useState(debouncedSearch);
   // O botao Filtros conta o que esta no painel (a ordenacao nao conta como filtro; a busca fica a mostra na barra).
-  const sheetFilters = [programId, status, onlyLate, includeArchived].filter(Boolean).length;
+  const sheetFilters = [programId, status, tagId, onlyLate, includeArchived].filter(Boolean).length;
 
   const [formProject, setFormProject] = useState<ProjectDetail | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -148,6 +152,7 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
         sort,
         onlyLate,
         onlyStale,
+        tagId,
         includeArchived,
         memberVolunteerId: onlyMine && myVolunteerId ? myVolunteerId : undefined
       });
@@ -157,7 +162,7 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [startRequest, debouncedSearch, status, programId, sort, onlyLate, onlyStale, includeArchived, onlyMine, myVolunteerId]);
+  }, [startRequest, debouncedSearch, status, programId, sort, onlyLate, onlyStale, tagId, includeArchived, onlyMine, myVolunteerId]);
 
   const loadPrograms = useCallback(() => {
     programsApi
@@ -284,6 +289,9 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
           }
         : null,
       status ? { key: 'status', label: projectStatusLabel(status), clear: { status: null } } : null,
+      tagId
+        ? { key: 'etiqueta', label: tags.find((tag) => tag.id === tagId)?.name ?? 'Etiqueta', clear: { etiqueta: null } }
+        : null,
       onlyLate ? { key: 'atrasados', label: 'Só atrasados', clear: { atrasados: null } } : null,
       includeArchived ? { key: 'arquivados', label: 'Com arquivados', clear: { arquivados: null } } : null,
       onlyStale
@@ -294,7 +302,7 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
 
   function clearFilters() {
     setSearch('');
-    updateParams({ busca: null, programa: null, status: null, atrasados: null, arquivados: null, parados: null });
+    updateParams({ busca: null, programa: null, status: null, etiqueta: null, atrasados: null, arquivados: null, parados: null });
   }
 
   const searchField = (id: string) => (
@@ -409,6 +417,19 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
               ))}
             </Select>
           </Field>
+
+          {tags.length > 0 || tagId ? (
+            <Field label="Etiqueta" htmlFor="project-tag">
+              <Select id="project-tag" value={tagId} onChange={(event) => updateParams({ etiqueta: event.target.value || null })}>
+                <option value="">Todas as etiquetas</option>
+                {tags.map((tag) => (
+                  <option key={tag.id} value={tag.id}>
+                    {tag.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
 
           {!showMap ? (
             <Field label="Ordenar por" htmlFor="project-sort">
@@ -577,6 +598,11 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
                                 {/* Atraso em texto vermelho, como o prazo das tarefas: o status fica num selo so. */}
                                 {project.isLate ? <span className="late-text"> · prazo vencido</span> : null}
                               </div>
+                              {project.tags.length > 0 ? (
+                                <div className="mt-4">
+                                  <TagChips tags={project.tags} />
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                         </td>

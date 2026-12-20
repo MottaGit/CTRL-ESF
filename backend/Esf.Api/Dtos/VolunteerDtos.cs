@@ -16,7 +16,7 @@ public record VolunteerDto(
     string Name,
     string? Email,
     string? Phone,
-    VolunteerSector Sector,
+    SectorDto? Sector,
     string? Skills,
     string? Notes,
     VolunteerStatus Status,
@@ -92,7 +92,7 @@ public record ProjectVolunteerDto(
     string Name,
     string? Email,
     string? Phone,
-    VolunteerSector Sector,
+    SectorDto? Sector,
     string? RoleInProject,
     DateTime JoinedAt,
     string? PhotoUrl);
@@ -110,8 +110,8 @@ public class SaveVolunteerRequest
     [StringLength(40)]
     public string? Phone { get; set; }
 
-    [Required(ErrorMessage = "Selecione o setor.")]
-    public VolunteerSector? Sector { get; set; }
+    /// <summary>Setor da pessoa (vazio: sem setor).</summary>
+    public Guid? SectorId { get; set; }
 
     public string? Skills { get; set; }
     public string? Notes { get; set; }

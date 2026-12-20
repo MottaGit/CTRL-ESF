@@ -13,18 +13,27 @@ acesso liberado pelo núcleo.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das
-  tarefas, as visitas e o início e a previsão de término dos projetos abertos (atrasado em vermelho); "Minhas" mostra
-  só as tarefas e os projetos da pessoa. Arrastar uma tarefa para outro dia muda o prazo (com Desfazer), o "+" de um
-  dia cria uma tarefa com aquele prazo, e as sem prazo ficam embaixo para ganhar um dia. Endereço `/agenda`
-  (`?de`, `?escala=semana`, `?dia`, `?tarefa`); o antigo `/tarefas?visao=calendario` leva para lá.
+  tarefas e o início e a previsão de término dos projetos abertos (atrasado em vermelho); "Minhas" mostra só as tarefas
+  e os projetos da pessoa, e uma etiqueta filtra as duas coisas. Arrastar uma tarefa para outro dia muda o prazo (com
+  Desfazer), o "+" de um dia cria uma tarefa com aquele prazo, e as sem prazo ficam embaixo para ganhar um dia.
+  Endereço `/agenda` (`?de`, `?escala=semana`, `?dia`, `?etiqueta`, `?tarefa`); o antigo
+  `/tarefas?visao=calendario` leva para lá.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
   metas e resultados somados. O programa é opcional; o projeto sem programa escolhe o próprio ícone e cor.
 - **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban, com criação rápida no fim da
-  coluna), com responsável, prazo, checklist (cada item com
-  responsável e prazo, e "Virar tarefa"), anexos, comentários com menção, linha do tempo do que mudou e visitas.
+  coluna), com responsável, prazo, etiquetas, checklist (cada item com responsável e prazo, e "Virar tarefa"), anexos,
+  comentários com menção e linha do tempo do que mudou. Filtros na URL: `?setor` e `?etiqueta` (pelo id; o
+  `?setor=Nome` dos links antigos ainda vale), além de projeto, programa, responsável e recorte.
   "Nova tarefa" em qualquer tela (tecla C); responsável, prazo e urgência mudam pelo "⋯" da linha ou do cartão.
   Tarefa se arquiva (com Desfazer) e volta pelo filtro "Arquivadas"; só a coordenação exclui de vez, e só a
   arquivada. A aba Tarefas do projeto resume e abre a tela Tarefas filtrada pelo projeto.
+- **Etiquetas e setores:** cada núcleo tem a própria lista de etiquetas (nome e cor), e uma tarefa ou um projeto
+  pode ter várias. Qualquer pessoa cria uma etiqueta digitando no campo Etiquetas; ela aparece nos cartões e nas listas
+  e filtra Tarefas, Projetos e Agenda. Visita à obra ou à família é uma tarefa com a etiqueta "Visita". Os setores
+  (Comunicação, Pessoas…) são as equipes do núcleo, também com cor: cada voluntário e cada tarefa sem projeto ficam
+  num deles (ou em nenhum). A coordenação cria, renomeia, troca a cor e exclui setores e etiquetas em
+  Configurações › Setores e › Etiquetas; excluir tira de quem usava, sem apagar tarefa, projeto nem pessoa. Núcleo novo
+  começa com os sete setores de antes (Projetos, Jurídico, Pessoas, Comunicação, Qualidade, Financeiro e Gestão).
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.
@@ -49,8 +58,8 @@ Vários núcleos (Porto Alegre, Curitiba…) usam a mesma plataforma, e cada um 
 | Perfil | O que pode fazer |
 | --- | --- |
 | **Administrador** | tudo no núcleo, inclusive usuários, configurações e exclusão de projetos |
-| **Coordenador** | criar e editar projetos, programas, voluntários e indicadores; dar acesso a voluntários; excluir de vez tarefas arquivadas |
-| **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; registros de andamento, indicadores e arquivos |
+| **Coordenador** | criar e editar projetos, programas, voluntários, indicadores, setores e etiquetas; dar acesso a voluntários; excluir de vez tarefas arquivadas |
+| **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; criar etiquetas; registros de andamento, indicadores e arquivos |
 | **Gestão nacional** | área Nacional: núcleos, indicadores nacionais e painel consolidado |
 
 ## Tecnologia

@@ -59,4 +59,7 @@ public class Project : IOrganizationOwned
     public ICollection<ProjectFile> Files { get; set; } = new List<ProjectFile>();
     public ICollection<ProjectVolunteer> Volunteers { get; set; } = new List<ProjectVolunteer>();
     public ICollection<ProjectUpdate> Updates { get; set; } = new List<ProjectUpdate>();
+
+    /// <summary>Etiquetas do nucleo marcadas no projeto.</summary>
+    public ICollection<ProjectTag> Tags { get; set; } = new List<ProjectTag>();
 }

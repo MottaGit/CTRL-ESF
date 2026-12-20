@@ -70,7 +70,6 @@ export function NewTaskHost() {
       // Projeto pausado ou encerrado (pedido da propria pagina dele) nao esta na lista: fica fixo.
       projects={projectId && !projects.some((project) => project.id === projectId) ? undefined : projects}
       activity={null}
-      initialKind={request.kind}
       initialDueDate={request.dueDate}
       onClose={() => setRequest(null)}
       onSaved={() => {

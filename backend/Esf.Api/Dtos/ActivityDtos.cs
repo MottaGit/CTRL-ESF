@@ -33,17 +33,12 @@ public record ActivityDto(
     // Icone e cor do programa (preenchidos quando o projeto e seu programa foram carregados).
     string? ProgramIcon,
     string? ProgramColor,
-    // Visita: dia (DueDate), turno, hora opcional e a segunda pessoa (acompanhante).
-    ActivityKind Kind,
-    Shift? VisitShift,
-    string? VisitTime,
-    Guid? CompanionVolunteerId,
-    string? CompanionVolunteerName,
-    string? CompanionVolunteerPhotoUrl,
     // Setor que cuida da tarefa.
-    VolunteerSector Sector,
+    SectorDto? Sector,
     // Arquivada em (null: valendo). A arquivada so aparece na lista "Arquivadas" e aberta por link.
-    DateTime? ArchivedAt);
+    DateTime? ArchivedAt,
+    // Etiquetas do nucleo marcadas na tarefa, por nome.
+    IReadOnlyList<TagDto> Tags);
 
 public record ChecklistItemDto(
     Guid Id,
@@ -83,7 +78,7 @@ public record MyChecklistItemDto(
     string ActivityTitle,
     Guid? ProjectId,
     string? ProjectName,
-    VolunteerSector Sector);
+    SectorDto? Sector);
 
 /// <summary>Quem cuida do passo e o prazo dele; vazio tira.</summary>
 public class PlanChecklistItemRequest
@@ -157,8 +152,10 @@ public class SaveActivityRequest
     /// <summary>Projeto da tarefa; vazio, a tarefa e so do setor. Ao salvar uma tarefa existente, muda o projeto.</summary>
     public Guid? ProjectId { get; set; }
 
-    /// <summary>Setor que cuida da tarefa. Vazio: na tarefa nova, o de quem cria; na existente, fica o que estava.</summary>
-    public VolunteerSector? Sector { get; set; }
+    /// <summary>
+    /// Setor que cuida da tarefa (vazio: sem setor). So na tarefa nova sem projeto e sem setor vale o de quem cria.
+    /// </summary>
+    public Guid? SectorId { get; set; }
 
     [Required(ErrorMessage = "Informe o título da tarefa.")]
     [StringLength(200, MinimumLength = 3, ErrorMessage = "O título deve ter entre 3 e 200 caracteres.")]
@@ -179,16 +176,8 @@ public class SaveActivityRequest
     [StringLength(300, ErrorMessage = "Descreva o bloqueio em até 300 caracteres.")]
     public string? BlockedReason { get; set; }
 
-    /// <summary>Tarefa comum (padrao) ou visita: a visita pede dia (DueDate), turno e duas pessoas diferentes.</summary>
-    public ActivityKind Kind { get; set; } = ActivityKind.Tarefa;
-
-    public Shift? VisitShift { get; set; }
-
-    [RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$", ErrorMessage = "Informe a hora da visita como 14:30.")]
-    public string? VisitTime { get; set; }
-
-    /// <summary>Segunda pessoa da visita (ignorada nas tarefas comuns).</summary>
-    public Guid? CompanionVolunteerId { get; set; }
+    /// <summary>Etiquetas do nucleo da tarefa, todas (null: ficam as que estavam).</summary>
+    public List<Guid>? TagIds { get; set; }
 }
 
 public class UpdateActivityStatusRequest

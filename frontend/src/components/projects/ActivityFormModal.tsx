@@ -6,46 +6,30 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type {
   Activity,
-  ActivityKind,
   ActivityPriority,
   ActivityStatus,
   ProjectVolunteer,
   SaveActivityPayload,
-  Shift,
+  Tag,
   Volunteer,
-  VolunteerLoad,
-  VolunteerSector
+  VolunteerLoad
 } from '../../types/api';
-import {
-  ACTIVITY_STATUSES,
-  SENSITIVE_DATA_HINT,
-  SHIFTS,
-  VOLUNTEER_SECTORS,
-  activityStatusLabel,
-  daysFromToday,
-  emptyToNull,
-  formatDateTime,
-  sectorLabel,
-  shiftLabel,
-  visitWhenLabel,
-  volunteerStatusLabel
-} from '../../utils/format';
-import { VisitBadge } from '../tasks/TaskPeople';
-import { payloadOf, peopleOf, taskPath } from '../tasks/taskUtils';
-import { Avatar } from '../ui/Avatar';
+import { SENSITIVE_DATA_HINT, daysFromToday, emptyToNull, formatDateTime, volunteerStatusLabel } from '../../utils/format';
+import { useSectors, useTags } from '../../utils/labels';
+import { emitTasksChanged } from '../../utils/taskEvents';
+import { payloadOf, taskPath } from '../tasks/taskUtils';
 import { ActivityStatusSelect } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Field, Select, TextArea, TextInput } from '../ui/Field';
 import { Alert, ConfirmDialog } from '../ui/Feedback';
-import { IconArchive, IconBell, IconCalendar, IconCheck, IconEdit, IconLink, IconRestore, IconTrash } from '../ui/Icons';
+import { IconArchive, IconBell, IconCheck, IconLink, IconRestore, IconTrash } from '../ui/Icons';
 import { InlineText } from '../ui/InlineEdit';
 import { linkify } from '../ui/Linkify';
 import { Menu, type MenuItem } from '../ui/Menu';
 import { Modal } from '../ui/Modal';
+import { TagPicker } from '../ui/TagPicker';
 import { ActivityExtras } from './ActivityExtras';
-import { VisitPlanner } from './VisitPlanner';
 import { BlockActivityDialog } from './BlockActivityDialog';
-import { emitTasksChanged } from '../../utils/taskEvents';
 
 /** Nome com a carga ao lado, na lista de responsaveis: "Ana Aumond · 3 em aberto", "Edu Grehs · afastado". */
 function ownerOptionLabel(name: string, load: VolunteerLoad | undefined) {
@@ -57,9 +41,9 @@ function ownerOptionLabel(name: string, load: VolunteerLoad | undefined) {
   return extras.length > 0 ? `${name} · ${extras.join(' · ')}` : name;
 }
 
-/** Valor do campo "Onde": "p:<id do projeto>" ou "s:<setor>" (tarefa so do setor). */
-function whereValue(projectId: string, sector: VolunteerSector) {
-  return projectId ? `p:${projectId}` : `s:${sector}`;
+/** Valor do campo "Onde": "p:<id do projeto>", "s:<id do setor>" (tarefa so do setor) ou "s:" (sem nenhum dos dois). */
+function whereValue(projectId: string | null | undefined, sectorId: string | null | undefined) {
+  return projectId ? `p:${projectId}` : `s:${sectorId ?? ''}`;
 }
 
 /** Prazo com texto, nunca so a cor (regra C5): "atrasada há 3 dias", "vence hoje", "vence amanhã". */
@@ -80,11 +64,11 @@ interface ActivityFormModalProps {
    * (pagina do projeto), o projeto fica fixo.
    */
   projects?: Array<{ id: string; name: string }>;
-  /** Tarefa nova: setor que ja vem escolhido (o filtro da tela Tarefas). Sem ele, o de quem cria. */
-  initialSector?: VolunteerSector;
+  /** Tarefa nova: id do setor que ja vem escolhido (o filtro da tela Tarefas). Sem ele, na tarefa sem projeto, o de quem cria. */
+  initialSector?: string;
+  /** Tarefa nova: etiquetas que ja vem escolhidas (o filtro da tela Tarefas). */
+  initialTagIds?: string[];
   activity: Activity | null;
-  /** Tarefa existente: abre para ler (padrao). "edit" so abre o formulario na visita; a tarefa comum se edita no lugar. */
-  initialMode?: 'view' | 'edit';
   /** Equipe do projeto: primeira opcao para atribuir a tarefa. Sem ela, a janela busca a equipe. */
   team?: ProjectVolunteer[];
   /** Voluntarios ativos da organizacao (sem a lista, a janela busca). */
@@ -99,8 +83,6 @@ interface ActivityFormModalProps {
   onExtrasChanged?: () => void;
   /** Veio de um aviso de comentario ou mencao: a janela abre ja nos comentarios. */
   focusComments?: boolean;
-  /** Tarefa nova: ja comeca como visita. */
-  initialKind?: ActivityKind;
   /** Tarefa nova: prazo que ja vem escolhido (ex.: o dia clicado no calendario). */
   initialDueDate?: string;
   /**
@@ -112,22 +94,21 @@ interface ActivityFormModalProps {
 
 /**
  * Janela da tarefa. A tarefa existente abre para ler e cada campo se edita no lugar (regra FO11): conteudo a esquerda
- * (descricao, checklist, anexos, comentarios) e propriedades a direita, com status e "Concluir" no topo. A visita, que
- * tem dia, turno e duas pessoas, ainda se edita pelo formulario. Tarefa nova abre direto no formulario curto.
+ * (descricao, checklist, anexos, comentarios) e propriedades a direita, com status e "Concluir" no topo. Tarefa nova abre
+ * direto no formulario curto.
  */
 export function ActivityFormModal({
   projectId,
   projects,
   activity,
-  initialMode,
   team,
   volunteers,
   onClose,
   onSaved,
   onExtrasChanged,
   focusComments = false,
-  initialKind = 'Tarefa',
   initialSector,
+  initialTagIds,
   initialDueDate,
   manageHistory = true
 }: ActivityFormModalProps) {
@@ -145,8 +126,8 @@ export function ActivityFormModal({
     }
   }
 
-  const openedToRead = Boolean(activity) && (initialMode !== 'edit' || activity?.kind !== 'Visita');
-  const [mode, setMode] = useState<'view' | 'edit'>(openedToRead ? 'view' : 'edit');
+  // A tarefa existente abre para ler e se edita no lugar; o formulario e so o da tarefa nova.
+  const [mode, setMode] = useState<'view' | 'create'>(activity ? 'view' : 'create');
   /** Copia da tarefa que a leitura mostra (cada campo grava na hora). */
   const [current, setCurrent] = useState<Activity | null>(activity);
   const [viewError, setViewError] = useState<string | null>(null);
@@ -162,22 +143,20 @@ export function ActivityFormModal({
   const [canFollow, setCanFollow] = useState(false);
   // Cada mudanca na janela recarrega a linha do tempo (se estiver aberta).
   const [historyVersion, setHistoryVersion] = useState(0);
+
+  // Formulario da tarefa nova.
+  const sectors = useSectors();
+  const allTags = useTags();
   const [selectedProjectId, setSelectedProjectId] = useState(projectId);
-  const [title, setTitle] = useState(activity?.title ?? '');
-  // Vazio: ainda nao escolhido (vale o de quem cria, ver effectiveSector).
-  const [sector, setSector] = useState<VolunteerSector | ''>(activity?.sector ?? initialSector ?? '');
-  const [description, setDescription] = useState(activity?.description ?? '');
-  const [assignedVolunteerId, setAssignedVolunteerId] = useState(activity?.assignedVolunteerId ?? '');
-  const [status, setStatus] = useState<ActivityStatus>(activity?.status ?? 'AFazer');
-  const [priority, setPriority] = useState<ActivityPriority>(activity?.priority ?? 'Media');
-  const [dueDate, setDueDate] = useState(activity?.dueDate?.slice(0, 10) ?? initialDueDate ?? '');
-  const [blockedReason, setBlockedReason] = useState(activity?.blockedReason ?? '');
-  // Visita: dia (o prazo), turno, hora opcional e a segunda pessoa (acompanhante).
-  const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? initialKind);
-  const [visitShift, setVisitShift] = useState<Shift | ''>(activity?.visitShift ?? '');
-  const [visitTime, setVisitTime] = useState(activity?.visitTime ?? '');
-  const [companionVolunteerId, setCompanionVolunteerId] = useState(activity?.companionVolunteerId ?? '');
-  const isVisit = kind === 'Visita';
+  const [title, setTitle] = useState('');
+  // Vazio: ainda nao escolhido (na tarefa sem projeto, vale o de quem cria, ver effectiveSector).
+  const [sector, setSector] = useState(initialSector ?? '');
+  const [description, setDescription] = useState('');
+  const [assignedVolunteerId, setAssignedVolunteerId] = useState('');
+  const [priority, setPriority] = useState<ActivityPriority>('Media');
+  const [dueDate, setDueDate] = useState(initialDueDate ?? '');
+  const [tagIds, setTagIds] = useState<string[]>(initialTagIds ?? []);
+  const chosenTags = tagIds.flatMap((id) => allTags.filter((tag) => tag.id === id));
 
   // Prazo na leitura: grava ao sair do campo (o campo de data muda a cada digito do ano).
   const [dueDraft, setDueDraft] = useState(activity?.dueDate?.slice(0, 10) ?? '');
@@ -215,29 +194,24 @@ export function ActivityFormModal({
     };
   }, [team, selectedProjectId]);
 
-  // Setor que vale enquanto ninguem escolhe: o de quem cria; sem voluntario, Projetos no projeto e Gestao fora dele.
-  const mySector = allVolunteers.find((volunteer) => volunteer.id === user?.volunteerId)?.sector;
-  // Responsavel ou acompanhante: os avisos da tarefa chegam sempre, siga ou nao.
-  const inTask =
-    Boolean(user?.volunteerId) &&
-    (current?.assignedVolunteerId === user?.volunteerId || current?.companionVolunteerId === user?.volunteerId);
-  const effectiveSector: VolunteerSector = sector || mySector || (selectedProjectId ? 'Projetos' : 'Gestao');
+  // Na tarefa sem projeto, o setor que vale enquanto ninguem escolhe e o de quem cria (o servidor faz o mesmo).
+  const mySectorId = allVolunteers.find((volunteer) => volunteer.id === user?.volunteerId)?.sector?.id ?? '';
+  const effectiveSector = sector || (selectedProjectId ? '' : mySectorId);
+  // O responsavel recebe os avisos da tarefa sempre, siga ou nao.
+  const inTask = Boolean(user?.volunteerId) && current?.assignedVolunteerId === user?.volunteerId;
 
   // A lista de projetos pode nao ter o da tarefa (projeto pausado ou concluido): ele entra no comeco.
   const projectChoices =
     projects && current?.projectId && !projects.some((project) => project.id === current.projectId)
       ? [{ id: current.projectId, name: current.projectName ?? 'Projeto atual' }, ...projects]
       : (projects ?? []);
-  const changingProject = Boolean(current) && selectedProjectId !== (current?.projectId ?? '');
 
   const teamLoading = !team && loadedTeam === null;
   const currentTeam = team ?? loadedTeam ?? [];
   const teamIds = new Set(currentTeam.map((member) => member.volunteerId));
   const others = allVolunteers.filter((volunteer) => !teamIds.has(volunteer.id));
   const outsiderSelected =
-    Boolean(selectedProjectId) &&
-    !teamLoading &&
-    [assignedVolunteerId, isVisit ? companionVolunteerId : ''].some((id) => Boolean(id) && !teamIds.has(id));
+    Boolean(selectedProjectId) && !teamLoading && Boolean(assignedVolunteerId) && !teamIds.has(assignedVolunteerId);
 
   // Carga de cada pessoa (tarefas em aberto e situacao), ao lado do nome na escolha do responsavel.
   const [load, setLoad] = useState<Map<string, VolunteerLoad> | null>(null);
@@ -249,32 +223,9 @@ export function ActivityFormModal({
       .catch(() => setLoad(new Map()));
   }, [load]);
 
-  const [projectError, setProjectError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
-  const [visitError, setVisitError] = useState<{ day?: string; shift?: string; people?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  /** Abre o formulario (visita) a partir do que a leitura mostra, que pode ter mudado campo a campo. */
-  function startEditing(nextKind?: ActivityKind) {
-    if (current) {
-      setSelectedProjectId(current.projectId ?? '');
-      setTitle(current.title);
-      setSector(current.sector);
-      setDescription(current.description ?? '');
-      setAssignedVolunteerId(current.assignedVolunteerId ?? '');
-      setStatus(current.status);
-      setPriority(current.priority);
-      setDueDate(current.dueDate?.slice(0, 10) ?? '');
-      setBlockedReason(current.blockedReason ?? '');
-      setKind(nextKind ?? current.kind);
-      setVisitShift(current.visitShift ?? '');
-      setVisitTime(current.visitTime ?? '');
-      setCompanionVolunteerId(current.companionVolunteerId ?? '');
-    }
-    setVisitError({});
-    setMode('edit');
-  }
 
   async function changeStatus(next: ActivityStatus, reason: string | null = null) {
     if (!current || next === current.status) return;
@@ -313,51 +264,29 @@ export function ActivityFormModal({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
-
-    // A visita e feita num projeto (endereco, equipe); a tarefa comum pode ficar so no setor.
-    const missingProject = isVisit && !selectedProjectId;
-    const shortTitle = title.trim().length < 3;
-    setProjectError(missingProject ? 'A visita é feita num projeto: escolha o projeto.' : null);
-    setTitleError(shortTitle ? 'Informe um título com ao menos 3 caracteres.' : null);
-    // A visita pede o dia, o turno e duas pessoas diferentes.
-    const visitProblems = isVisit
-      ? {
-          day: dueDate ? undefined : 'Informe o dia da visita.',
-          shift: visitShift ? undefined : 'Escolha o turno.',
-          people:
-            !assignedVolunteerId || !companionVolunteerId
-              ? 'A visita precisa de duas pessoas: o responsável e o acompanhante.'
-              : assignedVolunteerId === companionVolunteerId
-                ? 'Escolha duas pessoas diferentes.'
-                : undefined
-        }
-      : {};
-    setVisitError(visitProblems);
-    if (missingProject || shortTitle || Object.values(visitProblems).some(Boolean)) return;
+    if (title.trim().length < 3) {
+      setTitleError('Informe um título com ao menos 3 caracteres.');
+      return;
+    }
 
     const payload: SaveActivityPayload = {
       projectId: selectedProjectId || null,
-      sector: effectiveSector,
+      sectorId: effectiveSector || null,
       title: title.trim(),
       description: emptyToNull(description),
       assignedVolunteerId: assignedVolunteerId || null,
-      status,
+      status: 'AFazer',
       priority,
       dueDate: dueDate || null,
-      blockedReason: status === 'Bloqueada' ? emptyToNull(blockedReason) : null,
-      kind,
-      visitShift: isVisit ? visitShift || null : null,
-      visitTime: isVisit ? visitTime || null : null,
-      companionVolunteerId: isVisit ? companionVolunteerId || null : null
+      blockedReason: null,
+      tagIds
     };
 
     setSaving(true);
     try {
-      // Salvar volta para a leitura, ja atualizada; criar abre a tarefa nova, para montar o checklist e anexar.
-      const result = current
-        ? await activitiesApi.update(current.id, payload)
-        : await activitiesApi.create(payload);
-      notify(current ? 'Tarefa atualizada' : 'Tarefa criada');
+      // Criar abre a tarefa nova, para montar o checklist e anexar.
+      const result = await activitiesApi.create(payload);
+      notify('Tarefa criada');
       setCurrent(result);
       setSaved(true);
       setMode('view');
@@ -368,14 +297,20 @@ export function ActivityFormModal({
     }
   }
 
+  /** Etiquetas na leitura: mudam na hora e voltam se o servidor recusar (R4). */
+  async function saveTags(tags: Tag[]) {
+    if (!current) return;
+    const before = current.tags;
+    setCurrent({ ...current, tags });
+    const problem = await saveField({ tagIds: tags.map((tag) => tag.id) });
+    if (problem) setCurrent((latest) => (latest ? { ...latest, tags: before } : latest));
+  }
+
   /** "Assumir": a tarefa sem responsavel passa para quem esta logado (que entra na equipe, se ainda nao estava). */
   async function assume() {
     if (!current || !user?.volunteerId) return;
     const problem = await saveField({ assignedVolunteerId: user.volunteerId });
-    if (!problem) {
-      setAssignedVolunteerId(user.volunteerId);
-      notify('A tarefa agora é sua');
-    }
+    if (!problem) notify('A tarefa agora é sua');
   }
 
   /**
@@ -469,10 +404,9 @@ export function ActivityFormModal({
 
   /**
    * Opcoes de pessoa: na tarefa de projeto, a equipe primeiro, depois os demais (que entram na equipe); na tarefa so do
-   * setor, quem e do setor primeiro. A outra pessoa da visita fica de fora. Quem ja esta na tarefa e nao aparece nas
-   * listas (ex.: afastado) continua como opcao.
+   * setor, quem e do setor primeiro. Quem ja esta na tarefa e nao aparece nas listas (ex.: afastado) continua como opcao.
    */
-  function personOptions(excludeId: string, projectScoped: string, sectorScoped: VolunteerSector, keepId?: string | null, keepName?: string | null) {
+  function personOptions(projectScoped: string, sectorScoped: string, keepId?: string | null, keepName?: string | null) {
     const option = (volunteer: { id: string; name: string }) => (
       <option key={volunteer.id} value={volunteer.id}>
         {ownerOptionLabel(volunteer.name, load?.get(volunteer.id))}
@@ -480,19 +414,18 @@ export function ActivityFormModal({
     );
     const listed = (id: string) =>
       allVolunteers.some((volunteer) => volunteer.id === id) || currentTeam.some((member) => member.volunteerId === id);
-    const keep =
-      keepId && keepId !== excludeId && !listed(keepId) ? option({ id: keepId, name: keepName ?? 'Responsável atual' }) : null;
+    const keep = keepId && !listed(keepId) ? option({ id: keepId, name: keepName ?? 'Responsável atual' }) : null;
 
     if (!projectScoped) {
-      const people = allVolunteers.filter((volunteer) => volunteer.id !== excludeId);
-      const sameSector = people.filter((volunteer) => volunteer.sector === sectorScoped);
-      const rest = people.filter((volunteer) => volunteer.sector !== sectorScoped);
+      const sameSector = sectorScoped ? allVolunteers.filter((volunteer) => volunteer.sector?.id === sectorScoped) : [];
+      const rest = allVolunteers.filter((volunteer) => !sameSector.includes(volunteer));
+      const sectorName = sameSector[0]?.sector?.name ?? '';
       return (
         <>
           {keep}
-          {sameSector.length > 0 ? <optgroup label={`Setor ${sectorLabel(sectorScoped)}`}>{sameSector.map(option)}</optgroup> : null}
+          {sameSector.length > 0 ? <optgroup label={`Setor ${sectorName}`}>{sameSector.map(option)}</optgroup> : null}
           {rest.length > 0 ? (
-            <optgroup label={sameSector.length > 0 ? 'Outros setores' : 'Voluntários'}>{rest.map(option)}</optgroup>
+            <optgroup label={sameSector.length > 0 ? 'Outros voluntários' : 'Voluntários'}>{rest.map(option)}</optgroup>
           ) : null}
         </>
       );
@@ -502,21 +435,19 @@ export function ActivityFormModal({
       <>
         {keep}
         <optgroup label="Equipe do projeto">
-          {currentTeam
-            .filter((member) => member.volunteerId !== excludeId)
-            .map((member) => option({ id: member.volunteerId, name: member.name }))}
+          {currentTeam.map((member) => option({ id: member.volunteerId, name: member.name }))}
         </optgroup>
-        {others.length > 0 ? (
-          <optgroup label="Outros voluntários (entram na equipe)">
-            {others.filter((volunteer) => volunteer.id !== excludeId).map(option)}
-          </optgroup>
-        ) : null}
+        {others.length > 0 ? <optgroup label="Outros voluntários (entram na equipe)">{others.map(option)}</optgroup> : null}
       </>
     );
   }
 
-  /** Opcoes do campo "Onde": projetos e, fora da visita, os setores (tarefa sem projeto). */
-  function whereOptions(visit: boolean) {
+  /**
+   * Opcoes do campo "Onde": os projetos e os setores do nucleo (tarefa sem projeto). "Sem setor" so aparece quando e o
+   * valor atual (na tarefa nova sem projeto, o servidor poe o setor de quem cria).
+   */
+  function whereOptions(value: string, currentSectorName?: string) {
+    const unknownSector = value.length > 2 && value.startsWith('s:') && !sectors.some((item) => `s:${item.id}` === value);
     return (
       <>
         {projectChoices.length > 0 ? (
@@ -528,15 +459,15 @@ export function ActivityFormModal({
             ))}
           </optgroup>
         ) : null}
-        {visit ? null : (
-          <optgroup label="Setores (sem projeto)">
-            {VOLUNTEER_SECTORS.map((option) => (
-              <option key={option} value={`s:${option}`}>
-                {sectorLabel(option)}
-              </option>
-            ))}
-          </optgroup>
-        )}
+        <optgroup label="Setores (sem projeto)">
+          {value === 's:' ? <option value="s:">Sem setor</option> : null}
+          {unknownSector ? <option value={value}>{currentSectorName ?? 'Setor atual'}</option> : null}
+          {sectors.map((item) => (
+            <option key={item.id} value={`s:${item.id}`}>
+              {item.name}
+            </option>
+          ))}
+        </optgroup>
       </>
     );
   }
@@ -544,9 +475,9 @@ export function ActivityFormModal({
   // ---------- leitura, com edicao no lugar ----------
   if (mode === 'view' && current) {
     const done = current.status === 'Concluida';
-    const visit = current.kind === 'Visita';
     const due = dueNote(current.dueDate, done);
-    const where = current.projectName ?? `Setor ${sectorLabel(current.sector)}`;
+    const where = current.projectName ?? (current.sector ? `Setor ${current.sector.name}` : 'Sem projeto');
+    const whereNow = whereValue(current.projectId, current.sector?.id);
     // Arquivada: so leitura, com "Restaurar" (e "Excluir de vez" para a coordenacao) na faixa do topo.
     const archived = Boolean(current.archivedAt);
 
@@ -554,11 +485,6 @@ export function ActivityFormModal({
       ? [{ label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() }]
       : [
       { label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() },
-      ...(visit
-        ? [{ label: 'Editar visita', icon: <IconEdit size={15} />, onSelect: () => startEditing() }]
-        : current.projectId
-          ? [{ label: 'Marcar como visita', icon: <IconCalendar size={15} />, onSelect: () => startEditing('Visita') }]
-          : []),
       { label: 'Arquivar tarefa', icon: <IconArchive size={15} />, onSelect: () => void archive() }
     ];
 
@@ -662,35 +588,8 @@ export function ActivityFormModal({
                   </Button>
                 ) : null}
               </div>
-              {visit ? <VisitBadge activity={current} /> : null}
 
               <dl className="task-detail__props">
-                {visit ? (
-                  <>
-                    {prop(
-                      'Quando',
-                      <span className={due?.tone === 'late' ? 'task-detail__late' : undefined}>
-                        {visitWhenLabel(current.dueDate, current.visitShift, current.visitTime)}
-                      </span>
-                    )}
-                    {prop(
-                      'Quem vai',
-                      peopleOf(current).length > 0 ? (
-                        <span className="task-view__people">
-                          {peopleOf(current).map((person) => (
-                            <span key={person.id} className="task-view__person">
-                              <Avatar name={person.name} photoUrl={person.photoUrl} size={22} />
-                              {person.name}
-                            </span>
-                          ))}
-                        </span>
-                      ) : (
-                        <span className="text-muted">Ninguém marcado</span>
-                      )
-                    )}
-                  </>
-                ) : (
-                  <>
                     {prop(
                       'Responsável',
                       <div className="task-detail__control">
@@ -702,9 +601,8 @@ export function ActivityFormModal({
                         >
                           <option value="">Sem responsável</option>
                           {personOptions(
-                            '',
                             current.projectId ?? '',
-                            current.sector,
+                            current.sector?.id ?? '',
                             current.assignedVolunteerId,
                             current.assignedVolunteerName
                           )}
@@ -736,26 +634,27 @@ export function ActivityFormModal({
                       </div>,
                       'task-due'
                     )}
-                  </>
-                )}
 
                 {prop(
                   'Onde',
                   chooseProject ? (
                     <Select
                       id="task-where"
-                      value={whereValue(current.projectId ?? '', current.sector)}
+                      value={whereNow}
                       onChange={(event) => {
                         const value = event.target.value;
-                        const moved = value.startsWith('p:')
+                        const toProject = value.startsWith('p:');
+                        // Para um projeto, o setor fica como estava; para um setor, a tarefa sai do projeto.
+                        const moved = toProject
                           ? saveField({ projectId: value.slice(2) })
-                          : saveField({ projectId: null, sector: value.slice(2) as VolunteerSector });
+                          : saveField({ projectId: null, sectorId: value.slice(2) || null });
                         void moved.then((problem) => {
-                          if (!problem) notify(value.startsWith('p:') ? 'Tarefa movida para o projeto' : 'Tarefa movida para o setor');
+                          if (!problem)
+                            notify(toProject ? 'Tarefa movida para o projeto' : value.slice(2) ? 'Tarefa movida para o setor' : 'Tarefa sem setor');
                         });
                       }}
                     >
-                      {whereOptions(visit)}
+                      {whereOptions(whereNow, current.sector?.name)}
                     </Select>
                   ) : current.projectId ? (
                     // Para outra tela, a troca de pagina ja fecha a janela (fechar antes desfaria a navegacao na tela
@@ -768,10 +667,41 @@ export function ActivityFormModal({
                     >
                       {current.projectName ?? 'Abrir o projeto'}
                     </Link>
+                  ) : current.sector ? (
+                    `Setor ${current.sector.name}`
                   ) : (
-                    `Setor ${sectorLabel(current.sector)}`
+                    'Sem projeto nem setor'
                   ),
                   chooseProject ? 'task-where' : undefined
+                )}
+
+                {/* Tarefa de projeto com setor (veio de um filtro ou de antes): o setor se troca ou sai aqui. */}
+                {current.projectId && current.sector
+                  ? prop(
+                      'Setor',
+                      <Select
+                        id="task-sector"
+                        value={current.sector.id}
+                        onChange={(event) => void saveField({ sectorId: event.target.value || null })}
+                      >
+                        <option value="">Sem setor</option>
+                        {sectors.some((item) => item.id === current.sector!.id) ? null : (
+                          <option value={current.sector.id}>{current.sector.name}</option>
+                        )}
+                        {sectors.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </Select>,
+                      'task-sector'
+                    )
+                  : null}
+
+                {prop(
+                  'Etiquetas',
+                  <TagPicker id="task-tags" value={current.tags} onChange={(tags) => void saveTags(tags)} onError={setViewError} />,
+                  'task-tags'
                 )}
 
                 {!done
@@ -852,286 +782,118 @@ export function ActivityFormModal({
     );
   }
 
-  /**
-   * Escolha pela lista de sugestoes: a primeira pessoa vira o responsavel e a segunda, o acompanhante; com os dois
-   * preenchidos, troca o acompanhante. Tocar em quem ja esta escolhido tira a pessoa.
-   */
-  function pickPerson(volunteerId: string) {
-    setVisitError((errors) => ({ ...errors, people: undefined }));
-    if (volunteerId === assignedVolunteerId) setAssignedVolunteerId('');
-    else if (volunteerId === companionVolunteerId) setCompanionVolunteerId('');
-    else if (!assignedVolunteerId) setAssignedVolunteerId(volunteerId);
-    else setCompanionVolunteerId(volunteerId);
-  }
-
-  // ---------- formulario: tarefa nova (curto) ou visita ----------
+  // ---------- formulario curto da tarefa nova ----------
+  const whereNew = whereValue(selectedProjectId, effectiveSector);
   return (
     <Modal
       guardChanges
-      title={current ? (isVisit ? 'Editar visita' : 'Editar tarefa') : isVisit ? 'Nova visita' : 'Nova tarefa'}
-      size={current ? 'wide' : 'default'}
+      title="Nova tarefa"
       onClose={close}
       history={manageHistory}
       footer={
         <>
-          {/* Aberta para ler, "Cancelar" volta para a leitura; aberta direto na edicao, fecha. */}
-          <Button onClick={openedToRead || saved ? () => setMode('view') : close}>Cancelar</Button>
+          <Button onClick={close}>Cancelar</Button>
           <Button variant="primary" loading={saving} onClick={(event) => void handleSubmit(event)}>
-            {current ? (isVisit ? 'Salvar visita' : 'Salvar tarefa') : isVisit ? 'Criar visita' : 'Criar tarefa'}
+            Criar tarefa
           </Button>
         </>
       }
     >
-      <div className={current ? 'activity-modal' : undefined}>
-        <form onSubmit={handleSubmit}>
-          {formError ? (
-            <div className="mb-16">
-              <Alert kind="error">{formError}</Alert>
-            </div>
-          ) : null}
+      <form onSubmit={handleSubmit}>
+        {formError ? (
+          <div className="mb-16">
+            <Alert kind="error">{formError}</Alert>
+          </div>
+        ) : null}
 
-          <div className="form-grid">
-            {/* So na tarefa ja criada: a visita nasce dentro da tarefa ("Marcar como visita") e pode voltar a ser tarefa. */}
-            {current ? (
-              <Field label="Tipo" span>
-                <div className="segmented" role="group" aria-label="Tipo">
-                  {(['Tarefa', 'Visita'] as ActivityKind[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={kind === option}
-                      className={`segmented__option${kind === option ? ' segmented__option--active' : ''}`}
-                      onClick={() => {
-                        setKind(option);
-                        setVisitError({});
-                      }}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            ) : null}
+        <div className="form-grid">
+          <Field label="Título" htmlFor="activity-title" required error={titleError ?? undefined} span>
+            <TextInput
+              id="activity-title"
+              autoFocus
+              value={title}
+              invalid={Boolean(titleError)}
+              placeholder="Ex.: Refazer instalação elétrica da casa 2"
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setTitleError(null);
+              }}
+            />
+          </Field>
 
-            <Field label="Título" htmlFor="activity-title" required error={titleError ?? undefined} span>
-              <TextInput
-                id="activity-title"
-                autoFocus={!current}
-                value={title}
-                invalid={Boolean(titleError)}
-                placeholder={isVisit ? 'Ex.: Visita técnica à casa da família Silva' : 'Ex.: Refazer instalação elétrica da casa 2'}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  setTitleError(null);
-                }}
-              />
-            </Field>
-
-            {chooseProject ? (
-              <Field
-                label="Onde"
-                htmlFor="activity-where"
-                span
-                error={projectError ?? undefined}
-                hint={changingProject ? 'Ao salvar, a tarefa muda de projeto e os anexos vão junto.' : undefined}
-              >
-                <Select
-                  id="activity-where"
-                  value={isVisit && !selectedProjectId ? '' : whereValue(selectedProjectId, effectiveSector)}
-                  invalid={Boolean(projectError)}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value.startsWith('p:')) setSelectedProjectId(value.slice(2));
-                    else if (value.startsWith('s:')) {
-                      setSelectedProjectId('');
-                      setSector(value.slice(2) as VolunteerSector);
-                    }
-                    setProjectError(null);
-                  }}
-                >
-                  {isVisit && !selectedProjectId ? <option value="">Escolha o projeto</option> : null}
-                  {whereOptions(isVisit)}
-                </Select>
-              </Field>
-            ) : null}
-
-            {isVisit ? (
-              <>
-                <Field label="Dia da visita" htmlFor="activity-due" required error={visitError.day}>
-                  <TextInput
-                    id="activity-due"
-                    type="date"
-                    value={dueDate}
-                    invalid={Boolean(visitError.day)}
-                    onChange={(event) => {
-                      setDueDate(event.target.value);
-                      setVisitError((errors) => ({ ...errors, day: undefined }));
-                    }}
-                  />
-                </Field>
-                <Field label="Turno" htmlFor="activity-shift" required error={visitError.shift}>
-                  <Select
-                    id="activity-shift"
-                    value={visitShift}
-                    invalid={Boolean(visitError.shift)}
-                    onChange={(event) => {
-                      setVisitShift(event.target.value as Shift | '');
-                      setVisitError((errors) => ({ ...errors, shift: undefined }));
-                    }}
-                  >
-                    <option value="">Selecione</option>
-                    {SHIFTS.map((option) => (
-                      <option key={option} value={option}>
-                        {shiftLabel(option)}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              </>
-            ) : null}
-
-            {/* Coordenacao: quem esta livre no turno e mora mais perto (usa bairro e turnos das pessoas). */}
-            {isVisit && canManage && selectedProjectId ? (
-              <div className="span-2">
-                <VisitPlanner
-                  projectId={selectedProjectId}
-                  date={dueDate}
-                  shift={visitShift}
-                  activityId={current?.id}
-                  assignedId={assignedVolunteerId}
-                  companionId={companionVolunteerId}
-                  onPickSlot={(day, turn) => {
-                    setDueDate(day);
-                    setVisitShift(turn);
-                    setVisitError((errors) => ({ ...errors, day: undefined, shift: undefined }));
-                  }}
-                  onPickPerson={pickPerson}
-                  onPickBoth={(first, second) => {
-                    setAssignedVolunteerId(first);
-                    setCompanionVolunteerId(second);
-                    setVisitError((errors) => ({ ...errors, people: undefined }));
-                  }}
-                />
-              </div>
-            ) : null}
-
-            <Field
-              label="Responsável"
-              htmlFor="activity-owner"
-              required={isVisit}
-              error={isVisit ? visitError.people : undefined}
-              hint={outsiderSelected ? 'Esta pessoa ainda não está na equipe e entra nela ao salvar.' : undefined}
-            >
+          {chooseProject ? (
+            <Field label="Onde" htmlFor="activity-where" span>
               <Select
-                id="activity-owner"
-                value={assignedVolunteerId}
-                disabled={teamLoading}
-                invalid={isVisit && Boolean(visitError.people) && !assignedVolunteerId}
+                id="activity-where"
+                value={whereNew}
                 onChange={(event) => {
-                  setAssignedVolunteerId(event.target.value);
-                  setVisitError((errors) => ({ ...errors, people: undefined }));
+                  const value = event.target.value;
+                  if (value.startsWith('p:')) {
+                    setSelectedProjectId(value.slice(2));
+                    setSector('');
+                  } else {
+                    setSelectedProjectId('');
+                    setSector(value.slice(2));
+                  }
                 }}
               >
-                <option value="">{isVisit ? 'Selecione' : 'Sem responsável'}</option>
-                {personOptions(
-                  companionVolunteerId,
-                  selectedProjectId,
-                  effectiveSector,
-                  current?.assignedVolunteerId,
-                  current?.assignedVolunteerName
-                )}
+                {whereOptions(whereNew)}
               </Select>
             </Field>
+          ) : null}
 
-            {isVisit ? (
-              <Field label="Acompanhante" htmlFor="activity-companion" required>
-                <Select
-                  id="activity-companion"
-                  value={companionVolunteerId}
-                  disabled={teamLoading}
-                  invalid={Boolean(visitError.people) && !companionVolunteerId}
-                  onChange={(event) => {
-                    setCompanionVolunteerId(event.target.value);
-                    setVisitError((errors) => ({ ...errors, people: undefined }));
-                  }}
-                >
-                  <option value="">Selecione</option>
-                  {personOptions(assignedVolunteerId, selectedProjectId, effectiveSector)}
-                </Select>
-              </Field>
-            ) : (
-              <Field label="Prazo" htmlFor="activity-due">
-                <TextInput
-                  id="activity-due"
-                  type="date"
-                  value={dueDate}
-                  onChange={(event) => setDueDate(event.target.value)}
-                />
-              </Field>
-            )}
+          <Field
+            label="Responsável"
+            htmlFor="activity-owner"
+            hint={outsiderSelected ? 'Esta pessoa ainda não está na equipe e entra nela ao salvar.' : undefined}
+          >
+            <Select
+              id="activity-owner"
+              value={assignedVolunteerId}
+              disabled={teamLoading}
+              onChange={(event) => setAssignedVolunteerId(event.target.value)}
+            >
+              <option value="">Sem responsável</option>
+              {personOptions(selectedProjectId, effectiveSector)}
+            </Select>
+          </Field>
 
-            {isVisit ? (
-              <Field label="Hora" htmlFor="activity-time">
-                <TextInput id="activity-time" type="time" value={visitTime} onChange={(event) => setVisitTime(event.target.value)} />
-              </Field>
-            ) : null}
+          <Field label="Prazo" htmlFor="activity-due">
+            <TextInput id="activity-due" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+          </Field>
 
-            <Field label="Prioridade">
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={priority === 'Alta'}
-                  onChange={(event) => setPriority(event.target.checked ? 'Alta' : 'Media')}
-                />
-                Urgente
-              </label>
-            </Field>
+          <Field label="Etiquetas" htmlFor="activity-tags" span>
+            <TagPicker
+              id="activity-tags"
+              value={chosenTags}
+              onChange={(tags) => setTagIds(tags.map((tag) => tag.id))}
+              onError={setFormError}
+            />
+          </Field>
 
-            {/* Tarefa nova sempre comeca sem iniciar; o status so aparece ao editar a visita. */}
-            {current ? (
-              <Field label="Status" htmlFor="activity-status" required>
-                <Select
-                  id="activity-status"
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value as ActivityStatus)}
-                >
-                  {ACTIVITY_STATUSES.map((value) => (
-                    <option key={value} value={value}>
-                      {activityStatusLabel(value)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : null}
-
-            {status === 'Bloqueada' ? (
-              <Field label="O que está travando?" htmlFor="activity-blocked" span>
-                <TextInput
-                  id="activity-blocked"
-                  maxLength={300}
-                  value={blockedReason}
-                  placeholder="Ex.: aguardando a doação do material"
-                  onChange={(event) => setBlockedReason(event.target.value)}
-                />
-              </Field>
-            ) : null}
-
-            <Field label="Descrição" htmlFor="activity-description" span>
-              <TextArea
-                id="activity-description"
-                value={description}
-                placeholder={`O que precisa ser feito. ${SENSITIVE_DATA_HINT}`}
-                onChange={(event) => setDescription(event.target.value)}
+          <Field label="Prioridade">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={priority === 'Alta'}
+                onChange={(event) => setPriority(event.target.checked ? 'Alta' : 'Media')}
               />
-            </Field>
-          </div>
+              Urgente
+            </label>
+          </Field>
 
-          <button type="submit" hidden aria-hidden="true" />
-        </form>
+          <Field label="Descrição" htmlFor="activity-description" span>
+            <TextArea
+              id="activity-description"
+              value={description}
+              placeholder={`O que precisa ser feito. ${SENSITIVE_DATA_HINT}`}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+        </div>
 
-        {/* Visita ja criada: checklist, anexos e comentarios ao lado do formulario (embaixo, no celular). */}
-        {current ? <ActivityExtras activity={current} onChanged={() => (extrasChanged.current = true)} /> : null}
-      </div>
+        <button type="submit" hidden aria-hidden="true" />
+      </form>
     </Modal>
   );
 }

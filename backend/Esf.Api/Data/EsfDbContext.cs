@@ -64,6 +64,10 @@ public class EsfDbContext : DbContext
     public DbSet<ActivityComment> ActivityComments => Set<ActivityComment>();
     public DbSet<ActivityFollower> ActivityFollowers => Set<ActivityFollower>();
     public DbSet<ProjectFollower> ProjectFollowers => Set<ProjectFollower>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<Sector> Sectors => Set<Sector>();
+    public DbSet<ActivityTag> ActivityTags => Set<ActivityTag>();
+    public DbSet<ProjectTag> ProjectTags => Set<ProjectTag>();
     public DbSet<ProgramTemplateIndicator> ProgramTemplateIndicators => Set<ProgramTemplateIndicator>();
     public DbSet<ProgramPartner> ProgramPartners => Set<ProgramPartner>();
     public DbSet<AccessLink> AccessLinks => Set<AccessLink>();
@@ -318,7 +322,6 @@ public class EsfDbContext : DbContext
             e.Property(x => x.HomeDistrict).HasMaxLength(120);
             e.Property(x => x.HomeCity).HasMaxLength(120);
             e.HasIndex(x => x.Name);
-            e.HasIndex(x => x.Sector);
             e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -419,12 +422,6 @@ public class EsfDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.AssignedVolunteerId)
                 .OnDelete(DeleteBehavior.SetNull);
-
-            e.Property(x => x.VisitTime).HasMaxLength(5);
-            e.HasOne(x => x.CompanionVolunteer)
-                .WithMany()
-                .HasForeignKey(x => x.CompanionVolunteerId)
-                .OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<ActivityChecklistItem>(e =>
@@ -446,6 +443,52 @@ public class EsfDbContext : DbContext
             e.HasOne(x => x.Activity).WithMany(a => a.Followers).HasForeignKey(x => x.ActivityId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Volunteer).WithMany().HasForeignKey(x => x.VolunteerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Etiquetas do nucleo: nome unico no nucleo (o servico compara sem maiusculas); sair da tarefa ou do projeto
+        // leva a marcacao junto, e excluir a etiqueta tira ela de todos.
+        b.Entity<Tag>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Color).HasMaxLength(20).IsRequired();
+            e.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique();
+            e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Setores do nucleo: nome unico no nucleo, como as etiquetas. Excluir o setor deixa os voluntarios e as tarefas
+        // sem setor. O setor vem sempre junto com a tarefa e com o voluntario (AutoInclude), para o nome e a cor.
+        b.Entity<Sector>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Color).HasMaxLength(20).IsRequired();
+            e.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique();
+            e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Activity>(e =>
+        {
+            e.HasOne(x => x.Sector).WithMany().HasForeignKey(x => x.SectorId).OnDelete(DeleteBehavior.SetNull);
+            e.Navigation(x => x.Sector).AutoInclude();
+        });
+        b.Entity<Volunteer>(e =>
+        {
+            e.HasOne(x => x.Sector).WithMany().HasForeignKey(x => x.SectorId).OnDelete(DeleteBehavior.SetNull);
+            e.Navigation(x => x.Sector).AutoInclude();
+        });
+
+        b.Entity<ActivityTag>(e =>
+        {
+            e.HasKey(x => new { x.ActivityId, x.TagId });
+            e.HasIndex(x => x.TagId);
+            e.HasOne(x => x.Activity).WithMany(a => a.Tags).HasForeignKey(x => x.ActivityId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Tag).WithMany(t => t.Activities).HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ProjectTag>(e =>
+        {
+            e.HasKey(x => new { x.ProjectId, x.TagId });
+            e.HasIndex(x => x.TagId);
+            e.HasOne(x => x.Project).WithMany(p => p.Tags).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Tag).WithMany(t => t.Projects).HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<ProjectFollower>(e =>
@@ -717,6 +760,13 @@ public class EsfDbContext : DbContext
         b.Entity<ActivityFollower>()
             .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);
         b.Entity<ProjectFollower>()
+            .HasQueryFilter(x => AllOrganizations || x.Project!.OrganizationId == CurrentOrganizationId);
+        b.Entity<Tag>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        b.Entity<Sector>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        // Pela tarefa: a etiqueta da tarefa arquivada some junto com ela.
+        b.Entity<ActivityTag>()
+            .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);
+        b.Entity<ProjectTag>()
             .HasQueryFilter(x => AllOrganizations || x.Project!.OrganizationId == CurrentOrganizationId);
 
         b.Entity<VolunteerStatusChange>()
