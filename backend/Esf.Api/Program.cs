@@ -79,6 +79,7 @@ builder.Services.AddScoped<NationalIndicatorService>();
 builder.Services.AddScoped<SpreadsheetService>();
 builder.Services.AddScoped<SpreadsheetImportService>();
 builder.Services.AddScoped<PublicProgramService>();
+builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AiAccessKeyService>();
 builder.Services.AddScoped<OAuthService>();
 
@@ -145,6 +146,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(Policies.National, policy =>
         policy.RequireClaim(CurrentUser.NationalClaim));
 
+    // Candidaturas: o administrador do nucleo, ou quem recebeu a permissao de recrutamento.
+    options.AddPolicy(Policies.Recruitment, policy => policy.RequireAssertion(context =>
+        context.User.HasClaim(c => c.Type == CurrentUser.OrganizationClaim)
+        && (context.User.IsInRole(nameof(UserRole.Administrador)) || context.User.HasClaim(c => c.Type == CurrentUser.RecruitmentClaim))));
+
     // So a chave de IA: o esquema padrao (JWT da tela) nao vale aqui.
     AiKeyAuthentication.AddMcpPolicy(options);
 });
@@ -166,6 +172,10 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(PublicProgramService.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+    // Inscricao de voluntarios (envio e mudancas pelo link de acompanhamento): poucos por endereco.
+    options.AddPolicy(ApplicationService.SubmitRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
     // Login: o bloqueio por conta (AuthService) nao pega quem testa uma senha comum em muitos e-mails. Com folga para
     // varias pessoas entrando da mesma rede (sede, escola).
     options.AddPolicy(AuthService.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(

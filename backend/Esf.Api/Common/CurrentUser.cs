@@ -27,6 +27,9 @@ public class CurrentUser : ICurrentUser
     /// <summary>Claim do token de quem faz parte da gestao nacional.</summary>
     public const string NationalClaim = "nacional";
 
+    /// <summary>Claim do token de quem cuida das candidaturas de voluntarios do nucleo.</summary>
+    public const string RecruitmentClaim = "recrutamento";
+
     private readonly ClaimsPrincipal? _principal;
 
     public CurrentUser(IHttpContextAccessor accessor)

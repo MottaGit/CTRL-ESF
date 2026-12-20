@@ -826,6 +826,13 @@ namespace Esf.Api.Data.Migrations
                     b.Property<string>("About")
                         .HasColumnType("text");
 
+                    b.Property<bool>("ApplicationsOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ApplicationsToken")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("City")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
@@ -897,6 +904,9 @@ namespace Esf.Api.Data.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationsToken")
+                        .IsUnique();
 
                     b.ToTable("Organizations");
                 });
@@ -1539,6 +1549,9 @@ namespace Esf.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CanRecruit")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1679,6 +1692,147 @@ namespace Esf.Api.Data.Migrations
                     b.HasIndex("SectorId");
 
                     b.ToTable("Volunteers");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AnonymizedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AnswersJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("AvailabilityMask")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("FitAdministrativo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FitComunicacao")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FitPessoas")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FitProjetos")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HomeCity")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("HomeDistrict")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Instagram")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime?>("InterviewAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InterviewPlace")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("MessageToCandidate")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("PrivacyVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StageChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("VolunteerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("VolunteerId");
+
+                    b.HasIndex("OrganizationId", "Stage");
+
+                    b.ToTable("VolunteerApplications");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerApplicationEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ByName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.ToTable("VolunteerApplicationEvents");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerStatusChange", b =>
@@ -2200,6 +2354,33 @@ namespace Esf.Api.Data.Migrations
                     b.Navigation("Sector");
                 });
 
+            modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerApplication", b =>
+                {
+                    b.HasOne("Esf.Api.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Esf.Api.Domain.Entities.Volunteer", "Volunteer")
+                        .WithMany()
+                        .HasForeignKey("VolunteerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Volunteer");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerApplicationEvent", b =>
+                {
+                    b.HasOne("Esf.Api.Domain.Entities.VolunteerApplication", "Application")
+                        .WithMany("Events")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerStatusChange", b =>
                 {
                     b.HasOne("Esf.Api.Domain.Entities.Volunteer", "Volunteer")
@@ -2270,6 +2451,11 @@ namespace Esf.Api.Data.Migrations
             modelBuilder.Entity("Esf.Api.Domain.Entities.Volunteer", b =>
                 {
                     b.Navigation("Projects");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.VolunteerApplication", b =>
+                {
+                    b.Navigation("Events");
                 });
 #pragma warning restore 612, 618
         }

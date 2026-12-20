@@ -212,3 +212,33 @@ public enum AuditAction
     /// <summary>Exportou dados (planilha): fica no historico porque leva dados pessoais.</summary>
     Exported = 3
 }
+
+/// <summary>
+/// Etapa da candidatura de quem se inscreveu pelo link publico do nucleo. Aprovada, NaoAprovada e Desistiu encerram.
+/// </summary>
+public enum ApplicationStage
+{
+    Inscrita = 0,
+    Triagem = 1,
+    Entrevista = 2,
+    Aprovada = 3,
+    NaoAprovada = 4,
+    Desistiu = 5
+}
+
+/// <summary>Area da ONG em que a candidatura pode encaixar (a nota de encaixe e por area).</summary>
+public enum ApplicationArea
+{
+    Projetos = 0,
+    Pessoas = 1,
+    Comunicacao = 2,
+    Administrativo = 3
+}
+
+/// <summary>Resposta a cada tarefa do passo "Imagine voce no ESF".</summary>
+public enum TaskInterest
+{
+    NaoEPraMim = 0,
+    PossoFazer = 1,
+    QueroMuito = 2
+}

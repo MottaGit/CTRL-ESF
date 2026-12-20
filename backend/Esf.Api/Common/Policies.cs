@@ -15,6 +15,9 @@ public static class Policies
     /// <summary>Gestao nacional: nucleos, indicadores nacionais e numeros consolidados (sem dados pessoais dos nucleos).</summary>
     public const string National = "National";
 
+    /// <summary>Candidaturas de voluntarios: administrador do nucleo ou quem tem a permissao de recrutamento.</summary>
+    public const string Recruitment = "Recruitment";
+
     /// <summary>Servidor MCP (/mcp): so com chave de acesso para IA (AiKeyAuthentication), nunca com o JWT da tela.</summary>
     public const string Mcp = "Mcp";
 }

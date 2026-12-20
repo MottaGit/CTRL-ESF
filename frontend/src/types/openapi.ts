@@ -86,6 +86,191 @@ export interface AiKeysDto {
   keys: AiKeyDto[];
 }
 
+export interface ApplicationAnswers {
+  educationLevel: string | null;
+  educationStatus: string | null;
+  course: string | null;
+  institution: string | null;
+  sources: string[];
+  tasks: Record<string, TaskInterest>;
+  pairs: number[];
+  groupRoles: string[];
+  leadDone: string | null;
+  leadDetail: string | null;
+  leadInterest: string | null;
+  skills: Record<string, number>;
+  credentials: string[];
+  skillsExtra: string | null;
+  causes: string[];
+  hours: string | null;
+  mode: string | null;
+  proudOf: string | null;
+  motivation: string | null;
+}
+
+export type ApplicationArea = 'Projetos' | 'Pessoas' | 'Comunicacao' | 'Administrativo';
+
+export interface ApplicationCatalogDto {
+  educationLevels: string[];
+  educationStatuses: string[];
+  sources: string[];
+  tasks: CatalogTaskDto[];
+  pairs: CatalogPairDto[];
+  groupRoles: CatalogItemDto[];
+  leadDone: string[];
+  leadInterest: string[];
+  skillGroups: CatalogSkillGroupDto[];
+  skillLevels: string[];
+  credentials: CatalogItemDto[];
+  causes: CatalogCauseDto[];
+  hours: string[];
+  modes: string[];
+}
+
+export interface ApplicationCreatedDto {
+  code: string;
+  accessToken: string;
+}
+
+export interface ApplicationDetailDto {
+  id: string;
+  code: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  instagram: string | null;
+  homeDistrict: string | null;
+  homeCity: string | null;
+  stage: ApplicationStage;
+  createdAt: string;
+  stageChangedAt: string;
+  education: string | null;
+  course: string | null;
+  institution: string | null;
+  sources: string[];
+  fit: AreaFitDto[];
+  lovedTasks: string[];
+  okTasks: string[];
+  noTasks: string[];
+  pairs: ApplicationPairDto[];
+  groupRoles: string[];
+  leadDone: string | null;
+  leadDetail: string | null;
+  leadInterest: string | null;
+  skills: ApplicationSkillDto[];
+  credentials: string[];
+  skillsExtra: string | null;
+  causes: string[];
+  hours: string | null;
+  mode: string | null;
+  availability: AvailabilitySlotDto[];
+  proudOf: string | null;
+  motivation: string | null;
+  interviewAt: string | null;
+  interviewPlace: string | null;
+  messageToCandidate: string | null;
+  volunteerId: string | null;
+  volunteerName: string | null;
+  anonymized: boolean;
+  events: ApplicationEventDto[];
+}
+
+export interface ApplicationEventDto {
+  stage: ApplicationStage;
+  at: string;
+  note: string | null;
+  byName: string | null;
+}
+
+export interface ApplicationFormDto {
+  organizationName: string;
+  city: string | null;
+  privacyVersion: string;
+  catalog: ApplicationCatalogDto;
+}
+
+export interface ApplicationFormSettingsDto {
+  open: boolean;
+  token: string | null;
+  newCount: number;
+}
+
+export interface ApplicationListItemDto {
+  id: string;
+  code: string;
+  name: string;
+  stage: ApplicationStage;
+  createdAt: string;
+  stageChangedAt: string;
+  course: string | null;
+  institution: string | null;
+  hours: string | null;
+  causes: string[];
+  topArea: ApplicationArea;
+  fitProjetos: number;
+  fitPessoas: number;
+  fitComunicacao: number;
+  fitAdministrativo: number;
+  volunteerId: string | null;
+  anonymized: boolean;
+}
+
+export interface ApplicationPairDto {
+  left: string;
+  right: string;
+  value: number;
+}
+
+export interface ApplicationSkillDto {
+  group: string;
+  label: string;
+  level: string;
+}
+
+export type ApplicationStage = 'Inscrita' | 'Triagem' | 'Entrevista' | 'Aprovada' | 'NaoAprovada' | 'Desistiu';
+
+export interface ApplicationStatusDto {
+  code: string;
+  firstName: string;
+  organizationName: string;
+  stage: ApplicationStage;
+  createdAt: string;
+  stageChangedAt: string;
+  interviewAt: string | null;
+  interviewPlace: string | null;
+  message: string | null;
+  email: string;
+  phone: string | null;
+  instagram: string | null;
+  lovedTasks: string[];
+  causes: string[];
+  hours: string | null;
+  steps: ApplicationStepDto[];
+}
+
+export interface ApplicationStepDto {
+  stage: ApplicationStage;
+  at: string;
+}
+
+export interface ApproveApplicationRequest {
+  sectorId: string | null;
+  note: string | null;
+}
+
+export interface ApproveApplicationResultDto {
+  volunteerId: string;
+  existingVolunteer: boolean;
+}
+
+export interface AreaFitDto {
+  area: ApplicationArea;
+  name: string;
+  percent: number;
+  roles: string;
+  evidence: string[];
+}
+
 export type AuditAction = 'Created' | 'Updated' | 'Deleted' | 'Exported';
 
 export interface AuditChange {
@@ -135,6 +320,35 @@ export type BackgroundJobKind = 'Report' | 'SpreadsheetExport' | 'SpreadsheetImp
 
 export type BackgroundJobStatus = 'Queued' | 'Running' | 'Done' | 'Failed';
 
+export interface CatalogCauseDto {
+  key: string;
+  name: string;
+  description: string;
+  color: string;
+}
+
+export interface CatalogItemDto {
+  key: string;
+  label: string;
+}
+
+export interface CatalogPairDto {
+  key: string;
+  left: string;
+  right: string;
+}
+
+export interface CatalogSkillGroupDto {
+  name: string;
+  items: CatalogItemDto[];
+}
+
+export interface CatalogTaskDto {
+  key: string;
+  label: string;
+  short: string;
+}
+
 export interface CertificateFullPeriodDto {
   start: string;
   end: string;
@@ -171,6 +385,14 @@ export interface CertificateRequest {
   projectSummary: string | null;
   activities: string | null;
   includeHours: boolean;
+}
+
+export interface ChangeApplicationStageRequest {
+  stage: ApplicationStage;
+  note: string | null;
+  interviewAt: string | null;
+  interviewPlace: string | null;
+  messageToCandidate: string | null;
 }
 
 export interface ChangePasswordRequest {
@@ -1097,6 +1319,20 @@ export interface SignedDocumentDto {
 
 export type SignedDocumentKind = 'VolunteerTerm' | 'BeneficiaryImageAuthorization';
 
+export interface SubmitApplicationRequest {
+  name: string;
+  email: string;
+  phone: string;
+  instagram: string;
+  homeDistrict: string | null;
+  homeCity: string | null;
+  availability: AvailabilitySlotDto[];
+  answers: ApplicationAnswers;
+  isAdult: boolean;
+  acceptsPrivacy: boolean;
+  website: string | null;
+}
+
 export interface TagDto {
   id: string;
   name: string;
@@ -1110,6 +1346,8 @@ export interface TagListItemDto {
   activitiesCount: number;
   projectsCount: number;
 }
+
+export type TaskInterest = 'NaoEPraMim' | 'PossoFazer' | 'QueroMuito';
 
 export interface TemplateActivityDto {
   id: string;
@@ -1144,6 +1382,16 @@ export interface UpdateActivityStatusRequest {
   blockedReason: string | null;
 }
 
+export interface UpdateApplicationContactRequest {
+  email: string;
+  phone: string;
+  instagram: string;
+}
+
+export interface UpdateApplicationFormRequest {
+  open: boolean;
+}
+
 export interface UpdateChecklistItemRequest {
   text: string | null;
   done: boolean | null;
@@ -1171,6 +1419,7 @@ export interface UpdateProjectVolunteerRequest {
 export interface UpdateUserRequest {
   role: UserRole;
   isActive: boolean;
+  canRecruit: boolean | null;
   volunteerId: string | null;
 }
 
@@ -1193,6 +1442,7 @@ export interface UserDto {
   passwordPending: boolean;
   organizationId: string | null;
   isNational: boolean;
+  canRecruit: boolean;
   linkExpiresAt: string | null;
 }
 

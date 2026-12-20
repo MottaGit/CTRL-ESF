@@ -1084,8 +1084,118 @@ public static class DbSeeder
         await ProjectTeam.SyncAllAsync(db);
         await SeedFollowersAsync(db);
         await SeedTagsAsync(db, org.Id);
+        await SeedApplicationsAsync(db, org);
         logger.LogInformation("Dados iniciais criados: {Nucleos} nucleos, {Users} usuarios, {Volunteers} voluntarios, {Projects} projetos.",
             db.Organizations.Local.Count, db.Users.Local.Count, db.Volunteers.Local.Count, db.Projects.Local.Count);
+    }
+
+    /// <summary>
+    /// Inscricoes de demonstracao no nucleo de Porto Alegre, em etapas diferentes, e o link de inscricao ligado. A Ana
+    /// (coordenadora) recebe a permissao de recrutamento, para mostrar quem alem do administrador ve as candidaturas.
+    /// </summary>
+    private static async Task SeedApplicationsAsync(EsfDbContext db, Organization org)
+    {
+        org.ApplicationsOpen = true;
+        org.ApplicationsToken ??= "voluntarios-poa";
+        var ana = await db.Users.FirstOrDefaultAsync(u => u.Email == "ana.aumond@esf.org.br");
+        if (ana is not null) ana.CanRecruit = true;
+
+        var now = DateTime.UtcNow;
+        var demo = new (string Name, string Email, ApplicationStage Stage, int DaysAgo, ApplicationAnswers Answers, int Mask, string District)[]
+        {
+            ("Ana Souza", "ana.souza@exemplo.com", ApplicationStage.Triagem, 3, new ApplicationAnswers
+            {
+                EducationLevel = "Graduação", EducationStatus = "Em andamento", Course = "Engenharia Civil", Institution = "UFRGS",
+                Sources = ["Instagram"],
+                Tasks = new() { ["visita"] = TaskInterest.QueroMuito, ["desenho"] = TaskInterest.QueroMuito, ["obra"] = TaskInterest.PossoFazer,
+                    ["selecao"] = TaskInterest.QueroMuito, ["acolher"] = TaskInterest.PossoFazer, ["redes"] = TaskInterest.PossoFazer,
+                    ["financas"] = TaskInterest.NaoEPraMim, ["contratos"] = TaskInterest.NaoEPraMim, ["eventos"] = TaskInterest.PossoFazer },
+                Pairs = [1, 3, 2, 1, 0], GroupRoles = ["tecnica", "organiza"],
+                LeadDone = "Sim, um grupo pequeno", LeadDetail = "Diretoria de projetos da empresa júnior, 5 pessoas", LeadInterest = "Daqui a um tempo",
+                Skills = new() { ["cad"] = 3, ["execucao"] = 2, ["orcamento"] = 1, ["video"] = 1, ["planilhas"] = 2 },
+                Credentials = ["carro"], SkillsExtra = "Falo espanhol",
+                Causes = ["educacao", "moradia"], Hours = "4 a 6 h", Mode = "Tanto faz",
+                ProudOf = "No Enactus, coordenei a reforma de uma horta comunitária. Fiz o levantamento e o desenho no SketchUp e ajudei a negociar a doação de madeira.",
+                Motivation = "Cresci perto de uma escola que alagava todo inverno. Quero usar o que estou aprendendo no curso para resolver coisas assim, perto de onde moro."
+            }, 0b100_000_000_000_101_000_010, "Partenon"),
+            ("Bruno Teixeira", "bruno.teixeira@exemplo.com", ApplicationStage.Inscrita, 1, new ApplicationAnswers
+            {
+                EducationLevel = "Graduação", EducationStatus = "Concluída", Course = "Publicidade", Institution = "PUCRS",
+                Sources = ["Indicação de alguém"],
+                Tasks = new() { ["redes"] = TaskInterest.QueroMuito, ["parcerias"] = TaskInterest.QueroMuito, ["eventos"] = TaskInterest.QueroMuito,
+                    ["visita"] = TaskInterest.PossoFazer, ["selecao"] = TaskInterest.PossoFazer, ["financas"] = TaskInterest.NaoEPraMim,
+                    ["desenho"] = TaskInterest.NaoEPraMim, ["treinamento"] = TaskInterest.PossoFazer },
+                Pairs = [2, 2, 0, 0, 1], GroupRoles = ["ideias", "apresenta"],
+                LeadDone = "Sim, uma equipe ou área", LeadDetail = "Coordenei a equipe de conteúdo de uma agência", LeadInterest = "Sim, desde já",
+                Skills = new() { ["design"] = 3, ["video"] = 2, ["social"] = 3, ["textos"] = 2, ["negociar"] = 1 },
+                Causes = ["cultura", "educacao"], Hours = "2 a 4 h", Mode = "A distância",
+                ProudOf = "Montei do zero a campanha de doação de agasalhos do meu prédio: arte, posts e a logística de entrega.",
+                Motivation = "Quero que meu trabalho de comunicação ajude causas que mudam a cidade de verdade."
+            }, 0b000_110_000_000_000_000_000, "Cidade Baixa"),
+            ("Carla Nunes", "carla.nunes@exemplo.com", ApplicationStage.Entrevista, 9, new ApplicationAnswers
+            {
+                EducationLevel = "Pós-graduação", EducationStatus = "Concluída", Course = "Ciências Contábeis", Institution = "Unisinos",
+                Sources = ["LinkedIn"],
+                Tasks = new() { ["financas"] = TaskInterest.QueroMuito, ["organizacao"] = TaskInterest.QueroMuito, ["contratos"] = TaskInterest.PossoFazer,
+                    ["selecao"] = TaskInterest.PossoFazer, ["redes"] = TaskInterest.NaoEPraMim, ["visita"] = TaskInterest.PossoFazer },
+                Pairs = [4, 1, 3, 3, 4], GroupRoles = ["registra", "organiza"],
+                LeadDone = "Só em trabalho de aula", LeadInterest = "Prefiro não",
+                Skills = new() { ["planilhas"] = 3, ["financas"] = 3, ["editais"] = 1, ["processos"] = 2 },
+                Credentials = ["contabil"],
+                Causes = ["trabalho", "moradia"], Hours = "4 a 6 h", Mode = "A distância",
+                ProudOf = "Organizei a prestação de contas de uma associação de bairro que estava com três anos atrasados.",
+                Motivation = "Sempre trabalhei em empresa e quero usar o que sei de finanças para uma causa."
+            }, 0b000_000_100_100_100_100_100, "Menino Deus"),
+            ("Diego Ramos", "diego.ramos@exemplo.com", ApplicationStage.NaoAprovada, 40, new ApplicationAnswers
+            {
+                EducationLevel = "Ensino médio", EducationStatus = "Concluída", Sources = ["Site"],
+                Tasks = new() { ["eventos"] = TaskInterest.PossoFazer, ["visita"] = TaskInterest.PossoFazer, ["acolher"] = TaskInterest.PossoFazer,
+                    ["redes"] = TaskInterest.PossoFazer, ["financas"] = TaskInterest.NaoEPraMim, ["desenho"] = TaskInterest.NaoEPraMim },
+                Pairs = [0, 2, 1, 2, 0], GroupRoles = ["pessoas"],
+                LeadDone = "Ainda não", LeadInterest = "Prefiro não",
+                Causes = ["animal", "meio-ambiente"], Hours = "2 a 4 h", Mode = "Presencial",
+                ProudOf = "Ajudei a organizar a feira de adoção de animais do meu bairro.",
+                Motivation = "Quero fazer algo pelo bairro nos fins de semana."
+            }, 0b111_000_000_000_000_000_000, "Restinga")
+        };
+
+        var number = 0;
+        foreach (var d in demo)
+        {
+            var fit = ApplicationScoring.Fit(d.Answers);
+            var created = now.AddDays(-d.DaysAgo);
+            var application = new VolunteerApplication
+            {
+                OrganizationId = org.Id,
+                Code = "ESF-DEM" + (++number),
+                TokenHash = null,
+                Name = d.Name, Email = d.Email, Phone = "(51) 99999-0000",
+                Instagram = "@" + d.Email.Split('@')[0].Replace(".", ""),
+                HomeDistrict = d.District, HomeCity = "Porto Alegre",
+                AvailabilityMask = d.Mask,
+                AnswersJson = ApplicationScoring.Serialize(d.Answers),
+                FitProjetos = fit[0].Percent, FitPessoas = fit[1].Percent, FitComunicacao = fit[2].Percent, FitAdministrativo = fit[3].Percent,
+                PrivacyVersion = PrivacyTerms.CurrentVersion,
+                CreatedAt = created,
+                Stage = d.Stage,
+                StageChangedAt = d.Stage == ApplicationStage.Inscrita ? created : created.AddDays(2)
+            };
+            application.Events.Add(new VolunteerApplicationEvent { Stage = ApplicationStage.Inscrita, At = created });
+            if (d.Stage != ApplicationStage.Inscrita)
+                application.Events.Add(new VolunteerApplicationEvent { Stage = ApplicationStage.Triagem, At = created.AddDays(1), ByName = "Ana Aumond" });
+            if (d.Stage == ApplicationStage.Entrevista)
+            {
+                application.Events.Add(new VolunteerApplicationEvent { Stage = ApplicationStage.Entrevista, At = created.AddDays(2), ByName = "Ana Aumond",
+                    Note = "Perfil forte para o financeiro." });
+                application.InterviewAt = now.Date.AddDays(3).AddHours(22);
+                application.InterviewPlace = "On-line (o link vai pelo WhatsApp)";
+            }
+            if (d.Stage == ApplicationStage.NaoAprovada)
+                application.Events.Add(new VolunteerApplicationEvent { Stage = ApplicationStage.NaoAprovada, At = created.AddDays(2), ByName = "Ana Aumond",
+                    Note = "Sem disponibilidade nos turnos das visitas por enquanto." });
+            db.VolunteerApplications.Add(application);
+        }
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

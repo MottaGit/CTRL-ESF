@@ -13,6 +13,9 @@ public class User
     /// </summary>
     public bool IsNational { get; set; }
 
+    /// <summary>Ve e cuida das candidaturas de voluntarios do nucleo (o administrador sempre pode).</summary>
+    public bool CanRecruit { get; set; }
+
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
