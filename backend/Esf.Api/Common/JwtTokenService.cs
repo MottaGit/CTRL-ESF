@@ -29,6 +29,8 @@ public class JwtTokenService
             claims.Add(new Claim(CurrentUser.OrganizationClaim, user.OrganizationId.Value.ToString()));
         if (user.IsNational)
             claims.Add(new Claim(CurrentUser.NationalClaim, "1"));
+        if (user.CanRecruit && user.OrganizationId.HasValue)
+            claims.Add(new Claim(CurrentUser.RecruitmentClaim, "1"));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
         var token = new JwtSecurityToken(

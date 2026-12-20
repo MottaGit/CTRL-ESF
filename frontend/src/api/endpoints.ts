@@ -3,6 +3,18 @@ import { http } from './client';
 import { runFileJob, waitForJob } from './jobs';
 import type {
   AccessLink,
+  ApplicationCreated,
+  ApplicationDetail,
+  ApplicationForm,
+  ApplicationFormSettings,
+  ApplicationListItem,
+  ApplicationStage,
+  ApplicationStatus,
+  ApproveApplicationPayload,
+  ApproveApplicationResult,
+  ChangeApplicationStagePayload,
+  SubmitApplicationPayload,
+  UpdateApplicationContactPayload,
   AiKeys,
   CreateAiKeyPayload,
   CreatedAiKey,
@@ -161,7 +173,49 @@ export const programsApi = {
 /** Paginas publicas (sem login). */
 export const publicApi = {
   program: (token: string) =>
-    http.request<PublicProgram>(`/api/public/programs/${encodeURIComponent(token)}`, { skipAuthRedirect: true })
+    http.request<PublicProgram>(`/api/public/programs/${encodeURIComponent(token)}`, { skipAuthRedirect: true }),
+  /** Formulario de inscricao de voluntarios do nucleo. */
+  applicationForm: (token: string) =>
+    http.request<ApplicationForm>(`/api/public/applications/form/${encodeURIComponent(token)}`, { skipAuthRedirect: true }),
+  submitApplication: (token: string, payload: SubmitApplicationPayload) =>
+    http.request<ApplicationCreated>(`/api/public/applications/form/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: payload,
+      skipAuthRedirect: true
+    }),
+  /** Acompanhamento da candidatura, pelo segredo do link da propria pessoa. */
+  applicationStatus: (secret: string) =>
+    http.request<ApplicationStatus>(`/api/public/applications/status/${encodeURIComponent(secret)}`, {
+      skipAuthRedirect: true
+    }),
+  updateApplicationContact: (secret: string, payload: UpdateApplicationContactPayload) =>
+    http.request<ApplicationStatus>(`/api/public/applications/status/${encodeURIComponent(secret)}/contact`, {
+      method: 'PUT',
+      body: payload,
+      skipAuthRedirect: true
+    }),
+  withdrawApplication: (secret: string) =>
+    http.request<ApplicationStatus>(`/api/public/applications/status/${encodeURIComponent(secret)}/withdraw`, {
+      method: 'POST',
+      skipAuthRedirect: true
+    })
+};
+
+/** Candidaturas de voluntarios (administrador ou quem tem a permissao de recrutamento). */
+export const applicationsApi = {
+  list: (stage?: ApplicationStage | null, search?: string) =>
+    http.request<ApplicationListItem[]>('/api/applications', { query: { stage, search: search || undefined } }),
+  get: (id: string) => http.request<ApplicationDetail>(`/api/applications/${id}`),
+  changeStage: (id: string, payload: ChangeApplicationStagePayload) =>
+    http.request<ApplicationDetail>(`/api/applications/${id}/stage`, { method: 'POST', body: payload }),
+  approve: (id: string, payload: ApproveApplicationPayload) =>
+    http.request<ApproveApplicationResult>(`/api/applications/${id}/approve`, { method: 'POST', body: payload }),
+  /** Link de inscricao do nucleo (ligado ou pausado) e quantas inscricoes novas ha. */
+  formSettings: () => http.request<ApplicationFormSettings>('/api/applications/form'),
+  setFormOpen: (open: boolean) =>
+    http.request<ApplicationFormSettings>('/api/applications/form', { method: 'PUT', body: { open } }),
+  /** Troca o codigo do link (o antigo para de funcionar). */
+  newFormLink: () => http.request<ApplicationFormSettings>('/api/applications/form/new-link', { method: 'POST' })
 };
 
 export const activitiesApi = {
@@ -393,7 +447,12 @@ export const usersApi = {
     http.request<User>(`/api/users/${id}`, {
       method: 'PUT',
       // Nome e e-mail vem do cadastro do voluntario; volunteerId so liga um acesso antigo, sem cadastro.
-      body: { role: payload.role, isActive: payload.isActive, volunteerId: payload.volunteerId }
+      body: {
+        role: payload.role,
+        isActive: payload.isActive,
+        volunteerId: payload.volunteerId,
+        canRecruit: payload.canRecruit
+      }
     }),
   remove: (id: string) => http.request<void>(`/api/users/${id}`, { method: 'DELETE' })
 };

@@ -36,5 +36,12 @@ public class Organization
     public string? DriveFolderName { get; set; }
     public DateTime? DriveConnectedAt { get; set; }
 
+    /// <summary>
+    /// Codigo do link publico de inscricao de voluntarios (/inscricao/{codigo}); vazio ate a equipe ligar. O link e
+    /// continuo (sem periodo de inscricoes): a equipe so pausa e retoma.
+    /// </summary>
+    public string? ApplicationsToken { get; set; }
+    public bool ApplicationsOpen { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

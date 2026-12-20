@@ -22,6 +22,8 @@ public record UserDto(
     Guid? OrganizationId,
     // Faz parte da gestao nacional.
     bool IsNational,
+    // Ve e cuida das candidaturas de voluntarios (o administrador sempre pode).
+    bool CanRecruit,
     // Validade do link de acesso ainda nao usado mais recente (null: nenhum); so na lista de acessos.
     DateTime? LinkExpiresAt = null);
 
@@ -34,6 +36,9 @@ public class UpdateUserRequest
     public UserRole? Role { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Permissao de recrutamento (ver e cuidar das candidaturas). Vazio: nao muda.</summary>
+    public bool? CanRecruit { get; set; }
 
     /// <summary>So para acesso antigo, sem voluntario: liga ao cadastro, que passa a dar o nome e o e-mail.</summary>
     public Guid? VolunteerId { get; set; }

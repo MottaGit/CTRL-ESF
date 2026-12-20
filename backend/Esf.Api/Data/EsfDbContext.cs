@@ -66,6 +66,8 @@ public class EsfDbContext : DbContext
     public DbSet<ProjectFollower> ProjectFollowers => Set<ProjectFollower>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<Sector> Sectors => Set<Sector>();
+    public DbSet<VolunteerApplication> VolunteerApplications => Set<VolunteerApplication>();
+    public DbSet<VolunteerApplicationEvent> VolunteerApplicationEvents => Set<VolunteerApplicationEvent>();
     public DbSet<ActivityTag> ActivityTags => Set<ActivityTag>();
     public DbSet<ProjectTag> ProjectTags => Set<ProjectTag>();
     public DbSet<ProgramTemplateIndicator> ProgramTemplateIndicators => Set<ProgramTemplateIndicator>();
@@ -721,6 +723,37 @@ public class EsfDbContext : DbContext
             e.Property(x => x.SignatureStoredName).HasMaxLength(160);
             e.Property(x => x.DriveFolderId).HasMaxLength(100);
             e.Property(x => x.DriveFolderName).HasMaxLength(300);
+            e.Property(x => x.ApplicationsToken).HasMaxLength(40);
+            e.HasIndex(x => x.ApplicationsToken).IsUnique();
+        });
+
+        // Candidaturas de voluntarios: o codigo curto e o hash do link de acompanhamento sao unicos na plataforma (as
+        // rotas publicas acham por eles). Aprovar liga ao voluntario; excluir o voluntario so desfaz a ligacao.
+        b.Entity<VolunteerApplication>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(16).IsRequired();
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.TokenHash).HasMaxLength(64);
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(160).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Phone).HasMaxLength(40);
+            e.Property(x => x.Instagram).HasMaxLength(60);
+            e.Property(x => x.HomeDistrict).HasMaxLength(120);
+            e.Property(x => x.HomeCity).HasMaxLength(120);
+            e.Property(x => x.PrivacyVersion).HasMaxLength(20);
+            e.Property(x => x.InterviewPlace).HasMaxLength(200);
+            e.Property(x => x.MessageToCandidate).HasMaxLength(1000);
+            e.HasIndex(x => new { x.OrganizationId, x.Stage });
+            e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Volunteer).WithMany().HasForeignKey(x => x.VolunteerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Events).WithOne(x => x.Application!).HasForeignKey(x => x.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<VolunteerApplicationEvent>(e =>
+        {
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.Property(x => x.ByName).HasMaxLength(160);
         });
 
         ApplyOrganizationFilters(b);
@@ -763,6 +796,9 @@ public class EsfDbContext : DbContext
             .HasQueryFilter(x => AllOrganizations || x.Project!.OrganizationId == CurrentOrganizationId);
         b.Entity<Tag>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         b.Entity<Sector>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        b.Entity<VolunteerApplication>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        b.Entity<VolunteerApplicationEvent>()
+            .HasQueryFilter(x => AllOrganizations || x.Application!.OrganizationId == CurrentOrganizationId);
         // Pela tarefa: a etiqueta da tarefa arquivada some junto com ela.
         b.Entity<ActivityTag>()
             .HasQueryFilter(x => AllOrganizations || x.Activity!.OrganizationId == CurrentOrganizationId);

@@ -43,6 +43,9 @@ public class ReminderWorker : BackgroundService
                 var created = await scope.ServiceProvider.GetRequiredService<NotificationService>()
                     .GenerateRemindersAsync(Mapping.Today);
                 if (created > 0) _logger.LogInformation("Lembretes de prazo criados: {Count}", created);
+                // Candidaturas de quem nao entrou: dados pessoais apagados depois do prazo de guarda.
+                var anonymized = await ApplicationService.AnonymizeExpiredAsync(db, DateTime.UtcNow);
+                if (anonymized > 0) _logger.LogInformation("Candidaturas anonimizadas: {Count}", anonymized);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

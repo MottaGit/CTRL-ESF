@@ -28,6 +28,7 @@ public class UserService
                 u.PasswordHash == "",
                 u.OrganizationId,
                 u.IsNational,
+                u.CanRecruit,
                 _db.AccessLinks.Where(l => l.UserId == u.Id && l.UsedAt == null).Max(l => (DateTime?)l.ExpiresAt)))
             .ToListAsync();
     }
@@ -65,6 +66,7 @@ public class UserService
 
         user.Role = request.Role!.Value;
         user.IsActive = request.IsActive;
+        if (request.CanRecruit.HasValue) user.CanRecruit = request.CanRecruit.Value;
 
         await _db.SaveChangesAsync();
         return await GetDtoAsync(id);
