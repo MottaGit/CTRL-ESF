@@ -83,7 +83,7 @@ export function Sidebar({ open, organizationName, onNavigate }: SidebarProps) {
             <item.icon className="nav-item__icon" />
             {item.label}
             {item.recruitOnly && newApplications > 0 ? (
-              <span className="nav-item__count num" aria-label={`${newApplications} novas`}>
+              <span className="nav-item__count num" aria-label={`${newApplications} ${newApplications === 1 ? 'nova' : 'novas'}`}>
                 {newApplications}
               </span>
             ) : null}

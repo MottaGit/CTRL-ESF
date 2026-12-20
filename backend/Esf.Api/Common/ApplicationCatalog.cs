@@ -22,31 +22,38 @@ public static class ApplicationCatalog
     public static readonly string[] Sources =
         { "Instagram", "LinkedIn", "Site", "Indicação de alguém", "Evento ou palestra", "Outro" };
 
-    /// <summary>Tarefas do passo 2: tres por area, intercaladas. A area nao aparece para o candidato.</summary>
-    public static readonly Item[] Tasks =
+    /// <summary>Forma de contribuir: o nome curto, o que se faz nela e a area (que nao aparece para o candidato).</summary>
+    public record Way(string Key, string Name, string Description, ApplicationArea Area);
+
+    /// <summary>Passo 2: formas de contribuir, duas por area, intercaladas. A pessoa escolhe de uma a tres.</summary>
+    public static readonly Way[] Ways =
     {
-        new("visita", "visitar o local de um projeto para medir, fotografar e entender o problema", ApplicationArea.Projetos),
-        new("selecao", "entrevistar candidatos e ajudar a escolher quem entra no ESF", ApplicationArea.Pessoas),
-        new("redes", "contar nas redes sociais o que um projeto mudou na vida das pessoas", ApplicationArea.Comunicacao),
-        new("financas", "cuidar do dinheiro de um projeto: orçamento, gastos e comprovantes", ApplicationArea.Administrativo),
-        new("desenho", "desenhar a solução técnica: plantas, detalhes e modelo 3D", ApplicationArea.Projetos),
-        new("acolher", "acolher quem acabou de chegar e acompanhar como cada voluntário está", ApplicationArea.Pessoas),
-        new("parcerias", "conseguir empresas parceiras que doem material, serviço ou dinheiro", ApplicationArea.Comunicacao),
-        new("contratos", "revisar um contrato e apontar o que pode dar problema", ApplicationArea.Administrativo),
-        new("obra", "acompanhar a obra junto com quem está construindo", ApplicationArea.Projetos),
-        new("treinamento", "montar um treinamento para a equipe aprender algo novo", ApplicationArea.Pessoas),
-        new("eventos", "organizar um evento: lugar, convidados e equipe do dia", ApplicationArea.Comunicacao),
-        new("organizacao", "manter em dia as planilhas, os documentos e os prazos da ONG", ApplicationArea.Administrativo)
+        new("campo", "Ir a campo", "Visitar comunidades, medir, fotografar e acompanhar a obra", ApplicationArea.Projetos),
+        new("pessoas", "Cuidar das pessoas", "Receber quem chega, acompanhar e treinar os voluntários", ApplicationArea.Pessoas),
+        new("historias", "Contar as histórias", "Fotos, vídeos, textos e redes sociais dos projetos", ApplicationArea.Comunicacao),
+        new("dinheiro", "Cuidar do dinheiro", "Orçamento, gastos, comprovantes e prestação de contas", ApplicationArea.Administrativo),
+        new("solucao", "Projetar a solução", "Desenhar, orçar e planejar o que vai ser construído", ApplicationArea.Projetos),
+        new("selecao", "Montar as equipes", "Divulgar vagas, entrevistar e organizar quem faz o quê", ApplicationArea.Pessoas),
+        new("parcerias", "Buscar parceiros", "Empresas, doações, editais e eventos que trazem recursos", ApplicationArea.Comunicacao),
+        new("ordem", "Manter a ONG em ordem", "Documentos, contratos, prazos e planilhas em dia", ApplicationArea.Administrativo)
     };
 
-    /// <summary>Rotulo curto de cada tarefa (resumo na ficha e na pagina de acompanhamento).</summary>
-    public static readonly Dictionary<string, string> TaskShort = new()
+    /// <summary>Quantas formas de contribuir a pessoa pode escolher.</summary>
+    public const int MaxWays = 3;
+
+    /// <summary>
+    /// Passo 2, "Na prática": o que o voluntariado pede de fato, para alinhar antes da conversa. Toda resposta vale;
+    /// a equipe ve o "Depende" e o "Não" na ficha.
+    /// </summary>
+    public static readonly Item[] Commitments =
     {
-        ["visita"] = "Visita técnica", ["selecao"] = "Seleção", ["redes"] = "Redes sociais",
-        ["financas"] = "Finanças do projeto", ["desenho"] = "Desenho técnico", ["acolher"] = "Acolher voluntários",
-        ["parcerias"] = "Parcerias", ["contratos"] = "Contratos", ["obra"] = "Acompanhar obra",
-        ["treinamento"] = "Treinamento", ["eventos"] = "Eventos", ["organizacao"] = "Organização da ONG"
+        new("reuniao", "Uma reunião por semana com a sua equipe, quase sempre à noite e on-line"),
+        new("campo", "Ir a uma comunidade de vez em quando, às vezes no fim de semana"),
+        new("entregas", "Assumir uma entrega com prazo e avisar a equipe se travar"),
+        new("permanencia", "Ficar pelo menos 6 meses")
     };
+
+    public static readonly string[] CommitmentAnswers = { "Sim", "Depende", "Não" };
 
     /// <summary>Pares do passo 3 (escala de 0 a 4: 0 = todo o lado esquerdo, 2 = tanto faz).</summary>
     public static readonly Pair[] Pairs =

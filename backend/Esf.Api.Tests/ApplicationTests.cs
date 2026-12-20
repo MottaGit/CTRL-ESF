@@ -18,12 +18,8 @@ public class ApplicationTests
     {
         EducationLevel = "Graduação", EducationStatus = "Em andamento", Course = "Engenharia Civil", Institution = "UFRGS",
         Sources = ["Instagram"],
-        Tasks = new()
-        {
-            ["visita"] = TaskInterest.QueroMuito, ["desenho"] = TaskInterest.QueroMuito, ["obra"] = TaskInterest.QueroMuito,
-            ["selecao"] = TaskInterest.PossoFazer, ["redes"] = TaskInterest.PossoFazer, ["financas"] = TaskInterest.NaoEPraMim,
-            ["contratos"] = TaskInterest.NaoEPraMim
-        },
+        Ways = ["campo", "solucao", "selecao"],
+        Commitments = new() { ["reuniao"] = "Sim", ["campo"] = "Sim", ["entregas"] = "Depende", ["permanencia"] = "Sim" },
         Pairs = [0, 3, 2, 1, 0],
         GroupRoles = ["tecnica"],
         LeadDone = "Sim, um grupo pequeno",
@@ -71,7 +67,8 @@ public class ApplicationTests
         {
             var form = await Public(db).GetFormAsync(token);
             Assert.Equal("Nucleo A", form.OrganizationName);
-            Assert.Equal(12, form.Catalog.Tasks.Count);
+            Assert.Equal(8, form.Catalog.Ways.Count);
+            Assert.Equal(4, form.Catalog.Commitments.Count);
             Assert.Equal(8, form.Catalog.Causes.Count);
         }
 
@@ -90,7 +87,9 @@ public class ApplicationTests
 
             var detail = await new ApplicationService(db, f.A.Admin).GetAsync(item.Id);
             Assert.Equal("@anasouza", detail.Instagram);
-            Assert.Contains(detail.Fit[0].Evidence, e => e == "Quero muito: visita técnica");
+            Assert.Contains(detail.Fit[0].Evidence, e => e == "Quer fazer (1ª escolha): ir a campo");
+            Assert.Equal(["Ir a campo", "Projetar a solução", "Montar as equipes"], detail.Ways);
+            Assert.Contains(detail.Commitments, c => c.Label.StartsWith("Assumir uma entrega") && c.Answer == "Depende");
             Assert.Contains("Registro no CREA", detail.Fit[0].Evidence);
             Assert.True(detail.Fit[0].Percent > detail.Fit[3].Percent);
             Assert.Equal([new AvailabilitySlotDto(WeekDay.Sabado, Shift.Manha)], detail.Availability);
@@ -133,9 +132,17 @@ public class ApplicationTests
         minor.IsAdult = false;
         await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, minor));
 
-        var unknownTask = Request();
-        unknownTask.Answers!.Tasks["inventada"] = TaskInterest.QueroMuito;
-        await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, unknownTask));
+        var unknownWay = Request();
+        unknownWay.Answers!.Ways = ["inventada"];
+        await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, unknownWay));
+
+        var tooManyWays = Request();
+        tooManyWays.Answers!.Ways = ["campo", "solucao", "selecao", "pessoas"];
+        Assert.Contains("formas de contribuir", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, tooManyWays))).Message);
+
+        var missingCommitment = Request();
+        missingCommitment.Answers!.Commitments.Remove("permanencia");
+        Assert.Contains("Na prática", (await Assert.ThrowsAsync<AppException>(() => Public(db).SubmitAsync(token, missingCommitment))).Message);
 
         var robot = Request();
         robot.Website = "http://spam.example";
@@ -188,7 +195,7 @@ public class ApplicationTests
             Assert.Equal(ApplicationStage.Entrevista, status.Stage);
             Assert.Equal("On-line", status.InterviewPlace);
             Assert.Equal("Te mandamos o link pelo WhatsApp.", status.Message);
-            Assert.Equal(["Visita técnica", "Desenho técnico", "Acompanhar obra"], status.LovedTasks);
+            Assert.Equal(["Ir a campo", "Projetar a solução", "Montar as equipes"], status.Ways);
             Assert.Equal([ApplicationStage.Inscrita, ApplicationStage.Entrevista], status.Steps.Select(s => s.Stage));
 
             var updated = await Public(db).UpdateContactAsync(created.AccessToken,

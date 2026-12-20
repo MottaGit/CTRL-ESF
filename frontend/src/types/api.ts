@@ -587,10 +587,9 @@ export type BackgroundJobStatus = G.BackgroundJobStatus;
 
 export type BackgroundJob = G.BackgroundJobDto;
 
-/** Inscricao de voluntarios: etapa da candidatura, area de encaixe e interesse numa tarefa. */
+/** Inscricao de voluntarios: etapa da candidatura e area de encaixe. */
 export type ApplicationStage = G.ApplicationStage;
 export type ApplicationArea = G.ApplicationArea;
-export type TaskInterest = G.TaskInterest;
 
 /** Formulario publico (/inscricao/{codigo}): o nucleo e as listas de opcoes. */
 export type ApplicationForm = G.ApplicationFormDto;

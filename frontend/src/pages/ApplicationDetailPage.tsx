@@ -179,6 +179,22 @@ export function ApplicationDetailPage() {
   );
 }
 
+const commitmentBadge: Record<string, string> = { Sim: 'badge--done', Depende: 'badge--pause', Não: 'badge--cancel' };
+
+/** Compromissos do "Na pratica" com a resposta da pessoa (o "Depende" e o "Nao" sao o que vale conversar). */
+function CommitmentList({ items }: { items: ApplicationDetail['commitments'] }) {
+  return (
+    <ul className="commitment-list">
+      {items.map((item) => (
+        <li key={item.label} className="commitment-list__item">
+          <span>{item.label}</span>
+          <span className={`badge ${commitmentBadge[item.answer] ?? ''}`}>{item.answer}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SummaryTab({ app }: { app: ApplicationDetail }) {
   const sorted = [...app.fit].sort((a, b) => b.percent - a.percent);
   const top = sorted[0]?.area;
@@ -215,11 +231,22 @@ function SummaryTab({ app }: { app: ApplicationDetail }) {
           ))}
         </div>
         <p className="fit-note">
-          Como a nota é feita: tarefas (Quero muito +2, Posso fazer +1, Não é pra mim −1), habilidades (já fiz +0,5, faço bem
-          +1, posso ensinar +1,5), papel no grupo (+1) e registro profissional (+1). Cada área vai de 0 a 100% do máximo
-          possível nela.
+          Como a nota é feita: formas de contribuir escolhidas (a primeira +4, as outras +3), habilidades (já fiz +0,5,
+          faço bem +1, posso ensinar +1,5), papel no grupo (+1) e registro profissional (+1). Cada área vai de 0 a 100% do
+          máximo possível nela.
         </p>
       </section>
+
+      {app.commitments.length ? (
+        <section className="panel">
+          <div className="panel__head">
+            <h2>Na prática</h2>
+          </div>
+          <div className="panel__body">
+            <CommitmentList items={app.commitments} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="panel">
         <div className="panel__head">
@@ -274,36 +301,33 @@ function SummaryTab({ app }: { app: ApplicationDetail }) {
 
 function AnswersTab({ app }: { app: ApplicationDetail }) {
   const groups = [...new Set(app.skills.map((s) => s.group))];
-  const taskGroups = [
-    { label: 'Quero muito', items: app.lovedTasks, tone: 'love' },
-    { label: 'Posso fazer', items: app.okTasks, tone: 'ok' },
-    { label: 'Não é pra mim', items: app.noTasks, tone: 'no' }
-  ];
   return (
     <>
       <section className="panel">
         <div className="panel__head">
-          <h2>Tarefas que gostaria de fazer</h2>
+          <h2>Como quer contribuir</h2>
         </div>
         <div className="panel__body answers">
-          {taskGroups.map((group) => (
-            <div key={group.label} className="answers__group">
-              <h3>
-                {group.label} · <span className="num">{group.items.length}</span>
-              </h3>
-              <div className="answers__tags">
-                {group.items.length ? (
-                  group.items.map((item) => (
-                    <span key={item} className={`apply-tag apply-tag--static apply-tag--${group.tone}`}>
-                      {item}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
-              </div>
+          <div className="answers__group">
+            <h3>Na ordem de preferência</h3>
+            <div className="answers__tags">
+              {app.ways.length ? (
+                app.ways.map((way, index) => (
+                  <span key={way} className={`apply-tag apply-tag--static apply-tag--${index === 0 ? 'love' : 'ok'}`}>
+                    {index + 1}º {way}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted">—</span>
+              )}
             </div>
-          ))}
+          </div>
+          {app.commitments.length ? (
+            <div className="answers__group">
+              <h3>Na prática</h3>
+              <CommitmentList items={app.commitments} />
+            </div>
+          ) : null}
         </div>
       </section>
 

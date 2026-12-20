@@ -157,7 +157,7 @@ public class ApplicationService
         return new ApplicationStatusDto(a.Code, a.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? a.Name,
             org.Name, a.Stage, a.CreatedAt, a.StageChangedAt, a.InterviewAt, a.InterviewPlace, a.MessageToCandidate,
             a.Email ?? "", a.Phone, a.Instagram,
-            ApplicationScoring.TasksWith(answers, TaskInterest.QueroMuito), ApplicationScoring.CauseNames(answers),
+            ApplicationScoring.WayNames(answers), ApplicationScoring.CauseNames(answers),
             answers.Hours, steps);
     }
 
@@ -245,9 +245,8 @@ public class ApplicationService
         return new ApplicationDetailDto(a.Id, a.Code, a.Name, a.Email, a.Phone, a.Instagram, a.HomeDistrict, a.HomeCity,
             a.Stage, a.CreatedAt, a.StageChangedAt, education, answers.Course, answers.Institution, answers.Sources,
             ApplicationScoring.Fit(answers),
-            ApplicationScoring.TasksWith(answers, TaskInterest.QueroMuito),
-            ApplicationScoring.TasksWith(answers, TaskInterest.PossoFazer),
-            ApplicationScoring.TasksWith(answers, TaskInterest.NaoEPraMim),
+            ApplicationScoring.WayNames(answers),
+            ApplicationScoring.Commitments(answers),
             pairs,
             ApplicationCatalog.GroupRoles.Where(r => answers.GroupRoles.Contains(r.Key)).Select(r => r.Label).ToList(),
             answers.LeadDone, answers.LeadDetail, answers.LeadInterest,

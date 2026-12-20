@@ -8,14 +8,14 @@ import { Button } from '../components/ui/Button';
 import { Alert } from '../components/ui/Feedback';
 import { Field, TextArea, TextInput } from '../components/ui/Field';
 import { IconCheck, IconChevronLeft } from '../components/ui/Icons';
-import type { ApplicationForm, AvailabilitySlot, Shift, TaskInterest, WeekDay } from '../types/api';
+import type { ApplicationForm, AvailabilitySlot, Shift, WeekDay } from '../types/api';
 import { CAUSE_ICONS } from '../utils/applications';
 import { programHex } from '../utils/programs';
 
 /** Passos do formulario, na ordem; o tempo e so uma ideia para quem preenche. */
 const STEPS = [
   { title: 'Você', minutes: 1 },
-  { title: 'O que você gostaria de fazer', minutes: 2 },
+  { title: 'Como contribuir', minutes: 1 },
   { title: 'Seu jeito', minutes: 2 },
   { title: 'O que você já sabe', minutes: 2 },
   { title: 'Causas e tempo', minutes: 2 },
@@ -42,9 +42,10 @@ interface Draft {
   course: string;
   institution: string;
   sources: string[];
-  tasks: Record<string, TaskInterest>;
-  /** Cartao da vez no passo 2 (passou do ultimo: terminou). */
-  taskIndex: number;
+  /** Formas de contribuir escolhidas, na ordem de preferencia. */
+  ways: string[];
+  /** Resposta de cada compromisso do "Na pratica" (Sim, Depende, Nao). */
+  commitments: Record<string, string>;
   pairs: Array<number | null>;
   groupRoles: string[];
   leadDone: string | null;
@@ -80,8 +81,8 @@ function emptyDraft(pairs: number): Draft {
     course: '',
     institution: '',
     sources: [],
-    tasks: {},
-    taskIndex: 0,
+    ways: [],
+    commitments: {},
     pairs: Array.from({ length: pairs }, () => null),
     groupRoles: [],
     leadDone: null,
@@ -265,9 +266,9 @@ export function ApplyPage() {
         if (!d.instagram.trim().replace('@', '')) return 'Informe seu Instagram.';
         return null;
       case 1:
-        return Object.keys(d.tasks).length < Math.ceil(catalog.tasks.length / 2)
-          ? `Responda pelo menos ${Math.ceil(catalog.tasks.length / 2)} das ${catalog.tasks.length} tarefas.`
-          : null;
+        if (d.ways.length === 0) return 'Escolha pelo menos uma forma de contribuir.';
+        if (catalog.commitments.some((c) => !d.commitments[c.key])) return 'Responda cada item de "Na prática".';
+        return null;
       case 2:
         if (d.pairs.some((p) => p === null)) return 'Marque uma bolinha em cada par.';
         if (d.groupRoles.length === 0) return 'Escolha uma ou duas opções em "num trabalho em grupo".';
@@ -332,7 +333,8 @@ export function ApplyPage() {
           course: d.course.trim() || null,
           institution: d.institution.trim() || null,
           sources: d.sources,
-          tasks: d.tasks,
+          ways: d.ways,
+          commitments: d.commitments,
           pairs: d.pairs.map((p) => p ?? 2),
           groupRoles: d.groupRoles,
           leadDone: d.leadDone,
@@ -380,7 +382,7 @@ export function ApplyPage() {
                 <h1>Vem ser Sem Fronteiras</h1>
                 <p className="apply-intro__lead">Inscrições sempre abertas. A gente lê cada uma e te chama para conversar.</p>
                 <p className="apply-intro__note">
-                  Leva uns 10 minutos. Não tem resposta certa: queremos entender onde você vai gostar de trabalhar com a gente.
+                  Leva uns 8 minutos. Não tem resposta certa: queremos entender onde você vai gostar de trabalhar com a gente.
                 </p>
               </div>
               <ol className="apply-intro__flow">
@@ -448,7 +450,7 @@ export function ApplyPage() {
           {step === 0 ? (
             <StepYou draft={draft} form={form} update={update} />
           ) : step === 1 ? (
-            <StepTasks draft={draft} form={form} update={update} />
+            <StepContribute draft={draft} form={form} update={update} />
           ) : step === 2 ? (
             <StepWay draft={draft} form={form} update={update} />
           ) : step === 3 ? (
@@ -614,122 +616,84 @@ function StepYou({ draft, form, update }: StepProps) {
   );
 }
 
-const interestLabels: Record<TaskInterest, string> = {
-  NaoEPraMim: 'Não é pra mim',
-  PossoFazer: 'Posso fazer',
-  QueroMuito: 'Quero muito'
-};
-
-function StepTasks({ draft, form, update }: StepProps) {
-  const tasks = form.catalog.tasks;
-  const index = Math.min(draft.taskIndex, tasks.length);
-  const finished = index >= tasks.length;
-  const card = finished ? null : tasks[index];
-  const answered = Object.keys(draft.tasks).length;
-  const by = (interest: TaskInterest) => tasks.filter((t) => draft.tasks[t.key] === interest);
-
-  function answer(interest: TaskInterest | null) {
-    update((d) => {
-      const current = tasks[d.taskIndex];
-      if (!current) return {};
-      const next = { ...d.tasks };
-      if (interest) next[current.key] = interest;
-      else delete next[current.key];
-      return { tasks: next, taskIndex: d.taskIndex + 1 };
-    });
-  }
-
+function StepContribute({ draft, form, update }: StepProps) {
+  const catalog = form.catalog;
+  const max = catalog.maxWays;
+  const full = draft.ways.length >= max;
   return (
     <div className="apply-step">
       <div className="apply-step__head">
-        <h2 id="apply-step-title">Imagine você no ESF</h2>
+        <h2 id="apply-step-title">Como você quer contribuir?</h2>
         <p>
-          Vamos mostrar {tasks.length} tarefas que acontecem de verdade aqui, uma de cada vez. Diga o quanto você gostaria de
-          assumir cada uma. Não precisa já saber fazer: dá para aprender com a gente.
+          Escolha até {max} coisas que você mais gostaria de fazer aqui, começando pela que mais te atrai. Não precisa já
+          saber fazer: dá para aprender com a gente.
         </p>
       </div>
 
-      <div className="apply-tasks">
-        <div className="apply-deck">
-          {card ? (
-            <>
-              <div className="apply-deck__stack" aria-live="polite">
-                <div className="apply-deck__card">
-                  <div className="apply-deck__count">
-                    {index + 1} de {tasks.length}
-                  </div>
-                  <div>
-                    <div className="apply-deck__ask">Você gostaria de…</div>
-                    <div className="apply-deck__task">{card.label}?</div>
-                  </div>
-                </div>
-              </div>
-              <div className="apply-deck__picks">
-                {(['NaoEPraMim', 'PossoFazer', 'QueroMuito'] as TaskInterest[]).map((interest) => (
-                  <button
-                    key={interest}
-                    type="button"
-                    className={`apply-pick apply-pick--${interest}${draft.tasks[card.key] === interest ? ' apply-pick--on' : ''}`}
-                    onClick={() => answer(interest)}
-                  >
-                    {interestLabels[interest]}
-                  </button>
-                ))}
-              </div>
-              <div className="apply-deck__more">
-                {index > 0 ? (
-                  <button type="button" className="link-button" onClick={() => update({ taskIndex: index - 1 })}>
-                    Voltar à anterior
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <button type="button" className="link-button" onClick={() => answer(null)}>
-                  Não sei bem o que é isso, pular
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="apply-deck__done">
-              <IconCheck size={24} />
-              <div>
-                <strong>
-                  Você respondeu {answered} de {tasks.length} tarefas.
-                </strong>
-                <p>Pode seguir, ou passar por elas de novo para mudar alguma resposta.</p>
-              </div>
-              <Button onClick={() => update({ taskIndex: 0 })}>Ver de novo</Button>
-            </div>
-          )}
-        </div>
-
-        <aside className="apply-sofar" aria-label="Respostas até agora">
-          <h3>Até agora</h3>
-          {(['QueroMuito', 'PossoFazer', 'NaoEPraMim'] as TaskInterest[]).map((interest) => {
-            const list = by(interest);
-            return (
-              <div key={interest} className="apply-sofar__group">
-                <div className="apply-sofar__label">
-                  {interestLabels[interest]} · {list.length}
-                </div>
-                <div className="apply-sofar__tags">
-                  {list.map((task) => (
-                    <button
-                      key={task.key}
-                      type="button"
-                      className={`apply-tag apply-tag--${interest}`}
-                      title="Responder de novo"
-                      onClick={() => update({ taskIndex: tasks.indexOf(task) })}
-                    >
-                      {task.short}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </aside>
+      <div className="apply-causes__head">
+        <strong>Escolha até {max}</strong>
+        <span className={full ? 'apply-causes__count apply-causes__count--full' : 'apply-causes__count'}>
+          {draft.ways.length} de {max}
+        </span>
       </div>
+      <div className="apply-causes apply-ways">
+        {catalog.ways.map((way) => {
+          const order = draft.ways.indexOf(way.key);
+          const on = order >= 0;
+          return (
+            <button
+              key={way.key}
+              type="button"
+              className={`apply-cause apply-way${on ? ' apply-cause--on' : ''}${full && !on ? ' apply-cause--dim' : ''}`}
+              aria-pressed={on}
+              onClick={() => {
+                if (!on && full) return;
+                update((d) => ({ ways: toggle(d.ways, way.key) }));
+              }}
+            >
+              <span className="apply-cause__text">
+                <strong>{way.name}</strong>
+                <span>{way.description}</span>
+              </span>
+              {on ? (
+                <span className="apply-cause__mark" aria-hidden="true">
+                  {order + 1}º
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="apply-question">
+        <h2>Na prática, dá para você?</h2>
+        <p className="apply-question__hint">É assim que o voluntariado funciona por aqui. Responder "depende" também vale.</p>
+        <ul className="apply-commitments">
+          {catalog.commitments.map((item) => (
+            <li key={item.key} className="apply-commitment">
+              <span id={`commitment-${item.key}`} className="apply-commitment__text">
+                {item.label}
+              </span>
+              <div className="segmented apply-segmented" role="group" aria-labelledby={`commitment-${item.key}`}>
+                {catalog.commitmentAnswers.map((answer) => {
+                  const on = draft.commitments[item.key] === answer;
+                  return (
+                    <button
+                      key={answer}
+                      type="button"
+                      className={`segmented__option${on ? ' segmented__option--active' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => update((d) => ({ commitments: { ...d.commitments, [item.key]: answer } }))}
+                    >
+                      {answer}
+                    </button>
+                  );
+                })}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

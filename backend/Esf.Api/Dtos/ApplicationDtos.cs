@@ -7,8 +7,8 @@ namespace Esf.Api.Dtos;
 
 public record CatalogItemDto(string Key, string Label);
 
-/// <summary>Tarefa do passo 2: o texto do cartao e o nome curto, que aparece no resumo "Ate agora".</summary>
-public record CatalogTaskDto(string Key, string Label, string Short);
+/// <summary>Forma de contribuir do passo 2: o nome curto e o que se faz nela.</summary>
+public record CatalogWayDto(string Key, string Name, string Description);
 
 public record CatalogPairDto(string Key, string Left, string Right);
 
@@ -21,7 +21,10 @@ public record ApplicationCatalogDto(
     List<string> EducationLevels,
     List<string> EducationStatuses,
     List<string> Sources,
-    List<CatalogTaskDto> Tasks,
+    List<CatalogWayDto> Ways,
+    int MaxWays,
+    List<CatalogItemDto> Commitments,
+    List<string> CommitmentAnswers,
     List<CatalogPairDto> Pairs,
     List<CatalogItemDto> GroupRoles,
     List<string> LeadDone,
@@ -50,8 +53,11 @@ public class ApplicationAnswers
     public string? Institution { get; set; }
     public List<string> Sources { get; set; } = new();
 
-    /// <summary>Tarefa (chave) e a resposta; a tarefa pulada nao vem.</summary>
-    public Dictionary<string, TaskInterest> Tasks { get; set; } = new();
+    /// <summary>Formas de contribuir (chaves), de uma a tres, na ordem de preferencia.</summary>
+    public List<string> Ways { get; set; } = new();
+
+    /// <summary>Cada compromisso do "Na prática" (chave) e a resposta (Sim, Depende, Não).</summary>
+    public Dictionary<string, string> Commitments { get; set; } = new();
 
     /// <summary>Posicao em cada par, na ordem do catalogo (0 a 4).</summary>
     public List<int> Pairs { get; set; } = new();
@@ -134,7 +140,7 @@ public record ApplicationStatusDto(
     string Email,
     string? Phone,
     string? Instagram,
-    List<string> LovedTasks,
+    List<string> Ways,
     List<string> Causes,
     string? Hours,
     List<ApplicationStepDto> Steps);
@@ -156,6 +162,9 @@ public class UpdateApplicationContactRequest
 }
 
 // ---------- Equipe de recrutamento ----------
+
+/// <summary>Compromisso do "Na prática" e a resposta da pessoa.</summary>
+public record ApplicationCommitmentDto(string Label, string Answer);
 
 public record AreaFitDto(ApplicationArea Area, string Name, int Percent, string Roles, List<string> Evidence);
 
@@ -201,9 +210,8 @@ public record ApplicationDetailDto(
     string? Institution,
     List<string> Sources,
     List<AreaFitDto> Fit,
-    List<string> LovedTasks,
-    List<string> OkTasks,
-    List<string> NoTasks,
+    List<string> Ways,
+    List<ApplicationCommitmentDto> Commitments,
     List<ApplicationPairDto> Pairs,
     List<string> GroupRoles,
     string? LeadDone,

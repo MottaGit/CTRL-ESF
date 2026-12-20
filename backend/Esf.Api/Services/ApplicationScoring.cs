@@ -9,7 +9,7 @@ namespace Esf.Api.Services;
 /// <summary>
 /// Regras das respostas da inscricao: conferir o que veio contra o catalogo, guardar em JSON e calcular a nota de
 /// encaixe por area. A nota orienta a conversa; quem decide e a equipe.
-/// Pontos: tarefa (Quero muito +2, Posso fazer +1, Nao e pra mim -1), habilidade (ja fiz +0,5, faco bem +1, posso
+/// Pontos: forma de contribuir escolhida (a primeira +4, as outras +3), habilidade (ja fiz +0,5, faco bem +1, posso
 /// ensinar +1,5), papel no grupo ligado a area (+1) e registro profissional da area (+1). Cada area vai de 0 a 100%
 /// do maximo possivel nela.
 /// </summary>
@@ -50,11 +50,14 @@ public static class ApplicationScoring
         if (a.Sources.Any(s => !In(ApplicationCatalog.Sources, s)))
             Fail("Escolha como chegou até a gente numa das opções.");
 
-        var taskKeys = ApplicationCatalog.Tasks.Select(t => t.Key).ToHashSet();
-        if (a.Tasks.Keys.Any(k => !taskKeys.Contains(k)) || a.Tasks.Values.Any(v => !Enum.IsDefined(v)))
-            Fail("Alguma tarefa respondida não existe mais. Recarregue a página.");
-        if (a.Tasks.Count < taskKeys.Count / 2)
-            Fail("Responda pelo menos metade das tarefas do passo 2.");
+        a.Ways = a.Ways.Distinct().ToList();
+        if (a.Ways.Any(w => ApplicationCatalog.Ways.All(k => k.Key != w)))
+            Fail("Alguma forma de contribuir escolhida não existe mais. Recarregue a página.");
+        if (a.Ways.Count is < 1 or > ApplicationCatalog.MaxWays)
+            Fail($"Escolha de uma a {ApplicationCatalog.MaxWays} formas de contribuir no passo 2.");
+        if (a.Commitments.Keys.Any(k => ApplicationCatalog.Commitments.All(c => c.Key != k))
+            || ApplicationCatalog.Commitments.Any(c => !In(ApplicationCatalog.CommitmentAnswers, a.Commitments.GetValueOrDefault(c.Key))))
+            Fail("Responda cada item de \"Na prática\" no passo 2.");
 
         if (a.Pairs.Count != ApplicationCatalog.Pairs.Length || a.Pairs.Any(p => p is < 0 or > 4))
             Fail("Marque uma bolinha em cada par do passo 3.");
@@ -96,19 +99,17 @@ public static class ApplicationScoring
         {
             double score = 0, max = 0;
             var good = new List<string>();
-            var bad = new List<string>();
 
-            foreach (var task in ApplicationCatalog.Tasks.Where(t => t.Area == area))
+            // Formas de contribuir: a primeira escolha vale 4, as outras 3. O maximo da area e ter as duas dela,
+            // uma delas em primeiro.
+            var areaWays = ApplicationCatalog.Ways.Where(w => w.Area == area).ToList();
+            max += 4 + 3 * (Math.Min(areaWays.Count, ApplicationCatalog.MaxWays) - 1);
+            foreach (var way in areaWays)
             {
-                max += 2;
-                if (!a.Tasks.TryGetValue(task.Key, out var answer)) continue;
-                var name = ApplicationCatalog.TaskShort[task.Key];
-                switch (answer)
-                {
-                    case TaskInterest.QueroMuito: score += 2; good.Add($"Quero muito: {name.ToLowerInvariant()}"); break;
-                    case TaskInterest.PossoFazer: score += 1; good.Add($"Posso fazer: {name.ToLowerInvariant()}"); break;
-                    default: score -= 1; bad.Add($"Não é pra mim: {name.ToLowerInvariant()}"); break;
-                }
+                var position = a.Ways.IndexOf(way.Key);
+                if (position < 0) continue;
+                score += position == 0 ? 4 : 3;
+                good.Add($"Quer fazer ({position + 1}ª escolha): {way.Name.ToLowerInvariant()}");
             }
 
             foreach (var skill in ApplicationCatalog.Skills.Where(s => s.Area == area))
@@ -141,7 +142,7 @@ public static class ApplicationScoring
 
             var percent = (int)Math.Round(Math.Clamp(score, 0, max) / max * 100);
             result.Add(new AreaFitDto(area, ApplicationCatalog.AreaName(area), percent,
-                ApplicationCatalog.AreaRoles[area], good.Concat(bad).ToList()));
+                ApplicationCatalog.AreaRoles[area], good));
         }
         return result;
     }
@@ -150,7 +151,10 @@ public static class ApplicationScoring
         ApplicationCatalog.EducationLevels.ToList(),
         ApplicationCatalog.EducationStatuses.ToList(),
         ApplicationCatalog.Sources.ToList(),
-        ApplicationCatalog.Tasks.Select(t => new CatalogTaskDto(t.Key, t.Label, ApplicationCatalog.TaskShort[t.Key])).ToList(),
+        ApplicationCatalog.Ways.Select(w => new CatalogWayDto(w.Key, w.Name, w.Description)).ToList(),
+        ApplicationCatalog.MaxWays,
+        ApplicationCatalog.Commitments.Select(c => new CatalogItemDto(c.Key, c.Label)).ToList(),
+        ApplicationCatalog.CommitmentAnswers.ToList(),
         ApplicationCatalog.Pairs.Select(p => new CatalogPairDto(p.Key, p.Left, p.Right)).ToList(),
         ApplicationCatalog.GroupRoles.Select(r => new CatalogItemDto(r.Key, r.Label)).ToList(),
         ApplicationCatalog.LeadDone.ToList(),
@@ -173,17 +177,21 @@ public static class ApplicationScoring
         ("Dinheiro, contratos e papéis", ApplicationArea.Administrativo)
     };
 
-    public static string TaskName(string key) =>
-        ApplicationCatalog.TaskShort.TryGetValue(key, out var name) ? name : key;
-
     public static string CauseName(string key) =>
         ApplicationCatalog.Causes.FirstOrDefault(c => c.Key == key)?.Name ?? key;
 
     public static List<string> CauseNames(ApplicationAnswers a) => a.Causes.Select(CauseName).ToList();
 
-    public static List<string> TasksWith(ApplicationAnswers a, TaskInterest interest) =>
-        ApplicationCatalog.Tasks.Where(t => a.Tasks.TryGetValue(t.Key, out var v) && v == interest)
-            .Select(t => TaskName(t.Key)).ToList();
+    /// <summary>Nomes das formas de contribuir escolhidas, na ordem de preferencia.</summary>
+    public static List<string> WayNames(ApplicationAnswers a) =>
+        a.Ways.Select(key => ApplicationCatalog.Ways.FirstOrDefault(w => w.Key == key)?.Name ?? key).ToList();
+
+    /// <summary>Respostas do "Na prática", na ordem do catalogo (o que a pessoa nao respondeu nao aparece).</summary>
+    public static List<ApplicationCommitmentDto> Commitments(ApplicationAnswers a) =>
+        ApplicationCatalog.Commitments
+            .Where(c => a.Commitments.ContainsKey(c.Key))
+            .Select(c => new ApplicationCommitmentDto(c.Label, a.Commitments[c.Key]))
+            .ToList();
 
     /// <summary>Area de maior nota (empate: a primeira na ordem do organograma).</summary>
     public static ApplicationArea TopArea(int projetos, int pessoas, int comunicacao, int administrativo)

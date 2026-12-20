@@ -1107,9 +1107,8 @@ public static class DbSeeder
             {
                 EducationLevel = "Graduação", EducationStatus = "Em andamento", Course = "Engenharia Civil", Institution = "UFRGS",
                 Sources = ["Instagram"],
-                Tasks = new() { ["visita"] = TaskInterest.QueroMuito, ["desenho"] = TaskInterest.QueroMuito, ["obra"] = TaskInterest.PossoFazer,
-                    ["selecao"] = TaskInterest.QueroMuito, ["acolher"] = TaskInterest.PossoFazer, ["redes"] = TaskInterest.PossoFazer,
-                    ["financas"] = TaskInterest.NaoEPraMim, ["contratos"] = TaskInterest.NaoEPraMim, ["eventos"] = TaskInterest.PossoFazer },
+                Ways = ["campo", "solucao", "selecao"],
+                Commitments = new() { ["reuniao"] = "Sim", ["campo"] = "Sim", ["entregas"] = "Sim", ["permanencia"] = "Sim" },
                 Pairs = [1, 3, 2, 1, 0], GroupRoles = ["tecnica", "organiza"],
                 LeadDone = "Sim, um grupo pequeno", LeadDetail = "Diretoria de projetos da empresa júnior, 5 pessoas", LeadInterest = "Daqui a um tempo",
                 Skills = new() { ["cad"] = 3, ["execucao"] = 2, ["orcamento"] = 1, ["video"] = 1, ["planilhas"] = 2 },
@@ -1122,9 +1121,8 @@ public static class DbSeeder
             {
                 EducationLevel = "Graduação", EducationStatus = "Concluída", Course = "Publicidade", Institution = "PUCRS",
                 Sources = ["Indicação de alguém"],
-                Tasks = new() { ["redes"] = TaskInterest.QueroMuito, ["parcerias"] = TaskInterest.QueroMuito, ["eventos"] = TaskInterest.QueroMuito,
-                    ["visita"] = TaskInterest.PossoFazer, ["selecao"] = TaskInterest.PossoFazer, ["financas"] = TaskInterest.NaoEPraMim,
-                    ["desenho"] = TaskInterest.NaoEPraMim, ["treinamento"] = TaskInterest.PossoFazer },
+                Ways = ["historias", "parcerias"],
+                Commitments = new() { ["reuniao"] = "Sim", ["campo"] = "Depende", ["entregas"] = "Sim", ["permanencia"] = "Sim" },
                 Pairs = [2, 2, 0, 0, 1], GroupRoles = ["ideias", "apresenta"],
                 LeadDone = "Sim, uma equipe ou área", LeadDetail = "Coordenei a equipe de conteúdo de uma agência", LeadInterest = "Sim, desde já",
                 Skills = new() { ["design"] = 3, ["video"] = 2, ["social"] = 3, ["textos"] = 2, ["negociar"] = 1 },
@@ -1136,8 +1134,8 @@ public static class DbSeeder
             {
                 EducationLevel = "Pós-graduação", EducationStatus = "Concluída", Course = "Ciências Contábeis", Institution = "Unisinos",
                 Sources = ["LinkedIn"],
-                Tasks = new() { ["financas"] = TaskInterest.QueroMuito, ["organizacao"] = TaskInterest.QueroMuito, ["contratos"] = TaskInterest.PossoFazer,
-                    ["selecao"] = TaskInterest.PossoFazer, ["redes"] = TaskInterest.NaoEPraMim, ["visita"] = TaskInterest.PossoFazer },
+                Ways = ["dinheiro", "ordem"],
+                Commitments = new() { ["reuniao"] = "Sim", ["campo"] = "Não", ["entregas"] = "Sim", ["permanencia"] = "Sim" },
                 Pairs = [4, 1, 3, 3, 4], GroupRoles = ["registra", "organiza"],
                 LeadDone = "Só em trabalho de aula", LeadInterest = "Prefiro não",
                 Skills = new() { ["planilhas"] = 3, ["financas"] = 3, ["editais"] = 1, ["processos"] = 2 },
@@ -1149,8 +1147,8 @@ public static class DbSeeder
             ("Diego Ramos", "diego.ramos@exemplo.com", ApplicationStage.NaoAprovada, 40, new ApplicationAnswers
             {
                 EducationLevel = "Ensino médio", EducationStatus = "Concluída", Sources = ["Site"],
-                Tasks = new() { ["eventos"] = TaskInterest.PossoFazer, ["visita"] = TaskInterest.PossoFazer, ["acolher"] = TaskInterest.PossoFazer,
-                    ["redes"] = TaskInterest.PossoFazer, ["financas"] = TaskInterest.NaoEPraMim, ["desenho"] = TaskInterest.NaoEPraMim },
+                Ways = ["campo", "pessoas", "parcerias"],
+                Commitments = new() { ["reuniao"] = "Depende", ["campo"] = "Sim", ["entregas"] = "Depende", ["permanencia"] = "Não" },
                 Pairs = [0, 2, 1, 2, 0], GroupRoles = ["pessoas"],
                 LeadDone = "Ainda não", LeadInterest = "Prefiro não",
                 Causes = ["animal", "meio-ambiente"], Hours = "2 a 4 h", Mode = "Presencial",

@@ -92,7 +92,8 @@ export interface ApplicationAnswers {
   course: string | null;
   institution: string | null;
   sources: string[];
-  tasks: Record<string, TaskInterest>;
+  ways: string[];
+  commitments: Record<string, string>;
   pairs: number[];
   groupRoles: string[];
   leadDone: string | null;
@@ -114,7 +115,10 @@ export interface ApplicationCatalogDto {
   educationLevels: string[];
   educationStatuses: string[];
   sources: string[];
-  tasks: CatalogTaskDto[];
+  ways: CatalogWayDto[];
+  maxWays: number;
+  commitments: CatalogItemDto[];
+  commitmentAnswers: string[];
   pairs: CatalogPairDto[];
   groupRoles: CatalogItemDto[];
   leadDone: string[];
@@ -125,6 +129,11 @@ export interface ApplicationCatalogDto {
   causes: CatalogCauseDto[];
   hours: string[];
   modes: string[];
+}
+
+export interface ApplicationCommitmentDto {
+  label: string;
+  answer: string;
 }
 
 export interface ApplicationCreatedDto {
@@ -149,9 +158,8 @@ export interface ApplicationDetailDto {
   institution: string | null;
   sources: string[];
   fit: AreaFitDto[];
-  lovedTasks: string[];
-  okTasks: string[];
-  noTasks: string[];
+  ways: string[];
+  commitments: ApplicationCommitmentDto[];
   pairs: ApplicationPairDto[];
   groupRoles: string[];
   leadDone: string | null;
@@ -242,7 +250,7 @@ export interface ApplicationStatusDto {
   email: string;
   phone: string | null;
   instagram: string | null;
-  lovedTasks: string[];
+  ways: string[];
   causes: string[];
   hours: string | null;
   steps: ApplicationStepDto[];
@@ -343,10 +351,10 @@ export interface CatalogSkillGroupDto {
   items: CatalogItemDto[];
 }
 
-export interface CatalogTaskDto {
+export interface CatalogWayDto {
   key: string;
-  label: string;
-  short: string;
+  name: string;
+  description: string;
 }
 
 export interface CertificateFullPeriodDto {
@@ -1346,8 +1354,6 @@ export interface TagListItemDto {
   activitiesCount: number;
   projectsCount: number;
 }
-
-export type TaskInterest = 'NaoEPraMim' | 'PossoFazer' | 'QueroMuito';
 
 export interface TemplateActivityDto {
   id: string;

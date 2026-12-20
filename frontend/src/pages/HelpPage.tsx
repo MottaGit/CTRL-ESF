@@ -514,7 +514,9 @@ const SECTIONS: HelpSection[] = [
             </p>
             <p>
               Na ficha, <strong>Onde encaixa</strong> mostra, em cada área, quanto das respostas combina com ela e por
-              quê: é um ponto de partida para a conversa, não uma decisão, e a pessoa nunca vê. Depois da conversa,{' '}
+              quê: é um ponto de partida para a conversa, não uma decisão, e a pessoa nunca vê. Em <strong>Na prática</strong>,
+              o que ela respondeu com Depende ou Não (reunião semanal, ir a campo, entregas com prazo, ficar 6 meses) é o
+              que vale conversar primeiro. Depois da conversa,{' '}
               <strong>Aprovar e criar cadastro</strong> cria o voluntário com o contato, os turnos e as habilidades
               (ou reativa quem já tinha o mesmo e-mail); o acesso à plataforma se dá depois, na página dele.
             </p>

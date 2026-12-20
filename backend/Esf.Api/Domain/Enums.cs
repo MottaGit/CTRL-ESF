@@ -234,11 +234,3 @@ public enum ApplicationArea
     Comunicacao = 2,
     Administrativo = 3
 }
-
-/// <summary>Resposta a cada tarefa do passo "Imagine voce no ESF".</summary>
-public enum TaskInterest
-{
-    NaoEPraMim = 0,
-    PossoFazer = 1,
-    QueroMuito = 2
-}

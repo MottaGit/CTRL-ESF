@@ -284,8 +284,8 @@ export function ApplicationStatusPage() {
               </div>
               <dl className="status-summary">
                 <div>
-                  <dt>Quer muito fazer</dt>
-                  <dd>{status.lovedTasks.length ? status.lovedTasks.join(', ') : '—'}</dd>
+                  <dt>Quer contribuir com</dt>
+                  <dd>{status.ways.length ? status.ways.join(', ') : '—'}</dd>
                 </div>
                 <div>
                   <dt>Causas</dt>

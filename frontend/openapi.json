@@ -8803,10 +8803,16 @@
               "type": "string"
             }
           },
-          "tasks": {
+          "ways": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commitments": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/components/schemas/TaskInterest"
+              "type": "string"
             }
           },
           "pairs": {
@@ -8910,10 +8916,26 @@
               "type": "string"
             }
           },
-          "tasks": {
+          "ways": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CatalogTaskDto"
+              "$ref": "#/components/schemas/CatalogWayDto"
+            }
+          },
+          "maxWays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commitments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemDto"
+            }
+          },
+          "commitmentAnswers": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "pairs": {
@@ -8975,6 +8997,18 @@
             "items": {
               "type": "string"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationCommitmentDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -9063,22 +9097,16 @@
               "$ref": "#/components/schemas/AreaFitDto"
             }
           },
-          "lovedTasks": {
+          "ways": {
             "type": "array",
             "items": {
               "type": "string"
             }
           },
-          "okTasks": {
+          "commitments": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
-          },
-          "noTasks": {
-            "type": "array",
-            "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ApplicationCommitmentDto"
             }
           },
           "pairs": {
@@ -9421,7 +9449,7 @@
             "type": "string",
             "nullable": true
           },
-          "lovedTasks": {
+          "ways": {
             "type": "array",
             "items": {
               "type": "string"
@@ -9764,16 +9792,16 @@
         },
         "additionalProperties": false
       },
-      "CatalogTaskDto": {
+      "CatalogWayDto": {
         "type": "object",
         "properties": {
           "key": {
             "type": "string"
           },
-          "label": {
+          "name": {
             "type": "string"
           },
-          "short": {
+          "description": {
             "type": "string"
           }
         },
@@ -13586,14 +13614,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "TaskInterest": {
-        "enum": [
-          "NaoEPraMim",
-          "PossoFazer",
-          "QueroMuito"
-        ],
-        "type": "string"
       },
       "TemplateActivityDto": {
         "type": "object",

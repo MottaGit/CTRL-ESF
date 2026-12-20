@@ -127,77 +127,6 @@
   color: var(--text-muted);
 }
 
-/* Passo 2: o baralho de tarefas e o resumo "Ate agora" lado a lado. */
-.apply-tasks { display: grid; grid-template-columns: minmax(0, 1fr) 256px; gap: 24px; align-items: start; }
-.apply-deck__stack { position: relative; padding-bottom: 16px; }
-.apply-deck__stack::before,
-.apply-deck__stack::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.apply-deck__stack::after { left: 8px; right: 8px; bottom: 8px; }
-.apply-deck__card {
-  position: relative;
-  z-index: 1;
-  min-height: 216px;
-  padding: 24px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-}
-.apply-deck__count { align-self: flex-end; font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
-.apply-deck__ask { font-size: var(--fs-sm); font-weight: 500; color: var(--text-muted); margin-bottom: 4px; }
-.apply-deck__task { font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
-.apply-deck__picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-.apply-pick {
-  min-height: 48px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--fs-md);
-  font-weight: 500;
-  cursor: pointer;
-}
-.apply-pick:hover { background: var(--surface-hover); }
-.apply-pick:focus-visible { box-shadow: var(--focus); outline: none; }
-.apply-pick--QueroMuito { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
-.apply-pick--QueroMuito:hover { background: var(--accent-soft-hover); }
-.apply-pick--on { box-shadow: inset 0 0 0 1px currentColor; }
-.apply-deck__more { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: var(--fs-sm); }
-.apply-deck__more .link-button { min-height: 36px; color: var(--text-muted); }
-.apply-deck__done {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px 16px;
-  align-items: start;
-  padding: 24px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.apply-deck__done p { margin: 4px 0 0; color: var(--text); }
-.apply-deck__done .btn { grid-column: 2; justify-self: start; }
-
-.apply-sofar { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
-.apply-sofar h3 { font-size: var(--fs-md); margin: 0 0 12px; }
-.apply-sofar__group + .apply-sofar__group { margin-top: 12px; }
-.apply-sofar__label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
-.apply-sofar__tags { display: flex; flex-wrap: wrap; gap: 4px; }
-
 .apply-tag {
   display: inline-flex;
   align-items: center;
@@ -209,9 +138,9 @@
   cursor: pointer;
 }
 .apply-tag--static { cursor: default; font-size: var(--fs-sm); min-height: 28px; padding: 0 12px; }
-.apply-tag--QueroMuito, .apply-tag--love { background: var(--accent-soft); color: var(--accent-text); }
-.apply-tag--PossoFazer, .apply-tag--ok { background: var(--st-plan-bg); color: var(--st-plan-fg); }
-.apply-tag--NaoEPraMim, .apply-tag--no { border-color: var(--border-strong); background: transparent; color: var(--text-muted); }
+.apply-tag--love { background: var(--accent-soft); color: var(--accent-text); }
+.apply-tag--ok { background: var(--st-plan-bg); color: var(--st-plan-fg); }
+.apply-tag--no { border-color: var(--border-strong); background: transparent; color: var(--text-muted); }
 
 /* Passo 3: pares com cinco bolinhas, os dois lados na mesma linha. */
 .apply-pairs { border: 1px solid var(--border); border-radius: var(--radius); padding: 0 16px; }
@@ -323,6 +252,14 @@
 .apply-cause--on, .apply-cause--on:hover { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .apply-cause--dim { opacity: 0.45; cursor: default; }
 .apply-cause--dim:hover { background: var(--surface); }
+
+/* Passo 2: formas de contribuir (cartoes como os das causas, sem icone) e o "Na pratica". */
+.apply-way { align-items: center; min-height: 72px; }
+.apply-commitments { margin: 0; padding: 0 16px; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); }
+.apply-commitment { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.apply-commitment + .apply-commitment { border-top: 1px solid var(--border); }
+.apply-commitment__text { font-size: var(--fs-md); line-height: 1.4; }
+.apply-commitment .apply-segmented { flex: none; flex-wrap: nowrap; }
 
 .apply-segmented { display: inline-flex; flex-wrap: wrap; }
 .apply-segmented .segmented__option { min-height: 36px; padding: 0 16px; }
@@ -519,6 +456,10 @@
 .words p:last-child { margin-bottom: 0; }
 .answers { display: grid; gap: 16px; }
 .answers__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.commitment-list { margin: 0; padding: 0; list-style: none; }
+.commitment-list__item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: var(--fs-sm); }
+.commitment-list__item + .commitment-list__item { border-top: 1px solid var(--border); }
+.commitment-list__item .badge { flex: none; }
 .answers__skills { margin: 0; padding-left: 18px; font-size: var(--fs-sm); }
 .answers p { margin: 0; font-size: var(--fs-sm); }
 
@@ -532,7 +473,6 @@
 /* ---------- Telas estreitas e celular ---------- */
 
 @media (max-width: 1080px) {
-  .apply-tasks { grid-template-columns: minmax(0, 1fr); }
   .app-layout { grid-template-columns: minmax(0, 1fr) 280px; }
 }
 
@@ -559,9 +499,7 @@
   .apply-pair__right { grid-area: right; text-align: right; }
   .apply-pair__dots { grid-area: dots; justify-content: space-between; }
   .apply-dot { width: 44px; height: 44px; }
-  .apply-pairs, .apply-box, .apply-sofar, .apply-cause, .apply-pick, .apply-deck__card { background: var(--surface); }
-  .apply-deck__more .link-button { min-height: 44px; }
-  .apply-deck__card { min-height: 0; }
+  .apply-pairs, .apply-box, .apply-cause, .apply-commitments { background: var(--surface); }
 
   .status-hero { margin-top: 16px; }
   .status-main { padding: 20px 20px 32px; }
@@ -577,8 +515,10 @@
 @media (max-width: 560px) {
   .apply-intro__flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .apply-cause { flex-direction: column; gap: 8px; padding-right: 12px; }
-  .apply-deck__picks { grid-template-columns: minmax(0, 1fr); }
-  .apply-deck__task { font-size: var(--fs-lg); }
+  .apply-ways { grid-template-columns: minmax(0, 1fr); }
+  .apply-way { min-height: 0; padding-right: 40px; }
+  .apply-commitment { flex-direction: column; align-items: stretch; gap: 8px; }
+  .apply-commitment .apply-segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .way-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .way-pair__track { grid-column: 1 / -1; grid-row: 2; margin: 4px 8px 8px; }
   .way-pair__left { text-align: left; }
