@@ -51,7 +51,9 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             Para consultar, sim: o que você abriu com internet, e os seus projetos, fica guardado no aparelho. Para
-            salvar, precisa de internet. Antes de ir a campo, abra a plataforma com internet.
+            salvar, precisa de internet. Antes de ir a campo, abra a plataforma com internet. Quando sai uma versão
+            nova da plataforma, aparece uma faixa no topo com <strong>Atualizar</strong>: toque quando terminar o que está
+            fazendo.
           </p>
         )
       },

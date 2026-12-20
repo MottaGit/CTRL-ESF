@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { organizationApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
 import { OfflineBanner } from '../../offline/OfflineBanner';
+import { UpdateBanner } from '../../offline/UpdateBanner';
 import { Loading } from '../ui/Feedback';
 import { IconCalendarDays, IconMenu } from '../ui/Icons';
 import { AccountMenu } from './AccountMenu';
@@ -101,6 +102,7 @@ export function AppLayout() {
         </header>
 
         <main className="content">
+          <UpdateBanner />
           <OfflineBanner />
           {/* A tela aberta carrega sob demanda (App.tsx): enquanto chega, o menu e o topo continuam no lugar. */}
           <Suspense fallback={<Loading />}>

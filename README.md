@@ -60,7 +60,8 @@ acesso liberado pelo núcleo.
   tarefas novas deles. Uma rotina do servidor, de hora em hora, cria os lembretes de prazo (hoje e amanhã) e o aviso
   de atraso, mesmo para quem não abre a plataforma.
 - **Também:** busca geral, histórico de alterações, uso no celular (janelas em tela cheia, que o "voltar" do aparelho
-  fecha), consulta sem internet e privacidade conforme a LGPD (aceite dos termos e anonimização de voluntários).
+  fecha), consulta sem internet, aviso de versão nova (faixa com "Atualizar" quando a plataforma é publicada com a
+  aba aberta) e privacidade conforme a LGPD (aceite dos termos e anonimização de voluntários).
 
 ## Núcleos e perfis de acesso
 

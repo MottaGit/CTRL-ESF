@@ -12,14 +12,54 @@ const CONNECTION_EVENT = 'esf:connection';
 /** Chaves ja guardadas nesta sessao por keepForOffline. */
 const prefetched = new Set<string>();
 
+/** Disparado quando uma versao nova do app assumiu, com esta aba ainda rodando a anterior. */
+const NEW_VERSION_EVENT = 'esf:new-version';
+/** De quanto em quanto tempo uma aba aberta pergunta ao servidor se ha versao nova. */
+const UPDATE_CHECK_MS = 30 * 60 * 1000;
+
+let newVersionReady = false;
+
 /** So no build de producao: no `npm run dev` o app sempre busca tudo do servidor. */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   // Quem so abre a pagina publica de um programa (parceiro, financiador) nao precisa guardar o app inteiro.
   if (window.location.pathname.startsWith('/publico/')) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+
+  // Com um service worker ja no controle, trocar de controle quer dizer que a versao nova foi publicada e assumiu
+  // (o sw.js faz skipWaiting e clients.claim). O primeiro registro, sem controle antes, nao conta.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || newVersionReady) return;
+    newVersionReady = true;
+    window.dispatchEvent(new Event(NEW_VERSION_EVENT));
   });
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => {
+        // Uma aba que fica aberta o dia todo (ou o app instalado no celular) so procuraria versao nova ao recarregar:
+        // pergunta ao voltar para a aba e de tempos em tempos.
+        let lastCheck = Date.now();
+        const check = () => {
+          if (!navigator.onLine || Date.now() - lastCheck < 60 * 1000) return;
+          lastCheck = Date.now();
+          registration.update().catch(() => undefined);
+        };
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') check();
+        });
+        window.setInterval(check, UPDATE_CHECK_MS);
+      })
+      .catch(() => undefined);
+  });
+}
+
+/** Avisa quando ha versao nova (na hora, se ela ja assumiu antes de a tela se inscrever). */
+export function onNewVersion(handler: () => void) {
+  if (newVersionReady) handler();
+  window.addEventListener(NEW_VERSION_EVENT, handler);
+  return () => window.removeEventListener(NEW_VERSION_EVENT, handler);
 }
 
 /** Apaga os dados e as fotos guardados (ao sair e ao entrar: o aparelho pode ser de outra pessoa). */
