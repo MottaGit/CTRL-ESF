@@ -95,11 +95,11 @@ const SECTIONS: HelpSection[] = [
         question: 'Posso criar uma tarefa que não é de projeto?',
         answer: (
           <p>
-            Sim. Em <strong>Tarefas</strong>, toque em <strong>Nova tarefa</strong> e, em <strong>Onde</strong>, escolha
-            um setor em vez de um projeto: a tarefa fica só no setor (a pauta da reunião, o post da Comunicação, a
-            prestação de contas). Sem escolher, ela vai para o seu setor. Só o título é obrigatório. Para ver as tarefas
+            Sim. Em <strong>Tarefas</strong>, toque em <strong>Nova tarefa</strong> e deixe o{' '}
+            <strong>Projeto</strong> em <strong>Sem projeto</strong>: a tarefa fica só no <strong>Setor</strong> (a pauta da reunião, o post da Comunicação, a
+            prestação de contas). Sem escolher o setor, ela vai para o seu. Só o título é obrigatório. Para ver as tarefas
             de um setor, use <strong>Filtros</strong> › <strong>Setor</strong>. A tarefa pode ganhar ou trocar de projeto
-            depois: abra a tarefa e mude o <strong>Onde</strong>. A lista de setores do núcleo fica em{' '}
+            depois: abra a tarefa e mude o <strong>Projeto</strong> (o setor continua o mesmo). A lista de setores do núcleo fica em{' '}
             <strong>Configurações › Setores</strong> (coordenação).
           </p>
         )
@@ -120,8 +120,8 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             Abra a tarefa. Clique no título ou na descrição para mudar ali mesmo (<strong>Enter</strong> salva,{' '}
-            <strong>Esc</strong> cancela). Responsável, prazo, onde fica, etiquetas e <strong>Urgente</strong> ficam na
-            coluna da direita e salvam assim que você muda: a tarefa urgente aparece em destaque nas listas e no quadro. Sem abrir,
+            <strong>Esc</strong> cancela). Responsável, prazo, projeto, setor, etiquetas e prioridade ficam na
+            coluna da direita: clique no valor, escolha o novo, e ele salva na hora: a tarefa urgente aparece em destaque nas listas e no quadro. Sem abrir,
             o <strong>⋯</strong> de cada linha e de cada cartão muda o responsável, o prazo e o urgente, ou arquiva; o
             aviso de baixo tem <strong>Desfazer</strong>. Dentro da tarefa, o menu <strong>⋯</strong> tem{' '}
             <strong>Copiar link</strong> (o link abre a mesma tarefa) e <strong>Arquivar tarefa</strong>.
@@ -132,12 +132,12 @@ const SECTIONS: HelpSection[] = [
         question: 'Como uso as etiquetas?',
         answer: (
           <p>
-            Na tarefa aberta (ou em <strong>Editar projeto</strong>), no campo <strong>Etiquetas</strong>, digite: escolha
-            uma da lista ou toque em <strong>Criar</strong>, com a cor que quiser. Uma tarefa ou um projeto pode ter
+            Na tarefa aberta (ou em <strong>Editar projeto</strong>), toque em <strong>Etiquetas</strong>: abre a lista
+            do núcleo, e cada toque põe ou tira uma. Para uma nova, digite o nome na busca e toque em{' '}
+            <strong>Criar</strong>, com a cor que quiser. Uma tarefa ou um projeto pode ter
             várias (Visita, Compras, Mutirão…), e elas aparecem nas listas e nos cartões. Para ver só as de uma etiqueta,
             use <strong>Filtros</strong> › <strong>Etiqueta</strong> em Tarefas e Projetos, ou o seletor da Agenda.
-            Renomear, trocar a cor e excluir ficam em <strong>Configurações › Etiquetas</strong> (coordenação): excluir
-            tira a etiqueta de tudo, sem apagar tarefas nem projetos.
+            Para renomear, trocar a cor ou excluir, toque no lápis ao lado da etiqueta: excluir tira a etiqueta de tudo, sem apagar tarefas nem projetos.
           </p>
         )
       },
@@ -321,7 +321,7 @@ const SECTIONS: HelpSection[] = [
         question: 'Como acompanho uma tarefa ou um projeto que não é meu?',
         answer: (
           <p>
-            Toque em <strong>Seguir</strong>: na tarefa, fica no fim da coluna da direita; no projeto, no topo (no celular,
+            Toque em <strong>Seguir</strong>: na tarefa, fica no topo, ao lado do <strong>⋯</strong>; no projeto, no topo (no celular,
             no <strong>⋯</strong>). Quem segue uma tarefa recebe os comentários, a conclusão, o bloqueio e o atraso dela;
             quem segue um projeto recebe as tarefas novas e as concluídas. Quem cria, comenta ou é responsável já segue a
             tarefa, e o responsável pelo projeto já segue o projeto. <strong>Seguindo</strong> desliga. Quem é responsável

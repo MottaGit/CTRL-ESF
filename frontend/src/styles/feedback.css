@@ -86,6 +86,8 @@
   flex-direction: column;
 }
 .modal--wide { max-width: 800px; }
+/* Item aberto (tarefa): conteudo e a coluna de propriedades lado a lado (J1, ate 968 px). */
+.modal--item { max-width: 960px; }
 .modal--narrow { max-width: 400px; }
 
 .modal__head {

@@ -107,9 +107,11 @@
   /* 16px: com letra menor, o Safari do iPhone amplia a tela a cada toque num campo. 44px: tamanho do dedo. */
   .input, .select, .textarea, .rich-editor__content { font-size: 16px; }
   .input, .select { min-height: 44px; }
-  .tag-picker__input { font-size: 16px; height: 32px; }
-  .tag-picker__field { min-height: 44px; }
-  .tag-picker__option { min-height: 44px; }
+  .tag-select__trigger { min-height: 44px; }
+  .tag-pop__search { min-height: 44px; }
+  .tag-pop__option, .tag-pop__create { min-height: 44px; }
+  .tag-pop__icon { width: 44px; height: 44px; }
+  .tag-pop__head > .tag-pop__title:first-child { padding-left: 44px; }
   .color-choice__dot { width: 28px; height: 28px; }
   .period-picker__name { font-size: var(--fs-lg); }
   .period-picker .period-picker__item { padding: 11px 10px; font-size: var(--fs-md); }
@@ -185,4 +187,21 @@
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
   .modal-backdrop:not(.modal-backdrop--full) { align-items: center; }
+}
+
+/* Celular: o painel de etiquetas vira uma folha presa embaixo da tela, com a lista rolando dentro. */
+@media (max-width: 760px) {
+  .tag-pop,
+  .tag-pop--end {
+    position: fixed;
+    z-index: 1000;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+  }
 }

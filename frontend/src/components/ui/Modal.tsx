@@ -5,7 +5,7 @@ import { IconClose } from './Icons';
 interface ModalProps {
   title: string;
   subtitle?: string;
-  size?: 'narrow' | 'default' | 'wide';
+  size?: 'narrow' | 'default' | 'wide' | 'item';
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
@@ -175,7 +175,8 @@ export function Modal({
     };
   }, []);
 
-  const sizeClass = size === 'wide' ? ' modal--wide' : size === 'narrow' ? ' modal--narrow' : '';
+  const sizeClass =
+    size === 'wide' ? ' modal--wide' : size === 'item' ? ' modal--item' : size === 'narrow' ? ' modal--narrow' : '';
 
   return (
     <div

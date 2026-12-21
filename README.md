@@ -28,12 +28,18 @@ acesso liberado pelo núcleo.
   "Nova tarefa" em qualquer tela (tecla C); responsável, prazo e urgência mudam pelo "⋯" da linha ou do cartão.
   Tarefa se arquiva (com Desfazer) e volta pelo filtro "Arquivadas"; só a coordenação exclui de vez, e só a
   arquivada. A aba Tarefas do projeto resume e abre a tela Tarefas filtrada pelo projeto.
+  Tarefa aberta: título, descrição, checklist, anexos e atividade à esquerda; à direita, status e "Concluir" no topo
+  e as propriedades em linhas (Responsável, Prazo, Projeto, Setor, Etiquetas, Prioridade), cada uma editada no lugar
+  e gravada na hora. Projeto e setor são campos separados: a tarefa pode ter os dois, só um ou nenhum (a nova sem
+  projeto vai para o setor de quem cria). "Seguir" fica no cabeçalho, ao lado do "⋯".
 - **Etiquetas e setores:** cada núcleo tem a própria lista de etiquetas (nome e cor), e uma tarefa ou um projeto
-  pode ter várias. Qualquer pessoa cria uma etiqueta digitando no campo Etiquetas; ela aparece nos cartões e nas listas
+  pode ter várias. O campo Etiquetas da tarefa e do projeto abre um painel
+  (como o do Trello) com todas as do núcleo: busca, marca e desmarca, e qualquer pessoa cria uma nova ali, com a cor,
+  ou renomeia, troca a cor e exclui pelo lápis de cada uma. A etiqueta aparece nos cartões e nas listas
   e filtra Tarefas, Projetos e Agenda. Visita à obra ou à família é uma tarefa com a etiqueta "Visita". Os setores
   (Comunicação, Pessoas…) são as equipes do núcleo, também com cor: cada voluntário e cada tarefa sem projeto ficam
-  num deles (ou em nenhum). A coordenação cria, renomeia, troca a cor e exclui setores e etiquetas em
-  Configurações › Setores e › Etiquetas; excluir tira de quem usava, sem apagar tarefa, projeto nem pessoa. Núcleo novo
+  num deles (ou em nenhum). A coordenação cria, renomeia, troca a cor e exclui setores em Configurações › Setores (e as
+  etiquetas também em › Etiquetas, além do painel da tarefa); excluir tira de quem usava, sem apagar tarefa, projeto nem pessoa. Núcleo novo
   começa com os sete setores de antes (Projetos, Jurídico, Pessoas, Comunicação, Qualidade, Financeiro e Gestão).
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
   termo de adesão assinado online e certificado em PDF.
@@ -75,8 +81,8 @@ Vários núcleos (Porto Alegre, Curitiba…) usam a mesma plataforma, e cada um 
 | Perfil | O que pode fazer |
 | --- | --- |
 | **Administrador** | tudo no núcleo, inclusive usuários, configurações e exclusão de projetos |
-| **Coordenador** | criar e editar projetos, programas, voluntários, indicadores, setores e etiquetas; dar acesso a voluntários; excluir de vez tarefas arquivadas |
-| **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; criar etiquetas; registros de andamento, indicadores e arquivos |
+| **Coordenador** | criar e editar projetos, programas, voluntários, indicadores e setores; dar acesso a voluntários; excluir de vez tarefas arquivadas |
+| **Usuário** | consultar o núcleo; criar, atualizar e arquivar tarefas; criar, renomear e excluir etiquetas; registros de andamento, indicadores e arquivos |
 | **Recrutamento** (caixa no usuário) | Candidaturas: ler as inscrições, mudar a etapa, aprovar e cuidar do link (o Administrador já pode) |
 | **Gestão nacional** | área Nacional: núcleos, indicadores nacionais e painel consolidado |
 

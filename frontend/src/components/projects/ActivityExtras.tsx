@@ -18,6 +18,7 @@ import {
   IconEdit,
   IconGrip,
   IconPaperclip,
+  IconPlus,
   IconPromote,
   IconTrash,
   IconUpload
@@ -81,6 +82,8 @@ export function ActivityExtras({
   const [details, setDetails] = useState<ActivityDetails | null>(null);
   const [newItem, setNewItem] = useState('');
   const [adding, setAdding] = useState(false);
+  // Campo do item novo fechado ate a pessoa pedir (Trello): a secao vazia e so o titulo e "Adicionar item".
+  const [addOpen, setAddOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [removingFile, setRemovingFile] = useState<ProjectFile | null>(null);
   const [busy, setBusy] = useState(false);
@@ -502,19 +505,46 @@ export function ActivityExtras({
             </li>
           ) : null}
         </ul>
-        {readOnly ? null : (
+        {readOnly ? null : addOpen ? (
           <form className="checklist__add" onSubmit={addItem}>
             <TextInput
+              autoFocus
               value={newItem}
               maxLength={300}
-              placeholder="Adicionar item"
+              placeholder="O que precisa ser feito"
               aria-label="Novo item do checklist"
               onChange={(event) => setNewItem(event.target.value)}
+              onKeyDown={(event) => {
+                // Esc fecha so o campo, nao a janela.
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setNewItem('');
+                  setAddOpen(false);
+                }
+              }}
             />
-            <Button type="submit" small loading={adding} disabled={!newItem.trim()}>
-              Adicionar
-            </Button>
+            <div className="checklist__add-actions">
+              <Button type="submit" small variant="primary" loading={adding}>
+                Adicionar
+              </Button>
+              <Button
+                small
+                variant="ghost"
+                onClick={() => {
+                  setNewItem('');
+                  setAddOpen(false);
+                }}
+              >
+                Cancelar
+              </Button>
+            </div>
           </form>
+        ) : (
+          <button type="button" className="extras__add" onClick={() => setAddOpen(true)}>
+            <IconPlus size={14} />
+            Adicionar item
+          </button>
         )}
       </section>
 
@@ -524,6 +554,21 @@ export function ActivityExtras({
           {details.attachments.length > 0 ? (
             <span className="extras__count num">{details.attachments.length}</span>
           ) : null}
+          {readOnly ? null : (
+            <>
+              <input ref={fileInput} type="file" multiple hidden onChange={(event) => void upload(event)} />
+              <Button
+                small
+                variant="ghost"
+                className="ml-auto"
+                icon={<IconUpload size={14} />}
+                loading={uploading}
+                onClick={() => fileInput.current?.click()}
+              >
+                Anexar
+              </Button>
+            </>
+          )}
         </div>
         {details.attachments.length > 0 ? (
           <ul className="attachments">
@@ -555,15 +600,9 @@ export function ActivityExtras({
             ))}
           </ul>
         ) : null}
-        {readOnly ? null : (
-          <>
-            <input ref={fileInput} type="file" multiple hidden onChange={(event) => void upload(event)} />
-            <Button small icon={<IconUpload size={14} />} loading={uploading} onClick={() => fileInput.current?.click()}>
-              Anexar arquivo
-            </Button>
-          </>
-        )}
-        {activity.projectId ? (
+        {details.attachments.length === 0 ? (
+          <p className="extras__empty">Nenhum arquivo anexado.</p>
+        ) : activity.projectId ? (
           <p className="field__hint extras__hint">Os anexos também aparecem na aba Arquivos do projeto.</p>
         ) : null}
       </section>

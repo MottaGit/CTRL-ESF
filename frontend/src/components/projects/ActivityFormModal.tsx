@@ -27,6 +27,7 @@ import { InlineText } from '../ui/InlineEdit';
 import { linkify } from '../ui/Linkify';
 import { Menu, type MenuItem } from '../ui/Menu';
 import { Modal } from '../ui/Modal';
+import { labelStyle } from '../ui/LabelChip';
 import { TagPicker } from '../ui/TagPicker';
 import { ActivityExtras } from './ActivityExtras';
 import { BlockActivityDialog } from './BlockActivityDialog';
@@ -39,11 +40,6 @@ function ownerOptionLabel(name: string, load: VolunteerLoad | undefined) {
     load.openActivities > 0 ? `${load.openActivities} em aberto` : null
   ].filter(Boolean);
   return extras.length > 0 ? `${name} · ${extras.join(' · ')}` : name;
-}
-
-/** Valor do campo "Onde": "p:<id do projeto>", "s:<id do setor>" (tarefa so do setor) ou "s:" (sem nenhum dos dois). */
-function whereValue(projectId: string | null | undefined, sectorId: string | null | undefined) {
-  return projectId ? `p:${projectId}` : `s:${sectorId ?? ''}`;
 }
 
 /** Prazo com texto, nunca so a cor (regra C5): "atrasada há 3 dias", "vence hoje", "vence amanhã". */
@@ -442,58 +438,86 @@ export function ActivityFormModal({
     );
   }
 
-  /**
-   * Opcoes do campo "Onde": os projetos e os setores do nucleo (tarefa sem projeto). "Sem setor" so aparece quando e o
-   * valor atual (na tarefa nova sem projeto, o servidor poe o setor de quem cria).
-   */
-  function whereOptions(value: string, currentSectorName?: string) {
-    const unknownSector = value.length > 2 && value.startsWith('s:') && !sectors.some((item) => `s:${item.id}` === value);
+  /** Opcoes de projeto: "Sem projeto" (a tarefa fica so no setor) e os projetos que a tela passou. */
+  function projectOptions() {
     return (
       <>
-        {projectChoices.length > 0 ? (
-          <optgroup label="Projetos">
-            {projectChoices.map((project) => (
-              <option key={project.id} value={`p:${project.id}`}>
-                {project.name}
-              </option>
-            ))}
-          </optgroup>
-        ) : null}
-        <optgroup label="Setores (sem projeto)">
-          {value === 's:' ? <option value="s:">Sem setor</option> : null}
-          {unknownSector ? <option value={value}>{currentSectorName ?? 'Setor atual'}</option> : null}
-          {sectors.map((item) => (
-            <option key={item.id} value={`s:${item.id}`}>
-              {item.name}
-            </option>
-          ))}
-        </optgroup>
+        <option value="">Sem projeto</option>
+        {projectChoices.map((project) => (
+          <option key={project.id} value={project.id}>
+            {project.name}
+          </option>
+        ))}
       </>
     );
+  }
+
+  /**
+   * Opcoes de setor. "Sem setor" sai quando nao vale: na tarefa nova sem projeto, o servidor poe o setor de quem cria
+   * (so aparece quando e mesmo o valor, se a pessoa nao tem setor). Setor que nao esta mais na lista continua como opcao.
+   */
+  function sectorOptions(value: string, allowNone: boolean, currentName?: string) {
+    const unknown = value !== '' && !sectors.some((item) => item.id === value);
+    return (
+      <>
+        {allowNone || value === '' ? <option value="">Sem setor</option> : null}
+        {unknown ? <option value={value}>{currentName ?? 'Setor atual'}</option> : null}
+        {sectors.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </>
+    );
+  }
+
+  /** Cor do setor escolhido (a bolinha ao lado do nome, regra C1). */
+  function sectorColor(sectorId: string, fallback?: string | null) {
+    return sectors.find((item) => item.id === sectorId)?.color ?? fallback ?? null;
   }
 
   // ---------- leitura, com edicao no lugar ----------
   if (mode === 'view' && current) {
     const done = current.status === 'Concluida';
     const due = dueNote(current.dueDate, done);
-    const where = current.projectName ?? (current.sector ? `Setor ${current.sector.name}` : 'Sem projeto');
-    const whereNow = whereValue(current.projectId, current.sector?.id);
     // Arquivada: so leitura, com "Restaurar" (e "Excluir de vez" para a coordenacao) na faixa do topo.
     const archived = Boolean(current.archivedAt);
+    const sectorId = current.sector?.id ?? '';
+    const dotColor = sectorId ? sectorColor(sectorId, current.sector?.color) : null;
 
     const menuItems: MenuItem[] = archived
       ? [{ label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() }]
       : [
-      { label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() },
-      { label: 'Arquivar tarefa', icon: <IconArchive size={15} />, onSelect: () => void archive() }
-    ];
+          { label: 'Copiar link', icon: <IconLink size={15} />, onSelect: () => void copyLink() },
+          { label: 'Arquivar tarefa', icon: <IconArchive size={15} />, onSelect: () => void archive() }
+        ];
 
+    /**
+     * Linha de propriedade: rotulo curto a esquerda e o valor a direita, que se edita no proprio lugar (Jira, Linear).
+     * Os valores nao tem moldura parada; a moldura aparece ao passar o mouse e no foco, e cada um grava na hora.
+     */
     const prop = (label: string, content: ReactNode, htmlFor?: string) => (
-      <div className="task-detail__prop">
-        <dt>{htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}</dt>
-        <dd>{content}</dd>
+      <div className="task-prop">
+        <dt className="task-prop__label">{htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}</dt>
+        <dd className="task-prop__value">{content}</dd>
       </div>
     );
+
+    // Seguir vai no cabecalho, ao lado do "...", como o "observar" do Jira e o "Seguir" do Trello. Quem e responsavel
+    // recebe os avisos de qualquer jeito: para ele o botao nao mudaria nada e da lugar a uma linha no rodape.
+    const followButton =
+      canFollow && following !== null && !inTask && !archived ? (
+        <Button
+          small
+          variant={following ? 'default' : 'ghost'}
+          icon={<IconBell size={14} />}
+          aria-pressed={following}
+          title={following ? 'Você recebe os avisos desta tarefa no sininho' : 'Receber os avisos desta tarefa no sininho'}
+          onClick={() => void toggleFollow()}
+        >
+          {following ? 'Seguindo' : 'Seguir'}
+        </Button>
+      ) : null;
 
     return (
       <>
@@ -501,23 +525,27 @@ export function ActivityFormModal({
           title={current.title}
           heading={
             archived ? undefined : (
-            <InlineText
-              className="task-detail__title"
-              label="Título"
-              value={current.title}
-              onSave={async (value) =>
-                value.trim().length < 3
-                  ? 'Informe um título com ao menos 3 caracteres.'
-                  : saveField({ title: value.trim() }, true)
-              }
-            />
+              <InlineText
+                className="task-detail__title"
+                label="Título"
+                value={current.title}
+                onSave={async (value) =>
+                  value.trim().length < 3
+                    ? 'Informe um título com ao menos 3 caracteres.'
+                    : saveField({ title: value.trim() }, true)
+                }
+              />
             )
           }
-          subtitle={where}
-          size="wide"
+          size="item"
           onClose={close}
           history={manageHistory}
-          actions={<Menu items={menuItems} label="Mais ações da tarefa" />}
+          actions={
+            <>
+              {followButton}
+              <Menu items={menuItems} label="Mais ações da tarefa" />
+            </>
+          }
         >
           {archived ? (
             <div className="task-archived" role="status">
@@ -548,7 +576,7 @@ export function ActivityFormModal({
               ) : null}
 
               <fieldset className="task-detail__section task-detail__lock" disabled={archived}>
-                <h3 className="task-detail__label">Descrição</h3>
+                <h3 className="task-detail__heading">Descrição</h3>
                 <InlineText
                   multiline
                   label="Descrição"
@@ -576,178 +604,158 @@ export function ActivityFormModal({
 
             <aside className="task-detail__side" aria-label="Propriedades da tarefa">
               <fieldset className="task-detail__lock" disabled={archived}>
-              <div className="task-detail__status">
-                <ActivityStatusSelect
-                  status={current.status}
-                  label="Status da tarefa"
-                  onChange={(next) => (next === 'Bloqueada' ? setBlocking(true) : void changeStatus(next))}
-                />
-                {!done ? (
-                  <Button small variant="primary" icon={<IconCheck size={14} />} onClick={() => void changeStatus('Concluida')}>
-                    Concluir
-                  </Button>
-                ) : null}
-              </div>
+                <div className="task-detail__status">
+                  <ActivityStatusSelect
+                    status={current.status}
+                    label="Status da tarefa"
+                    onChange={(next) => (next === 'Bloqueada' ? setBlocking(true) : void changeStatus(next))}
+                  />
+                  {!done ? (
+                    <Button small variant="primary" icon={<IconCheck size={14} />} onClick={() => void changeStatus('Concluida')}>
+                      Concluir
+                    </Button>
+                  ) : null}
+                </div>
 
-              <dl className="task-detail__props">
-                    {prop(
-                      'Responsável',
-                      <div className="task-detail__control">
-                        <Select
-                          id="task-owner"
-                          value={current.assignedVolunteerId ?? ''}
-                          disabled={teamLoading}
-                          onChange={(event) => void saveField({ assignedVolunteerId: event.target.value || null })}
-                        >
-                          <option value="">Sem responsável</option>
-                          {personOptions(
-                            current.projectId ?? '',
-                            current.sector?.id ?? '',
-                            current.assignedVolunteerId,
-                            current.assignedVolunteerName
-                          )}
-                        </Select>
-                        {!current.assignedVolunteerId && user?.volunteerId && !done ? (
-                          <Button small variant="ghost" onClick={() => void assume()}>
-                            Assumir
-                          </Button>
-                        ) : null}
-                      </div>,
-                      'task-owner'
-                    )}
-                    {prop(
-                      'Prazo',
-                      <div className="task-detail__control task-detail__control--stack">
-                        <TextInput
-                          id="task-due"
-                          type="date"
-                          value={dueDraft}
-                          onChange={(event) => setDueDraft(event.target.value)}
-                          onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-                          onBlur={() => {
-                            if (dueDraft !== (current.dueDate?.slice(0, 10) ?? '')) void saveField({ dueDate: dueDraft || null });
-                          }}
-                        />
-                        {due ? (
-                          <span className={due.tone === 'late' ? 'task-detail__late' : 'task-detail__soon'}>{due.text}</span>
-                        ) : null}
-                      </div>,
-                      'task-due'
-                    )}
+                <dl className="task-props">
+                  {prop(
+                    'Responsável',
+                    <div className="task-prop__row">
+                      <Select
+                        id="task-owner"
+                        className={current.assignedVolunteerId ? undefined : 'is-empty'}
+                        value={current.assignedVolunteerId ?? ''}
+                        disabled={teamLoading}
+                        onChange={(event) => void saveField({ assignedVolunteerId: event.target.value || null })}
+                      >
+                        <option value="">Sem responsável</option>
+                        {personOptions(
+                          current.projectId ?? '',
+                          sectorId,
+                          current.assignedVolunteerId,
+                          current.assignedVolunteerName
+                        )}
+                      </Select>
+                      {!current.assignedVolunteerId && user?.volunteerId && !done ? (
+                        <button type="button" className="link-button task-prop__aside" onClick={() => void assume()}>
+                          Assumir
+                        </button>
+                      ) : null}
+                    </div>,
+                    'task-owner'
+                  )}
 
-                {prop(
-                  'Onde',
-                  chooseProject ? (
-                    <Select
-                      id="task-where"
-                      value={whereNow}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        const toProject = value.startsWith('p:');
-                        // Para um projeto, o setor fica como estava; para um setor, a tarefa sai do projeto.
-                        const moved = toProject
-                          ? saveField({ projectId: value.slice(2) })
-                          : saveField({ projectId: null, sectorId: value.slice(2) || null });
-                        void moved.then((problem) => {
-                          if (!problem)
-                            notify(toProject ? 'Tarefa movida para o projeto' : value.slice(2) ? 'Tarefa movida para o setor' : 'Tarefa sem setor');
-                        });
-                      }}
-                    >
-                      {whereOptions(whereNow, current.sector?.name)}
-                    </Select>
-                  ) : current.projectId ? (
-                    // Para outra tela, a troca de pagina ja fecha a janela (fechar antes desfaria a navegacao na tela
-                    // Tarefas, que fecha voltando o historico); no proprio projeto, fecha aqui.
-                    <Link
-                      to={`/projetos/${current.projectId}`}
-                      onClick={() => {
-                        if (window.location.pathname === `/projetos/${current.projectId}`) close();
-                      }}
-                    >
-                      {current.projectName ?? 'Abrir o projeto'}
-                    </Link>
-                  ) : current.sector ? (
-                    `Setor ${current.sector.name}`
-                  ) : (
-                    'Sem projeto nem setor'
-                  ),
-                  chooseProject ? 'task-where' : undefined
-                )}
+                  {prop(
+                    'Prazo',
+                    <div className="task-prop__stack">
+                      <TextInput
+                        id="task-due"
+                        type="date"
+                        className={dueDraft ? undefined : 'is-empty'}
+                        value={dueDraft}
+                        onChange={(event) => setDueDraft(event.target.value)}
+                        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                        onBlur={() => {
+                          if (dueDraft !== (current.dueDate?.slice(0, 10) ?? '')) void saveField({ dueDate: dueDraft || null });
+                        }}
+                      />
+                      {due ? (
+                        <span className={due.tone === 'late' ? 'task-detail__late' : 'task-detail__soon'}>{due.text}</span>
+                      ) : null}
+                    </div>,
+                    'task-due'
+                  )}
 
-                {/* Tarefa de projeto com setor (veio de um filtro ou de antes): o setor se troca ou sai aqui. */}
-                {current.projectId && current.sector
-                  ? prop(
-                      'Setor',
+                  {/*
+                    Onde a tarefa fica: projeto e setor sao dois campos independentes (o servidor ja os trata assim). Antes
+                    um campo "Onde" misturava os dois numa lista so e repetia o projeto do subtitulo.
+                  */}
+                  {prop(
+                    'Projeto',
+                    chooseProject ? (
+                      <Select
+                        id="task-project"
+                        className={current.projectId ? undefined : 'is-empty'}
+                        value={current.projectId ?? ''}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          // O setor fica como estava nas duas direcoes.
+                          void saveField({ projectId: next || null }).then((problem) => {
+                            if (!problem) notify(next ? 'Tarefa movida para o projeto' : 'Tarefa tirada do projeto');
+                          });
+                        }}
+                      >
+                        {projectOptions()}
+                      </Select>
+                    ) : current.projectId ? (
+                      // Para outra tela, a troca de pagina ja fecha a janela (fechar antes desfaria a navegacao na tela
+                      // Tarefas, que fecha voltando o historico); no proprio projeto, fecha aqui.
+                      <Link
+                        className="task-prop__link"
+                        to={`/projetos/${current.projectId}`}
+                        onClick={() => {
+                          if (window.location.pathname === `/projetos/${current.projectId}`) close();
+                        }}
+                      >
+                        {current.projectName ?? 'Abrir o projeto'}
+                      </Link>
+                    ) : (
+                      <span className="task-prop__static is-empty">Sem projeto</span>
+                    ),
+                    chooseProject ? 'task-project' : undefined
+                  )}
+
+                  {prop(
+                    'Setor',
+                    <div className={`task-prop__sector${dotColor ? ' has-dot' : ''}`} style={dotColor ? labelStyle(dotColor) : undefined}>
                       <Select
                         id="task-sector"
-                        value={current.sector.id}
+                        className={sectorId ? undefined : 'is-empty'}
+                        value={sectorId}
                         onChange={(event) => void saveField({ sectorId: event.target.value || null })}
                       >
-                        <option value="">Sem setor</option>
-                        {sectors.some((item) => item.id === current.sector!.id) ? null : (
-                          <option value={current.sector.id}>{current.sector.name}</option>
-                        )}
-                        {sectors.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </Select>,
-                      'task-sector'
-                    )
-                  : null}
+                        {sectorOptions(sectorId, true, current.sector?.name)}
+                      </Select>
+                    </div>,
+                    'task-sector'
+                  )}
 
-                {prop(
-                  'Etiquetas',
-                  <TagPicker id="task-tags" value={current.tags} onChange={(tags) => void saveTags(tags)} onError={setViewError} />,
-                  'task-tags'
-                )}
+                  {prop(
+                    'Etiquetas',
+                    <TagPicker id="task-tags" align="end" value={current.tags} onChange={(tags) => void saveTags(tags)} onError={setViewError} />,
+                    'task-tags'
+                  )}
 
-                {!done
-                  ? prop(
-                      'Prioridade',
-                      <label className="checkbox">
-                        <input
-                          type="checkbox"
-                          checked={current.priority === 'Alta'}
-                          onChange={(event) => void saveField({ priority: event.target.checked ? 'Alta' : 'Media' })}
-                        />
-                        Urgente
-                      </label>
-                    )
-                  : null}
-              </dl>
-
+                  {!done
+                    ? prop(
+                        'Prioridade',
+                        <Select
+                          id="task-priority"
+                          className={current.priority === 'Alta' ? 'is-urgent' : 'is-empty'}
+                          value={current.priority === 'Alta' ? 'Alta' : 'Media'}
+                          onChange={(event) => void saveField({ priority: event.target.value as ActivityPriority })}
+                        >
+                          <option value="Media">Normal</option>
+                          <option value="Alta">Urgente</option>
+                        </Select>,
+                        'task-priority'
+                      )
+                    : null}
+                </dl>
               </fieldset>
 
-              {canFollow && following !== null && inTask ? (
-                // Quem esta na tarefa recebe os avisos de qualquer jeito: deixar de seguir nao mudaria nada.
-                <p className="task-detail__follow task-detail__follow--note task-detail__follow-hint">
-                  <IconBell size={14} />
-                  <span>Você recebe os avisos desta tarefa por estar nela.</span>
+              <div className="task-detail__meta">
+                <p>
+                  Criada {createdByName ? `por ${createdByName} ` : ''}em {formatDateTime(current.createdAt)}
                 </p>
-              ) : canFollow && following !== null ? (
-                <div className="task-detail__follow">
-                  <Button
-                    small
-                    variant={following ? 'default' : 'ghost'}
-                    icon={<IconBell size={14} />}
-                    aria-pressed={following}
-                    onClick={() => void toggleFollow()}
-                  >
-                    {following ? 'Seguindo' : 'Seguir'}
-                  </Button>
-                  <span className="task-detail__follow-hint">
-                    {following ? 'Você recebe os avisos desta tarefa.' : 'Receba os avisos desta tarefa no sininho.'}
-                  </span>
-                </div>
-              ) : null}
-
-              <p className="task-detail__meta">
-                Criada {createdByName ? `por ${createdByName} ` : ''}em {formatDateTime(current.createdAt)}
-                {current.completedAt ? ` · concluída em ${formatDateTime(current.completedAt)}` : ''}
-              </p>
+                {current.completedAt ? <p>Concluída em {formatDateTime(current.completedAt)}</p> : null}
+                {canFollow && following !== null && inTask ? (
+                  <p className="task-detail__follow-note">
+                    <IconBell size={14} />
+                    Você recebe os avisos desta tarefa por ser responsável.
+                  </p>
+                ) : null}
+              </div>
             </aside>
           </div>
         </Modal>
@@ -783,7 +791,6 @@ export function ActivityFormModal({
   }
 
   // ---------- formulario curto da tarefa nova ----------
-  const whereNew = whereValue(selectedProjectId, effectiveSector);
   return (
     <Modal
       guardChanges
@@ -822,24 +829,22 @@ export function ActivityFormModal({
           </Field>
 
           {chooseProject ? (
-            <Field label="Onde" htmlFor="activity-where" span>
-              <Select
-                id="activity-where"
-                value={whereNew}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value.startsWith('p:')) {
-                    setSelectedProjectId(value.slice(2));
-                    setSector('');
-                  } else {
-                    setSelectedProjectId('');
-                    setSector(value.slice(2));
-                  }
-                }}
-              >
-                {whereOptions(whereNew)}
-              </Select>
-            </Field>
+            <>
+              <Field label="Projeto" htmlFor="activity-project">
+                <Select
+                  id="activity-project"
+                  value={selectedProjectId}
+                  onChange={(event) => setSelectedProjectId(event.target.value)}
+                >
+                  {projectOptions()}
+                </Select>
+              </Field>
+              <Field label="Setor" htmlFor="activity-sector">
+                <Select id="activity-sector" value={effectiveSector} onChange={(event) => setSector(event.target.value)}>
+                  {sectorOptions(effectiveSector, Boolean(selectedProjectId))}
+                </Select>
+              </Field>
+            </>
           ) : null}
 
           <Field

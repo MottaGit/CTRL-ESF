@@ -301,9 +301,12 @@ deny "$user" GET /api/spreadsheets/template
 deny "$user" POST /api/spreadsheets/export
 deny "$user" GET /api/drive
 deny "$user" GET /api/national/panel
-# Renomear ou excluir etiqueta e mexer nos setores e da coordenacao.
-# (a politica recusa antes de ler o corpo, por isso vao sem ele)
-deny "$user" PUT "/api/tags/${ci_tag:-00000000-0000-0000-0000-000000000000}"
+# Etiqueta: qualquer pessoa renomeia e troca a cor (como no Trello).
+if [[ -n ${ci_tag:-} ]]; then
+  call "$user" PUT "/api/tags/$ci_tag" "${JSON[@]}" -d '{"name":"Etiqueta do CI","color":"blue"}'
+  expect '.color == "blue"' 'O voluntario nao conseguiu trocar a cor da etiqueta.'
+fi
+# Mexer nos setores e da coordenacao (a politica recusa antes de ler o corpo, por isso vai sem ele).
 deny "$user" POST /api/sectors
 # Excluir de vez uma tarefa e so da coordenacao (o voluntario arquiva).
 deny "$user" DELETE "/api/activities/${archived_loose:-00000000-0000-0000-0000-000000000000}"

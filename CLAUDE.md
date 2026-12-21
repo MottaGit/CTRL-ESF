@@ -106,8 +106,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   deixa os dois sem setor), com `AutoInclude` para o nome e a cor virem sempre junto; núcleo novo recebe
   `SectorDefaults`. Na tarefa nova sem projeto e sem setor, vale o setor de quem cria. `Tag` (`TagService`,
   `/api/tags`): várias por tarefa (`ActivityTags`) e por projeto (`ProjectTags`), gravadas por `TagService.ApplyAsync`
-  a partir de `TagIds` (ausente: não mexe). Qualquer pessoa cria etiqueta; renomear, trocar a cor e excluir, e tudo
-  nos setores, pedem `ManageProjects`. Não há mais tipo "visita": é uma tarefa com a etiqueta "Visita" (a migração
+  a partir de `TagIds` (ausente: não mexe). Qualquer pessoa cria, renomeia, troca a cor e exclui etiqueta (painel da
+  tarefa, como no Trello); tudo nos setores pede `ManageProjects`. Não há mais tipo "visita": é uma tarefa com a etiqueta "Visita" (a migração
   `VisitaViraEtiqueta` converteu as antigas).
 - **Avisos (sininho, sem e-mail):** vão para voluntários (`NotificationService`). Quem segue fica em
   `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
