@@ -549,7 +549,7 @@ export const myTermApi = {
   download: () => http.download('/api/me/term/download', undefined, 'termo-de-adesao.pdf')
 };
 
-/** Etiquetas do nucleo: todos veem e criam; renomear, trocar a cor e excluir e da coordenacao. */
+/** Etiquetas do nucleo: todos veem, criam, renomeiam, trocam a cor e excluem (como no Trello). */
 export const tagsApi = {
   list: () => http.request<TagListItem[]>('/api/tags'),
   create: (payload: SaveLabelPayload) => http.request<TagListItem>('/api/tags', { method: 'POST', body: payload }),

@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Esf.Api.Controllers;
 
 /// <summary>
-/// Etiquetas do nucleo. Qualquer pessoa do nucleo ve e cria (direto no campo da tarefa ou do projeto); renomear,
-/// trocar a cor e excluir e da coordenacao (Configuracoes > Etiquetas).
+/// Etiquetas do nucleo. Como no Trello, qualquer pessoa do nucleo ve, cria, renomeia, troca a cor e exclui, direto no
+/// painel de etiquetas da tarefa ou do projeto (a coordenacao tambem em Configuracoes > Etiquetas).
 /// </summary>
 [ApiController]
 [Authorize]
@@ -30,12 +30,10 @@ public class TagsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Policies.ManageProjects)]
     public async Task<ActionResult<TagListItemDto>> Update(Guid id, SaveTagRequest request) =>
         Ok(await _tags.UpdateAsync(id, request));
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.ManageProjects)]
     public async Task<IActionResult> Delete(Guid id)
     {
         await _tags.DeleteAsync(id);
