@@ -435,7 +435,8 @@ function CommentComposer({
   }
 
   return (
-    <div className="composer">
+    // Sem texto e sem foco, so o campo (Trello): a dica e o botao aparecem ao clicar nele.
+    <div className={`composer${text.trim() ? '' : ' composer--idle'}`}>
       <div className="composer__field">
         <textarea
           ref={input}
