@@ -73,10 +73,11 @@ jobs:
         run: |
           fqdn=$(az containerapp show -g "$RESOURCE_GROUP" -n "$WEB_APP" --query properties.configuration.ingress.fqdn -o tsv)
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://$fqdn/" || true)
-            echo "tentativa $i: HTTP $code"
-            if [ "$code" = "200" ]; then exit 0; fi
+            code=$(curl -s -m 20 -o /dev/null -w "%{http_code}" "https://$fqdn/" || true)
+            api=$(curl -s -m 20 -o /dev/null -w "%{http_code}" "https://$fqdn/api/health" || true)
+            echo "tentativa $i: site HTTP $code, API e banco HTTP $api"
+            if [ "$code" = "200" ] && [ "$api" = "200" ]; then exit 0; fi
             sleep 15
           done
-          echo "O site nao respondeu 200 depois do deploy." >&2
+          echo "O site ou a API nao respondeu 200 depois do deploy." >&2
           exit 1
