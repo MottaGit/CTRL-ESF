@@ -298,6 +298,24 @@ De hora em hora, o workflow [`vigia.yml`](.github/workflows/vigia.yml) abre o si
 503 quando a API não alcança o banco. Se continuar fora do ar depois de alguns minutos de tentativas, a execução falha
 e o GitHub avisa por e-mail. Usa o mesmo login do deploy.
 
+O próprio Azure avisa por e-mail (Azure Monitor, grupo de ações `esf-avisos`) quando um destes alertas dispara, e de
+novo quando o problema passa:
+
+| Alerta | Dispara quando |
+| --- | --- |
+| `esf-banco-fora-do-ar` | o banco fica 5 minutos sem responder |
+| `esf-banco-disco-cheio` | o disco passa de 80%, na média de 1 hora |
+| `esf-banco-memoria-alta` | a memória passa de 85%, na média de 15 minutos |
+| `esf-banco-muitas-conexoes` | mais de 35 das 50 conexões em uso, na média de 15 minutos |
+| `esf-banco-credito-de-cpu` | restam menos de 60 créditos de processamento (o normal é 317) |
+| `esf-api-erro-interno` | a API responde qualquer erro 5xx |
+| `esf-api-reiniciou` | a API reinicia sozinha |
+| `esf-api-memoria-alta` | a memória passa de 80%, na média de 15 minutos |
+
+Para mudar quem recebe: no portal, Monitor › Alertas › Grupos de ações › `esf-avisos`. O Azure manda um código para o
+endereço novo e não entrega nenhum aviso antes de ele ser confirmado, em até 30 minutos (passou disso, use "Reenviar").
+Mudou o tamanho do banco: reveja os limites de conexões e de créditos.
+
 Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem senha guardada no GitHub):
 
 ```bash
