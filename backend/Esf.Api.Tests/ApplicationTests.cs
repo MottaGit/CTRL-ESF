@@ -293,7 +293,7 @@ public class ApplicationTests
     }
 
     [Fact]
-    public async Task ClosedApplicationsLosePersonalDataAfterTheRetentionPeriod()
+    public async Task WhoDidNotEnterLosesPersonalDataAfterTheRetentionPeriod()
     {
         var f = await TwoNucleos.CreateAsync();
         var token = await OpenFormAsync(f, f.A);
@@ -302,6 +302,7 @@ public class ApplicationTests
         {
             created = await Public(db).SubmitAsync(token, Request("fica@exemplo.com"));
             await Public(db).SubmitAsync(token, Request("sai@exemplo.com"));
+            await Public(db).SubmitAsync(token, Request("parada@exemplo.com"));
         }
 
         await using (var db = f.Context(f.A.Admin))
@@ -311,22 +312,38 @@ public class ApplicationTests
             await team.ChangeStageAsync(leaving, new ChangeApplicationStageRequest { Stage = ApplicationStage.NaoAprovada, Note = "Sem horário" });
         }
 
+        // Tres candidaturas antigas: a recusada, a que ninguem respondeu e a aprovada (que virou voluntario). E uma recente.
         await using (var db = f.SystemContext())
         {
             Assert.Equal(0, await ApplicationService.AnonymizeExpiredAsync(db, DateTime.UtcNow));
-            Assert.Equal(1, await ApplicationService.AnonymizeExpiredAsync(db, DateTime.UtcNow.AddDays(366)));
+            var staying = await db.VolunteerApplications.SingleAsync(a => a.Email == "fica@exemplo.com");
+            staying.StageChangedAt = DateTime.UtcNow.AddDays(300);
+            db.VolunteerApplications.Add(new VolunteerApplication
+            {
+                OrganizationId = f.A.OrganizationId, Code = "ESF-APROV", Name = "Aprovada", Email = "aprovada@exemplo.com",
+                Stage = ApplicationStage.Aprovada, VolunteerId = f.A.VolunteerId
+            });
+            await db.SaveChangesAsync();
+            Assert.Equal(2, await ApplicationService.AnonymizeExpiredAsync(db, DateTime.UtcNow.AddDays(366)));
         }
 
         await using (var db = f.SystemContext())
         {
-            var gone = await db.VolunteerApplications.Include(a => a.Events).SingleAsync(a => a.AnonymizedAt != null);
-            Assert.Equal(("Candidatura anonimizada", null, null, null), (gone.Name, gone.Email, gone.Phone, gone.TokenHash));
-            Assert.DoesNotContain("Coordenei", gone.AnswersJson);
-            Assert.All(gone.Events, e => Assert.Null(e.Note));
-            Assert.True(gone.FitProjetos > 0);
+            var erased = await db.VolunteerApplications.Include(a => a.Events).Where(a => a.AnonymizedAt != null).ToListAsync();
+            Assert.Equal(2, erased.Count);
+            Assert.All(erased, gone =>
+            {
+                Assert.Equal(("Candidatura anonimizada", null, null, null), (gone.Name, gone.Email, gone.Phone, gone.TokenHash));
+                // A parada sai da fila de quem espera resposta.
+                Assert.Equal(ApplicationStage.NaoAprovada, gone.Stage);
+                Assert.DoesNotContain("Coordenei", gone.AnswersJson);
+                Assert.All(gone.Events, e => Assert.Null(e.Note));
+                Assert.True(gone.FitProjetos > 0);
+            });
+            Assert.NotNull((await db.VolunteerApplications.SingleAsync(a => a.Stage == ApplicationStage.Aprovada)).Email);
         }
 
-        // A que continua em andamento segue com o link valendo.
+        // A que teve movimento ha menos tempo segue com o link valendo.
         await using (var db = f.Context(TestUser.Anonymous))
             Assert.Equal("Ana", (await Public(db).GetStatusAsync(created.AccessToken)).FirstName);
     }

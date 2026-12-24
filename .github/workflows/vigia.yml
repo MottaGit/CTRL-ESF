@@ -1,0 +1,49 @@
+# Vigia do site publicado: de hora em hora confere se a pagina abre e se a API alcanca o banco (/api/health).
+# Fora do ar por alguns minutos seguidos, a execucao falha e o GitHub avisa por e-mail quem editou este arquivo por
+# ultimo (Settings > Notifications > Actions da conta). O endereco do site vem do Azure, pelo mesmo login do deploy.
+# O GitHub desliga workflows agendados de repositorio publico parado ha 60 dias: se acontecer, reative em Actions.
+name: Vigia
+
+on:
+  schedule:
+    # Fora do minuto zero, quando a fila do GitHub atrasa.
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: vigia
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+
+env:
+  RESOURCE_GROUP: rg-ctrl-esf
+  WEB_APP: esf-web
+
+jobs:
+  conferir:
+    name: Site e banco no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Login no Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Confere o site e a API
+        run: |
+          fqdn=$(az containerapp show -g "$RESOURCE_GROUP" -n "$WEB_APP" --query properties.configuration.ingress.fqdn -o tsv)
+          # Ate 10 tentativas em uns 5 minutos: um deploy ou uma manutencao curta do banco nao vira aviso.
+          for i in $(seq 1 10); do
+            site=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$fqdn/" || true)
+            api=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$fqdn/api/health" || true)
+            echo "tentativa $i: site HTTP $site, API e banco HTTP $api"
+            if [ "$site" = "200" ] && [ "$api" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error title=Plataforma fora do ar::Site HTTP $site, API e banco HTTP $api depois de 10 tentativas."
+          exit 1

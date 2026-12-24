@@ -34,6 +34,7 @@ import type {
   CertificatePayload,
   ChecklistItem,
   FollowState,
+  GrantManyAccessItem,
   Dashboard,
   DriveStatus,
   ExportSpreadsheetPayload,
@@ -49,6 +50,7 @@ import type {
   Nucleo,
   NucleoAdminResult,
   Organization,
+  OrganizationContact,
   Program,
   ProgramPartner,
   ProgramPublicPage,
@@ -108,7 +110,7 @@ export const authApi = {
   me: () => http.request<User>('/api/auth/me'),
   acceptTerms: () => http.request<User>('/api/auth/accept-terms', { method: 'POST' }),
   changePassword: (currentPassword: string, newPassword: string) =>
-    http.request<void>('/api/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } })
+    http.request<LoginResponse>('/api/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } })
 };
 
 export const dashboardApi = {
@@ -500,6 +502,9 @@ export const nationalApi = {
 export const accessApi = {
   grant: (volunteerId: string, role: UserRole) =>
     http.request<AccessLink>(`/api/volunteers/${volunteerId}/access`, { method: 'POST', body: { role } }),
+  /** Varios voluntarios de uma vez: um link (ou o motivo de nao ter saido) para cada. */
+  grantMany: (volunteerIds: string[], role: UserRole) =>
+    http.request<GrantManyAccessItem[]>('/api/volunteers/access', { method: 'POST', body: { volunteerIds, role } }),
   newLink: (userId: string) => http.request<AccessLink>(`/api/users/${userId}/access-link`, { method: 'POST' }),
   info: (token: string) =>
     http.request<AccessLinkInfo>(`/api/access/${encodeURIComponent(token)}`, { skipAuthRedirect: true }),
@@ -591,6 +596,8 @@ export const notificationsApi = {
 
 export const organizationApi = {
   get: () => http.request<Organization>('/api/organization'),
+  /** Contato de cada nucleo, sem login (politica de privacidade). */
+  contacts: () => http.request<OrganizationContact[]>('/api/organization/contacts'),
   update: (payload: SaveOrganizationPayload) =>
     http.request<Organization>('/api/organization', { method: 'PUT', body: payload }),
   uploadLogo: (file: File) => {

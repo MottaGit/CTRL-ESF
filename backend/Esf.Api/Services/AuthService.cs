@@ -100,15 +100,23 @@ public class AuthService
         return Mapping.ToDto(user);
     }
 
-    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
+    /// <summary>
+    /// Troca a senha e encerra as sessoes abertas nos outros aparelhos. Devolve um login novo, para quem trocou seguir
+    /// no aparelho em que esta.
+    /// </summary>
+    public async Task<LoginResponse> ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId)
+        var user = await _db.Users.Include(u => u.Volunteer).FirstOrDefaultAsync(u => u.Id == userId)
                    ?? throw AppException.NotFound("Usuário");
 
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
             throw new AppException("A senha atual não confere.");
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        user.EndSessions();
         await _db.SaveChangesAsync();
+
+        var (token, expiresAt) = _tokens.Create(user);
+        return new LoginResponse(token, expiresAt, Mapping.ToDto(user));
     }
 }

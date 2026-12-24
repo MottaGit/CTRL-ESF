@@ -723,7 +723,12 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
             <TextArea id="volunteer-skills" value={skills} onChange={(event) => setSkills(event.target.value)} />
           </Field>
 
-          <Field label="Outras informações relevantes" htmlFor="volunteer-notes" span hint={SENSITIVE_DATA_HINT}>
+          <Field
+            label="Outras informações relevantes"
+            htmlFor="volunteer-notes"
+            span
+            hint={`Só a coordenação e a própria pessoa veem. ${SENSITIVE_DATA_HINT}`}
+          >
             <TextArea id="volunteer-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
           </Field>
         </div>

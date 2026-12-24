@@ -34,4 +34,34 @@ public class User
     /// <summary>Senhas erradas seguidas; ao chegar no limite, o acesso fica bloqueado ate LockedUntil.</summary>
     public int FailedLoginCount { get; set; }
     public DateTime? LockedUntil { get; set; }
+
+    /// <summary>Vai no token do login; quando muda, os tokens ja emitidos param de valer (ver SessionValidation).</summary>
+    public int SessionVersion { get; set; }
+
+    /// <summary>Fim do e-mail que fica no acesso de quem foi anonimizado (o campo e unico e obrigatorio).</summary>
+    public const string AnonymizedEmailDomain = "@anonimizado.invalid";
+
+    /// <summary>Encerra as sessoes abertas em todos os aparelhos (senha trocada, acesso desativado).</summary>
+    public void EndSessions() => SessionVersion++;
+
+    /// <summary>Desativa o acesso e encerra as sessoes: reativar depois nao devolve as de antes.</summary>
+    public void Deactivate()
+    {
+        IsActive = false;
+        EndSessions();
+    }
+
+    /// <summary>
+    /// Apaga nome, e-mail, senha e permissoes de um acesso ja desativado. O registro fica (sem ninguem poder entrar)
+    /// porque comentarios, registros e o historico apontam para ele: passam a mostrar o nome novo.
+    /// </summary>
+    public void Anonymize(string name)
+    {
+        Name = name;
+        Role = UserRole.Usuario;
+        IsNational = CanRecruit = false;
+        Email = $"{Id:N}{AnonymizedEmailDomain}";
+        PasswordHash = string.Empty;
+        VolunteerId = null;
+    }
 }

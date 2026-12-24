@@ -316,6 +316,47 @@ deny "$user" GET "/api/jobs/$report_job/download" 404
 deny "$user" GET /api/applications
 deny "$user" GET "/api/applications/$application"
 
+echo "== Acesso em lote, sessão e privacidade"
+# Uma pessoa nova com observacoes, outra sem e-mail: o lote da o link da primeira e o motivo da segunda.
+new_email="lote.ci.$RANDOM@exemplo.com"
+call "$admin" POST /api/volunteers "${JSON[@]}" \
+  -d "{\"name\":\"Pessoa do lote\",\"email\":\"$new_email\",\"status\":\"Ativo\",\"notes\":\"Observação do CI\"}"
+batch_person=$(field '.id')
+call "$admin" POST /api/volunteers "${JSON[@]}" -d '{"name":"Sem e-mail do CI","status":"Ativo"}'
+batch_no_email=$(field '.id')
+deny "$user" POST /api/volunteers/access
+call "$admin" POST /api/volunteers/access "${JSON[@]}" \
+  -d "{\"volunteerIds\":[\"$batch_person\",\"$batch_no_email\"],\"role\":\"Usuario\"}"
+expect "(map(select(.volunteerId == \"$batch_person\")) | .[0].link.token | length > 20) and (map(select(.volunteerId == \"$batch_no_email\")) | .[0] | .link == null and (.error | length > 0))" \
+  'O acesso em lote não devolveu um link e um motivo.'
+batch_link=$(field "map(select(.volunteerId == \"$batch_person\")) | .[0].link.token")
+# As observacoes: a coordenacao ve, outra pessoa do nucleo nao.
+call "$admin" GET "/api/volunteers/$batch_person"
+expect '.notes == "Observação do CI"' 'A coordenação não viu as observações do voluntário.'
+call "$user" GET "/api/volunteers/$batch_person"
+expect '.notes == null and .availability == null' 'O perfil Usuário viu as observações de outra pessoa.'
+call "$user" GET /api/volunteers
+expect 'all(.[]; .notes == null or .name != "Pessoa do lote")' 'A lista de voluntários mostrou observações ao perfil Usuário.'
+
+if [[ -n $batch_link ]]; then
+  call - POST "/api/access/$batch_link" "${JSON[@]}" -d '{"password":"SenhaDoCi1","acceptTerms":true}'
+  first_session=$(field '.token')
+  call "$first_session" GET /api/auth/me
+  call "$first_session" POST /api/auth/change-password "${JSON[@]}" \
+    -d '{"currentPassword":"SenhaDoCi1","newPassword":"SenhaDoCi2"}'
+  second_session=$(field '.token')
+  # A troca de senha derruba a sessao antiga e devolve uma nova; desativar e anonimizar derrubam a nova.
+  deny "$first_session" GET /api/auth/me 401
+  call "$second_session" GET /api/auth/me
+  call "$admin" POST "/api/volunteers/$batch_person/anonymize"
+  expect '.anonymized == true and .email == null and .notes == null' 'A anonimização não apagou os dados.'
+  deny "$second_session" GET /api/auth/me 401
+fi
+# Politica de privacidade: qualquer pessoa ve o contato de cada nucleo, e mais nada do cadastro dele.
+call - GET /api/organization/contacts
+expect '(length >= 2) and all(.[]; has("email") and (has("phone") | not))' 'Os contatos dos núcleos não vieram.'
+deny - GET /api/organization 401
+
 echo "== Gestão nacional"
 national=$(login nacional@esf.org.br)
 for path in /api/auth/me /api/national/panel /api/national/nucleos /api/national/people /api/national-indicators; do

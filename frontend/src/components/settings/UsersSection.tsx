@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { usersApi, volunteersApi } from '../../api/endpoints';
 import { GrantAccessModal, NewAccessLinkModal } from '../access/AccessLinkModals';
+import { GrantManyAccessModal } from '../access/GrantManyAccessModal';
 import { Avatar } from '../ui/Avatar';
 import { NeutralBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { Alert, ConfirmDialog, EmptyState, Loading } from '../ui/Feedback';
-import { IconEdit, IconKey, IconPlus, IconTrash } from '../ui/Icons';
+import { IconEdit, IconKey, IconPlus, IconTrash, IconVolunteers } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -28,6 +29,7 @@ export function UsersSection({ canEdit, canGrant }: { canEdit: boolean; canGrant
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [granting, setGranting] = useState(false);
+  const [grantingMany, setGrantingMany] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [linkFor, setLinkFor] = useState<User | null>(null);
   const [removing, setRemoving] = useState<User | null>(null);
@@ -72,6 +74,9 @@ export function UsersSection({ canEdit, canGrant }: { canEdit: boolean; canGrant
       <div className="toolbar">
         {canGrant ? (
           <div className="toolbar__right">
+            <Button small icon={<IconVolunteers size={15} />} onClick={() => setGrantingMany(true)}>
+              Acesso em lote
+            </Button>
             <Button variant="primary" small icon={<IconPlus size={15} />} onClick={() => setGranting(true)}>
               Novo acesso
             </Button>
@@ -178,6 +183,10 @@ export function UsersSection({ canEdit, canGrant }: { canEdit: boolean; canGrant
 
       {granting ? (
         <GrantAccessModal volunteers={volunteers} onClose={() => setGranting(false)} onGranted={() => void load()} />
+      ) : null}
+
+      {grantingMany ? (
+        <GrantManyAccessModal volunteers={volunteers} onClose={() => setGrantingMany(false)} onGranted={() => void load()} />
       ) : null}
 
       {linkFor ? (

@@ -210,15 +210,26 @@ export function AccessLinkResultModal({
   );
 }
 
+export function accessLinkUrl(link: AccessLink) {
+  return `${window.location.origin}/acesso/${link.token}`;
+}
+
+/** A mensagem que vai com o link, no WhatsApp ou no e-mail. */
+export function accessMessage(name: string, link: AccessLink, firstAccess: boolean) {
+  const greeting = `Olá, ${name.split(' ')[0]}!`;
+  const validity = `(vale até ${formatDate(link.expiresAt)}, uma vez só)`;
+  return firstAccess
+    ? `${greeting} Você recebeu acesso à plataforma de gestão do ESF. Crie sua senha por este link ${validity}: ${accessLinkUrl(link)}`
+    : `${greeting} Este é o seu link para criar uma nova senha na plataforma de gestão do ESF ${validity}: ${accessLinkUrl(link)}`;
+}
+
 /** O link gerado, com os atalhos para mandar (copiar, WhatsApp, e-mail) e a validade. */
 function AccessLinkResult({ link, recipient, firstAccess }: { link: AccessLink; recipient: Recipient; firstAccess: boolean }) {
   const { notify, notifyError } = useToast();
-  const url = `${window.location.origin}/acesso/${link.token}`;
+  const url = accessLinkUrl(link);
   const until = formatDate(link.expiresAt);
   const firstName = recipient.name.split(' ')[0];
-  const message = firstAccess
-    ? `Olá, ${firstName}! Você recebeu acesso à plataforma de gestão do ESF. Crie sua senha por este link (vale até ${until}, uma vez só): ${url}`
-    : `Olá, ${firstName}! Este é o seu link para criar uma nova senha na plataforma de gestão do ESF (vale até ${until}, uma vez só): ${url}`;
+  const message = accessMessage(recipient.name, link, firstAccess);
   const whatsApp = whatsAppHref(recipient.phone);
 
   async function copy() {

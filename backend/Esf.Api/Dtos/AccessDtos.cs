@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Esf.Api.Common;
 using Esf.Api.Domain;
 
 namespace Esf.Api.Dtos;
@@ -15,10 +16,25 @@ public class GrantAccessRequest
     public UserRole? Role { get; set; }
 }
 
+/// <summary>Acesso para varios voluntarios de uma vez.</summary>
+public class GrantManyAccessRequest
+{
+    [Required(ErrorMessage = "Escolha ao menos um voluntário.")]
+    [MinLength(1, ErrorMessage = "Escolha ao menos um voluntário.")]
+    [MaxLength(200, ErrorMessage = "Dê acesso a até 200 voluntários por vez.")]
+    public List<Guid> VolunteerIds { get; set; } = new();
+
+    [Required(ErrorMessage = "Selecione o perfil de acesso.")]
+    public UserRole? Role { get; set; }
+}
+
+/// <summary>Um voluntario do acesso em lote: o link dele, ou por que nao saiu.</summary>
+public record GrantManyAccessItemDto(Guid VolunteerId, AccessLinkDto? Link, string? Error);
+
 public class UseAccessLinkRequest
 {
     [Required(ErrorMessage = "Informe a nova senha.")]
-    [MinLength(6, ErrorMessage = "A senha deve ter ao menos 6 caracteres.")]
+    [MinLength(PasswordRules.MinLength, ErrorMessage = PasswordRules.TooShort)]
     public string Password { get; set; } = string.Empty;
 
     /// <summary>Aceite da politica de privacidade e dos termos de uso, pedido junto com a senha.</summary>

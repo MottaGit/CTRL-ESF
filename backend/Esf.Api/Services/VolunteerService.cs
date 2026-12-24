@@ -17,20 +17,26 @@ public class VolunteerService
     /// <summary>Caractere de escape do padrao de busca (o mesmo de SearchText.ContainsPattern).</summary>
     private const string SearchEscape = "\\";
 
+    /// <summary>O que aparece no lugar do nome de quem foi anonimizado.</summary>
+    private const string RemovedName = "Voluntário removido";
+
     private readonly EsfDbContext _db;
     private readonly FileStorageService _storage;
     private readonly NotificationService _notifications;
     private readonly IEnumerable<IAccessDeactivated> _onDeactivated;
+    private readonly IEnumerable<IVolunteerAnonymized> _onAnonymized;
     private readonly ICurrentUser? _currentUser;
 
     public VolunteerService(EsfDbContext db, FileStorageService storage, NotificationService notifications,
-        IEnumerable<IAccessDeactivated> onDeactivated, ICurrentUser? currentUser = null)
+        IEnumerable<IAccessDeactivated> onDeactivated, ICurrentUser? currentUser = null,
+        IEnumerable<IVolunteerAnonymized>? onAnonymized = null)
     {
         _db = db;
         _storage = storage;
         _notifications = notifications;
         _onDeactivated = onDeactivated;
         _currentUser = currentUser;
+        _onAnonymized = onAnonymized ?? [];
     }
 
     /// <summary>
@@ -61,6 +67,10 @@ public class VolunteerService
                 || (v.Skills != null && EF.Functions.Like(EsfDbContext.Fold(v.Skills), pattern, SearchEscape)));
         }
 
+        // As observacoes da coordenacao vao so para ela e, na propria linha, para a pessoa.
+        var seesAllNotes = IsManager;
+        var ownId = seesAllNotes ? null : await OwnVolunteerIdAsync();
+
         return await query
             .OrderBy(v => v.Name)
             .Select(v => new VolunteerDto(
@@ -70,7 +80,7 @@ public class VolunteerService
                 v.Phone,
                 v.Sector != null ? new SectorDto(v.Sector.Id, v.Sector.Name, v.Sector.Color) : null,
                 v.Skills,
-                v.Notes,
+                seesAllNotes || v.Id == ownId ? v.Notes : null,
                 v.Status,
                 v.Projects.Select(pv => new VolunteerProjectDto(
                     pv.ProjectId,
@@ -136,24 +146,30 @@ public class VolunteerService
 
         var projects = volunteer.Projects.Select(Mapping.ToProjectDto).ToList();
         return Mapping.ToDto(volunteer, projects, await TermSignedOnAsync(id), await AccessOfAsync(id),
-            await CanSeeAvailabilityAsync(id));
+            await CanSeePrivateDataAsync(id));
     }
 
     private bool IsManager => _currentUser?.Role is UserRole.Administrador or UserRole.Coordenador;
 
-    /// <summary>Bairro, deslocamento e turnos: a coordenacao ve e muda os de todos; os demais, so os proprios.</summary>
-    private async Task<bool> CanSeeAvailabilityAsync(Guid volunteerId)
+    private async Task<Guid?> OwnVolunteerIdAsync()
     {
-        if (IsManager) return true;
         var userId = _currentUser?.Id;
-        return userId.HasValue && await _db.Users.AnyAsync(u => u.Id == userId && u.VolunteerId == volunteerId);
+        return userId.HasValue
+            ? await _db.Users.Where(u => u.Id == userId).Select(u => u.VolunteerId).FirstOrDefaultAsync()
+            : null;
     }
+
+    /// <summary>
+    /// Observacoes, bairro, deslocamento e turnos: a coordenacao ve os de todos; os demais, so os proprios.
+    /// </summary>
+    private async Task<bool> CanSeePrivateDataAsync(Guid volunteerId) =>
+        IsManager || await OwnVolunteerIdAsync() == volunteerId;
 
     public async Task<VolunteerAvailabilityDto> GetAvailabilityAsync(Guid id)
     {
         var volunteer = await _db.Volunteers.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id)
                         ?? throw AppException.NotFound("Voluntário");
-        if (!await CanSeeAvailabilityAsync(id))
+        if (!await CanSeePrivateDataAsync(id))
             throw AppException.Forbidden("Só a coordenação e a própria pessoa veem onde ela mora e quando está livre.");
         return Mapping.ToAvailabilityDto(volunteer);
     }
@@ -166,7 +182,7 @@ public class VolunteerService
     {
         var volunteer = await _db.Volunteers.FirstOrDefaultAsync(v => v.Id == id)
                         ?? throw AppException.NotFound("Voluntário");
-        if (!await CanSeeAvailabilityAsync(id))
+        if (!await CanSeePrivateDataAsync(id))
             throw AppException.Forbidden("Só a coordenação e a própria pessoa mudam onde ela mora e quando está livre.");
         EnsureNotAnonymized(volunteer);
 
@@ -235,7 +251,7 @@ public class VolunteerService
         VolunteerStatusHistoryService.Start(_db, volunteer, request.ActiveSince ?? Mapping.Today);
         await _db.SaveChangesAsync();
 
-        return Mapping.ToDto(volunteer, new List<VolunteerProjectDto>(), withAvailability: true);
+        return Mapping.ToDto(volunteer, new List<VolunteerProjectDto>(), withPrivate: true);
     }
 
     public async Task<VolunteerDto> UpdateAsync(Guid id, SaveVolunteerRequest request)
@@ -266,7 +282,7 @@ public class VolunteerService
 
         var projects = volunteer.Projects.Select(Mapping.ToProjectDto).ToList();
         return Mapping.ToDto(volunteer, projects, await TermSignedOnAsync(id), await AccessOfAsync(id),
-            withAvailability: true);
+            withPrivate: true);
     }
 
     /// <summary>
@@ -281,7 +297,7 @@ public class VolunteerService
             throw new AppException("Você não pode desativar o próprio acesso.");
         if (access.Role == UserRole.Administrador && _currentUser?.IsAdmin != true)
             throw AppException.Forbidden("Só um administrador desativa o acesso de outro administrador.");
-        access.IsActive = false;
+        access.Deactivate();
         // Como em Configuracoes > Acessos: cada modulo encerra o que a pessoa tinha (as chaves de IA).
         foreach (var module in _onDeactivated)
             await module.OnAccessDeactivatedAsync(_db, access.Id, _currentUser?.Id);
@@ -309,17 +325,18 @@ public class VolunteerService
 
     /// <summary>
     /// LGPD: troca a exclusao. Apaga nome, contatos, habilidades, observacoes, aniversario, foto, bairro, deslocamento
-    /// e turnos, desvincula o
-    /// acesso e apaga os avisos da pessoa; mantem projetos, atividades e os documentos assinados (guardados para
-    /// defesa da organizacao), agora sem identificar a pessoa.
+    /// e turnos, desativa e anonimiza o acesso, apaga os avisos da pessoa e o que os modulos guardam dela (a
+    /// candidatura); mantem projetos, atividades e os documentos assinados (guardados para defesa da organizacao), agora
+    /// sem identificar a pessoa.
     /// </summary>
     public async Task<VolunteerDto> AnonymizeAsync(Guid id)
     {
         var volunteer = await _db.Volunteers.FirstOrDefaultAsync(v => v.Id == id) ?? throw AppException.NotFound("Voluntário");
         if (volunteer.AnonymizedAt.HasValue) throw new AppException("Os dados deste voluntário já foram anonimizados.");
+        await EraseTracesAsync(volunteer);
 
         var photo = volunteer.PhotoStoredName;
-        volunteer.Name = "Voluntário removido";
+        volunteer.Name = RemovedName;
         volunteer.Email = null;
         volunteer.Phone = null;
         volunteer.Skills = null;
@@ -338,9 +355,6 @@ public class VolunteerService
         if (volunteer.Status != VolunteerStatus.ExMembro)
             await VolunteerStatusHistoryService.ApplyPeriodAsync(_db, volunteer, VolunteerStatus.ExMembro, Mapping.Today, null);
 
-        foreach (var user in await _db.Users.Where(u => u.VolunteerId == id).ToListAsync())
-            user.VolunteerId = null;
-
         await _db.SaveChangesAsync();
         await _db.Notifications.Where(n => n.VolunteerId == id).ExecuteDeleteAsync();
         await _storage.DeleteAsync(photo);
@@ -348,9 +362,45 @@ public class VolunteerService
         return await GetAsync(id);
     }
 
+    /// <summary>
+    /// Apaga o que identifica a pessoa fora do cadastro dela, sem salvar: o acesso, o nome guardado no historico de
+    /// alteracoes e o que os modulos tem (a candidatura). Recusa quem apagaria o proprio acesso e, para o coordenador, o
+    /// de um administrador.
+    /// </summary>
+    private async Task EraseTracesAsync(Volunteer volunteer)
+    {
+        await DeactivateAccessAsync(volunteer.Id);
+        var users = await _db.Users.Where(u => u.VolunteerId == volunteer.Id).ToListAsync();
+        var userIds = users.Select(u => u.Id).ToList();
+
+        // Pelo acesso e, se ele ja tinha sido excluido, pelo nome (de quem ainda tem acesso, o nome igual nao conta).
+        var name = volunteer.Name;
+        var history = await _db.AuditEntries
+            .Where(e => (e.UserId != null && userIds.Contains(e.UserId.Value))
+                        || (e.UserName == name && !_db.Users.Any(u => u.Id == e.UserId))
+                        || (e.EntityType == "Usuário"
+                            && (userIds.Contains(e.EntityId)
+                                || (e.EntityLabel == name && !_db.Users.Any(u => u.Id == e.EntityId)))))
+            .ToListAsync();
+        foreach (var entry in history)
+        {
+            if (entry.UserName == name || (entry.UserId.HasValue && userIds.Contains(entry.UserId.Value)))
+                entry.UserName = RemovedName;
+            if (entry.EntityType == "Usuário" && (entry.EntityLabel == name || userIds.Contains(entry.EntityId)))
+                entry.EntityLabel = RemovedName;
+        }
+
+        foreach (var user in users) user.Anonymize(RemovedName);
+
+        var person = new AnonymizedVolunteer(volunteer.Id, volunteer.Email, userIds, RemovedName);
+        foreach (var module in _onAnonymized)
+            await module.OnVolunteerAnonymizedAsync(_db, person);
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var volunteer = await _db.Volunteers.FirstOrDefaultAsync(v => v.Id == id) ?? throw AppException.NotFound("Voluntário");
+        await EraseTracesAsync(volunteer);
 
         // Os documentos assinados saem junto (cascata); os arquivos deles sao apagados depois.
         var documentFiles = await SignedDocumentService.StoredNamesAsync(_db, id, null);

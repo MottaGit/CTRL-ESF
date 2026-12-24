@@ -98,7 +98,7 @@ export function PeopleSection() {
                     </td>
                     <td className="cell--actions">
                       <div className="row-actions">
-                        {!person.nucleoName && person.isActive ? (
+                        {person.isActive ? (
                           <Button
                             small
                             variant="ghost"

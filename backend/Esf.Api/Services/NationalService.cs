@@ -269,14 +269,14 @@ public class NationalService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsNational)
                    ?? throw AppException.NotFound("Pessoa da gestão nacional", feminine: true);
         user.IsNational = false;
-        if (user.OrganizationId is null) user.IsActive = false;
+        if (user.OrganizationId is null) user.Deactivate();
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Link novo para uma conta so nacional (a de quem e de um nucleo, o proprio nucleo gera).</summary>
+    /// <summary>Link novo para alguem da gestao nacional, inclusive quem tambem e de um nucleo (que nao pode gerar o dele).</summary>
     public async Task<AccessLinkDto> NewPersonLinkAsync(Guid userId)
     {
-        if (!await _db.Users.AnyAsync(u => u.Id == userId && u.IsNational && u.OrganizationId == null))
+        if (!await _db.Users.AnyAsync(u => u.Id == userId && u.IsNational))
             throw AppException.NotFound("Conta da gestão nacional", feminine: true);
         return await _access.NewLinkAsync(userId);
     }
@@ -302,9 +302,10 @@ public class NationalService
             return;
         }
 
-        if (string.IsNullOrEmpty(options.AdminPassword) || options.AdminPassword.Length < 6)
+        if (string.IsNullOrEmpty(options.AdminPassword) || options.AdminPassword.Length < PasswordRules.MinLength)
         {
-            logger.LogWarning("Nacional:AdminPassword ausente ou com menos de 6 caracteres: a conta nacional nao foi criada.");
+            logger.LogWarning("Nacional:AdminPassword ausente ou com menos de {Min} caracteres: a conta nacional nao foi criada.",
+                PasswordRules.MinLength);
             return;
         }
 

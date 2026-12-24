@@ -30,6 +30,9 @@ public class CurrentUser : ICurrentUser
     /// <summary>Claim do token de quem cuida das candidaturas de voluntarios do nucleo.</summary>
     public const string RecruitmentClaim = "recrutamento";
 
+    /// <summary>Claim com a versao da sessao (User.SessionVersion): a de um token antigo deixa de valer.</summary>
+    public const string SessionClaim = "sessao";
+
     /// <summary>Claim com o nome da chave, quando quem pede e uma IA em nome da pessoa.</summary>
     public const string ViaClaim = "chave_ia_nome";
 

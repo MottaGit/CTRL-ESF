@@ -109,14 +109,15 @@ builder.Services
         };
         options.Events = new JwtBearerEvents
         {
-            // Sessao de antes dos nucleos (o token nao diz de qual nucleo a pessoa e): pede para entrar de novo.
-            // Conta so da gestao nacional nao tem nucleo, mas tem a claim nacional.
-            OnTokenValidated = context =>
+            // A assinatura e o prazo ja foram conferidos; aqui, no banco, se o acesso continua valendo e com que perfil.
+            // Contexto proprio: o do pedido leria quem esta logado antes do login (CurrentUser le as claims ao ser criado).
+            OnTokenValidated = async context =>
             {
-                if (context.Principal?.FindFirst(CurrentUser.OrganizationClaim) is null
-                    && context.Principal?.FindFirst(CurrentUser.NationalClaim) is null)
-                    context.Fail("Sessao sem nucleo.");
-                return Task.CompletedTask;
+                using var scope = context.HttpContext.RequestServices.CreateScope();
+                var principal = await SessionValidation.ValidateAsync(
+                    scope.ServiceProvider.GetRequiredService<EsfDbContext>(), context.Principal);
+                if (principal is null) context.Fail("Sessao encerrada.");
+                else context.Principal = principal;
             }
         };
     });
@@ -242,7 +243,25 @@ app.MapGet($"{Mapping.UploadsUrlPrefix}/{{name}}", async (string name, FileStora
 // O endereco raiz responde sempre (a hospedagem pode conferir a saude por ele).
 app.MapGet("/", () => swaggerEnabled ? Results.Redirect("/swagger") : Results.Ok(new { status = "ok" }))
     .ExcludeFromDescription();
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok", at = DateTime.UtcNow }))
+// Saude da plataforma, com o banco: 503 quando ele nao responde (deploy, vigia do GitHub Actions). Para saber so se o
+// processo esta de pe, use o endereco raiz: reiniciar a API nao conserta o banco.
+app.MapGet("/api/health", async (EsfDbContext db, HttpContext http) =>
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        var connected = false;
+        try
+        {
+            connected = await db.Database.CanConnectAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Passou do prazo: conta como fora do ar.
+        }
+        return connected
+            ? Results.Ok(new { status = "ok", at = DateTime.UtcNow })
+            : Results.Json(new { message = "O banco de dados não respondeu." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    })
     .ExcludeFromDescription();
 
 await PrepareDatabaseAsync(app);

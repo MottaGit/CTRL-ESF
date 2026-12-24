@@ -129,7 +129,7 @@ public static class AuditTrail
             "Name", "Email", "Phone", "Skills", "Notes", "BirthDay", "BirthMonth", "PhotoStoredName",
             "HomeDistrict", "HomeCity", "Transport", "AvailabilityMask"
         },
-        [typeof(User)] = new() { "PasswordHash" },
+        [typeof(User)] = new() { "PasswordHash", "Name", "Email" },
         [typeof(Organization)] = new() { "LogoUrl", "SignatureStoredName" },
         // O codigo do link publico nao vai para o historico: so que a pagina foi ligada, desligada ou trocada.
         [typeof(ProjectProgram)] = new() { "PublicToken" },
@@ -205,7 +205,7 @@ public static class AuditTrail
         Project p => ("Projeto", p.Name, p.Id, p.Id),
         Activity a => ("Tarefa", a.Title, a.Id, a.ProjectId),
         Volunteer v => ("Voluntário", VolunteerRef(v.Id), v.Id, null),
-        User u => ("Usuário", u.Name, u.Id, null),
+        User u => ("Usuário", u.VolunteerId.HasValue ? VolunteerRef(u.VolunteerId) : u.Name, u.Id, null),
         Indicator i => ("Indicador", i.Name, i.Id, i.ProjectId),
         ProjectFile f => ("Arquivo", f.FileName, f.Id, f.ProjectId),
         ProjectUpdate u => ("Registro de andamento", Truncate(RichText.ToPlainText(u.Text), 80), u.Id, u.ProjectId),

@@ -492,6 +492,17 @@ export interface GrantAccessRequest {
   role: UserRole;
 }
 
+export interface GrantManyAccessItemDto {
+  volunteerId: string;
+  link: AccessLinkDto | null;
+  error: string | null;
+}
+
+export interface GrantManyAccessRequest {
+  volunteerIds: string[];
+  role: UserRole;
+}
+
 export interface HomeProjectDto {
   id: string;
   name: string;
@@ -730,6 +741,15 @@ export interface OrgSummaryDto {
   lateTasks: number;
   blockedTasks: number;
   staleProjects: number;
+}
+
+export interface OrganizationContactDto {
+  name: string;
+  legalName: string | null;
+  cnpj: string | null;
+  email: string | null;
+  city: string | null;
+  state: string | null;
 }
 
 export interface OrganizationDto {

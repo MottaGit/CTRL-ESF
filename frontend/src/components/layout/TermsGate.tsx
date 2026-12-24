@@ -49,6 +49,7 @@ export function TermsGate() {
       <div className="terms-gate">
         <ul>
           <li>Guardamos o necessário para organizar projetos, voluntariado e prestação de contas.</li>
+          <li>Seu nome, contato, setor e projetos aparecem para as outras pessoas do seu núcleo.</li>
           <li>Não vendemos dados; relatórios com fotos autorizadas vão para parceiros e financiadores.</li>
           <li>Não registre dados sensíveis (saúde, religião e afins) nem CPF nos campos livres.</li>
           <li>Publique fotos de pessoas somente com autorização de uso de imagem.</li>

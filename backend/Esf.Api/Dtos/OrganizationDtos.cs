@@ -23,6 +23,15 @@ public record OrganizationDto(
     // Ha imagem de assinatura para os certificados (o arquivo em si e privado).
     bool HasSignature);
 
+/// <summary>Contato publico de um nucleo, na politica de privacidade de quem nao entrou na plataforma.</summary>
+public record OrganizationContactDto(
+    string Name,
+    string? LegalName,
+    string? Cnpj,
+    string? Email,
+    string? City,
+    string? State);
+
 public class SaveOrganizationRequest
 {
     [Required(ErrorMessage = "Informe o nome da organização.")]

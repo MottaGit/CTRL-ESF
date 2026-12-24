@@ -37,11 +37,9 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<UserDto>> AcceptTerms()
         => Ok(await _auth.AcceptTermsAsync(_currentUser.RequireId()));
 
+    /// <summary>Troca a senha: as sessoes dos outros aparelhos acabam e a resposta traz o login novo deste.</summary>
     [HttpPost("change-password")]
     [Authorize]
-    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
-    {
-        await _auth.ChangePasswordAsync(_currentUser.RequireId(), request);
-        return NoContent();
-    }
+    public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request)
+        => Ok(await _auth.ChangePasswordAsync(_currentUser.RequireId(), request));
 }

@@ -9,9 +9,10 @@ import { Alert } from '../ui/Feedback';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { roleDescription, roleLabel } from '../../utils/format';
+import { PASSWORD_HINT, newPasswordProblem } from '../../utils/password';
 
 export function AccountSection() {
-  const { user } = useAuth();
+  const { user, startSession } = useAuth();
   const { notify, notifyError } = useToast();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -24,18 +25,16 @@ export function AccountSection() {
     event.preventDefault();
     setError(null);
 
-    if (newPassword.length < 6) {
-      setError('A nova senha deve ter ao menos 6 caracteres.');
-      return;
-    }
-    if (newPassword !== confirmation) {
-      setError('A confirmação não confere com a nova senha.');
+    const problem = newPasswordProblem(newPassword, confirmation);
+    if (problem) {
+      setError(problem);
       return;
     }
 
     setSaving(true);
     try {
-      await authApi.changePassword(currentPassword, newPassword);
+      // A troca encerra as sessoes abertas; a resposta traz a nova deste aparelho.
+      startSession(await authApi.changePassword(currentPassword, newPassword));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmation('');
@@ -72,7 +71,7 @@ export function AccountSection() {
               />
             </Field>
 
-            <Field label="Nova senha" htmlFor="new-password" required hint="Mínimo de 6 caracteres.">
+            <Field label="Nova senha" htmlFor="new-password" required hint={`${PASSWORD_HINT} Os outros aparelhos saem da conta.`}>
               <PasswordInput
                 id="new-password"
                 autoComplete="new-password"

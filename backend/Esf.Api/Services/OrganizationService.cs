@@ -23,6 +23,14 @@ public class OrganizationService
         return Mapping.ToDto(org);
     }
 
+    /// <summary>
+    /// Os nucleos e o contato de cada um, para quem nao entrou (a politica de privacidade precisa dizer quem responde
+    /// pelos dados). So dados institucionais; sem login nao ha nucleo, por isso ignora o filtro.
+    /// </summary>
+    public async Task<List<OrganizationContactDto>> ListContactsAsync() =>
+        (await _db.Organizations.IgnoreQueryFilters().AsNoTracking().OrderBy(o => o.Name).ToListAsync())
+        .Select(Mapping.ToContactDto).ToList();
+
     public async Task<OrganizationDto> UpdateAsync(SaveOrganizationRequest request)
     {
         var org = await GetEntityAsync();

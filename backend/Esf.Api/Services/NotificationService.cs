@@ -190,6 +190,22 @@ public class NotificationService
         return new UnreadNotificationsDto(true, await Visible(volunteerId.Value).CountAsync(n => n.ReadAt == null));
     }
 
+    /// <summary>
+    /// Apaga os avisos vencidos de todo mundo, inclusive de quem nunca abre o sininho (a politica de privacidade diz ate
+    /// 60 dias). Na rotina de hora em hora; ListAsync faz o mesmo para quem abriu, sem esperar por ela.
+    /// </summary>
+    public static async Task<int> DeleteExpiredAsync(EsfDbContext db, DateTime now)
+    {
+        var readCutoff = now.AddDays(-ReadRetentionDays);
+        var unreadCutoff = now.AddDays(-UnreadRetentionDays);
+        var expired = await db.Notifications
+            .Where(n => n.CreatedAt < unreadCutoff || (n.ReadAt != null && n.CreatedAt < readCutoff))
+            .ToListAsync();
+        db.Notifications.RemoveRange(expired);
+        await db.SaveChangesAsync();
+        return expired.Count;
+    }
+
     public async Task<NotificationsDto> ListAsync()
     {
         var volunteerId = await MyVolunteerIdAsync();

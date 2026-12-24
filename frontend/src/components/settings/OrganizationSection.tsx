@@ -161,7 +161,7 @@ export function OrganizationSection({ canEdit }: { canEdit: boolean }) {
               />
             </Field>
 
-            <Field label="E-mail" htmlFor="org-email">
+            <Field label="E-mail" htmlFor="org-email" hint="Contato na política de privacidade.">
               <TextInput
                 id="org-email"
                 type="email"

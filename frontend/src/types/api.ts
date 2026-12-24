@@ -78,6 +78,9 @@ export type LoginResponse = G.LoginResponse;
 /** Link de acesso recem-gerado: o codigo so volta nesta resposta. */
 export type AccessLink = G.AccessLinkDto;
 
+/** Um voluntario do acesso em lote: o link dele, ou por que nao saiu. */
+export type GrantManyAccessItem = G.GrantManyAccessItemDto;
+
 /** O que a pagina publica do link mostra antes de a pessoa criar a senha. */
 export type AccessLinkInfo = G.AccessLinkInfoDto;
 
@@ -270,6 +273,9 @@ export type NotificationList = G.NotificationsDto;
 export type UnreadNotifications = G.UnreadNotificationsDto;
 
 export type Organization = G.OrganizationDto;
+
+/** Contato do nucleo que a politica de privacidade mostra sem login. */
+export type OrganizationContact = G.OrganizationContactDto;
 
 /* ---------- payloads de escrita ---------- */
 

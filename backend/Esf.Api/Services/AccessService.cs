@@ -44,15 +44,118 @@ public class AccessService
     }
 
     /// <summary>
-    /// Pela tela do nucleo: o coordenador nao gera link para o acesso de um administrador (com ele, criaria a senha de
-    /// quem tem mais permissao que ele).
+    /// Pela tela do nucleo: ninguem gera link para um acesso com mais permissao que o proprio (PowerProblem).
     /// </summary>
     public async Task<AccessLinkDto> NewLinkFromNucleoAsync(Guid userId)
     {
-        if (!_currentUser.IsAdmin && await _db.Users.AnyAsync(u => u.Id == userId && u.Role == UserRole.Administrador))
-            throw AppException.Forbidden("Só outro administrador pode gerar um link novo para um administrador.");
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+                   ?? throw AppException.NotFound("Usuário");
+        if (PowerProblem(user) is { } problem) throw AppException.Forbidden(problem);
         return await NewLinkAsync(userId);
     }
+
+    /// <summary>
+    /// Quem gera o link consegue entrar como a pessoa (basta abrir e criar a senha), entao so vale para quem nao tem
+    /// permissao que ele nao tem: perfil de administrador, candidaturas ou gestao nacional.
+    /// </summary>
+    private string? PowerProblem(User user)
+    {
+        if (user.Id == _currentUser.Id) return null;
+        if (user.IsNational && !_currentUser.IsNational)
+            return "Este acesso também é da gestão nacional: só ela gera o link, em Gestão nacional.";
+        if (_currentUser.IsAdmin) return null;
+        if (user.Role == UserRole.Administrador)
+            return "Só outro administrador pode gerar um link novo para um administrador.";
+        return user.CanRecruit ? "Só um administrador pode gerar o link de quem cuida das candidaturas." : null;
+    }
+
+    /// <summary>
+    /// Acesso para varios voluntarios de uma vez, um link para cada. Quem ja tem o acesso criado e ainda nao entrou
+    /// recebe um link novo, com o perfil que ja tinha. O que impede uma pessoa volta na linha dela e nao para as outras.
+    /// O perfil de administrador se da um a um.
+    /// </summary>
+    public async Task<List<GrantManyAccessItemDto>> GrantManyFromNucleoAsync(IReadOnlyCollection<Guid> volunteerIds, UserRole role)
+    {
+        if (role == UserRole.Administrador)
+            throw AppException.Forbidden("O perfil de administrador se dá um a um, em Novo acesso.");
+
+        var ids = volunteerIds.Distinct().ToList();
+        var volunteers = await _db.Volunteers.Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id);
+        var users = await _db.Users.Where(u => u.VolunteerId != null && ids.Contains(u.VolunteerId.Value))
+            .ToDictionaryAsync(u => u.VolunteerId!.Value);
+        // O e-mail e o login em toda a plataforma: nao pode repetir nem em outro nucleo, nem entre os escolhidos.
+        var emails = volunteers.Values.Select(LoginOf).OfType<string>().Distinct().ToList();
+        var taken = (await _db.Users.IgnoreQueryFilters().Where(u => emails.Contains(u.Email.ToLower()))
+            .Select(u => u.Email.ToLower()).ToListAsync()).ToHashSet();
+        // Um link novo anula os que ainda nao foram usados.
+        var waiting = users.Values.Where(u => u.PasswordHash.Length == 0).Select(u => u.Id).ToList();
+        var unused = (await _db.AccessLinks.Where(l => waiting.Contains(l.UserId) && l.UsedAt == null).ToListAsync())
+            .ToLookup(l => l.UserId);
+
+        var result = new List<GrantManyAccessItemDto>();
+        foreach (var id in ids)
+        {
+            if (!volunteers.TryGetValue(id, out var volunteer))
+            {
+                result.Add(new GrantManyAccessItemDto(id, null, "Voluntário não encontrado."));
+                continue;
+            }
+
+            users.TryGetValue(id, out var user);
+            var problem = user is null ? GrantProblem(volunteer, taken) : BatchLinkProblem(user);
+            if (problem is not null)
+            {
+                result.Add(new GrantManyAccessItemDto(id, null, problem));
+                continue;
+            }
+
+            if (user is null)
+            {
+                user = NewUser(volunteer, role);
+                _db.Users.Add(user);
+                taken.Add(user.Email);
+            }
+            else
+            {
+                _db.AccessLinks.RemoveRange(unused[user.Id]);
+            }
+            result.Add(new GrantManyAccessItemDto(id, AddLink(user.Id), null));
+        }
+
+        await _db.SaveChangesAsync();
+        return result;
+    }
+
+    /// <summary>O que impede dar acesso a este voluntario, que ainda nao tem (null: nada).</summary>
+    private static string? GrantProblem(Volunteer volunteer, HashSet<string> takenEmails)
+    {
+        if (volunteer.AnonymizedAt.HasValue) return "Os dados deste voluntário foram anonimizados.";
+        if (LoginOf(volunteer) is not { } email) return "Sem e-mail no cadastro: ele é o login.";
+        return takenEmails.Contains(email) ? "Já existe um acesso com este e-mail." : null;
+    }
+
+    /// <summary>No lote, link novo so para quem ainda nao entrou: com ele, quem ja usa trocaria a senha sem ter pedido.</summary>
+    private string? BatchLinkProblem(User user)
+    {
+        if (!user.IsActive) return "Este acesso está desativado.";
+        return user.PasswordHash.Length > 0 ? "Já usa a plataforma." : PowerProblem(user);
+    }
+
+    /// <summary>O login e o e-mail do cadastro, em minusculas (null: cadastro sem e-mail).</summary>
+    private static string? LoginOf(Volunteer volunteer) =>
+        string.IsNullOrWhiteSpace(volunteer.Email) ? null : volunteer.Email.Trim().ToLowerInvariant();
+
+    private static User NewUser(Volunteer volunteer, UserRole role) => new()
+    {
+        OrganizationId = volunteer.OrganizationId,
+        Name = volunteer.Name,
+        Email = LoginOf(volunteer)!,
+        // Sem senha ate a pessoa usar o link (o login recusa enquanto isso).
+        PasswordHash = string.Empty,
+        Role = role,
+        IsActive = true,
+        VolunteerId = volunteer.Id
+    };
 
     /// <summary>Cria o acesso do voluntario (o login e o e-mail do cadastro) e o link de primeiro acesso.</summary>
     public async Task<AccessLinkDto> GrantAsync(Guid volunteerId, UserRole role)
@@ -65,24 +168,13 @@ public class AccessService
         if (await _db.Users.AnyAsync(u => u.VolunteerId == volunteerId))
             throw AppException.Conflict("Este voluntário já tem acesso. Para quem esqueceu a senha, gere um link novo.");
 
-        var email = volunteer.Email?.Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(email))
-            throw new AppException("Cadastre o e-mail do voluntário antes de dar acesso: ele é o login.");
+        var email = LoginOf(volunteer)
+                    ?? throw new AppException("Cadastre o e-mail do voluntário antes de dar acesso: ele é o login.");
         // O e-mail e o login em toda a plataforma: nao pode repetir nem em outro nucleo.
         if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email.ToLower() == email))
             throw AppException.Conflict("Já existe um acesso com este e-mail.");
 
-        var user = new User
-        {
-            OrganizationId = volunteer.OrganizationId,
-            Name = volunteer.Name,
-            Email = email,
-            // Sem senha ate a pessoa usar o link (o login recusa enquanto isso).
-            PasswordHash = string.Empty,
-            Role = role,
-            IsActive = true,
-            VolunteerId = volunteer.Id
-        };
+        var user = NewUser(volunteer, role);
         _db.Users.Add(user);
 
         var link = AddLink(user.Id);
@@ -123,6 +215,8 @@ public class AccessService
         user.LockedUntil = null;
         user.TermsAcceptedAt = DateTime.UtcNow;
         user.TermsVersion = PrivacyTerms.CurrentVersion;
+        // Senha nova: quem estava logado com a anterior, em qualquer aparelho, precisa entrar de novo.
+        user.EndSessions();
         link.UsedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
