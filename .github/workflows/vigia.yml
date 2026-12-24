@@ -7,7 +7,11 @@ name: Vigia
 on:
   schedule:
     # Fora do minuto zero, quando a fila do GitHub atrasa.
-    - cron: '23 * * * *'
+    - cron: '37 * * * *'
+  # Mudou este arquivo: roda na hora, para testar a mudanca sem esperar o proximo horario.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vigia.yml']
   workflow_dispatch:
 
 concurrency:
