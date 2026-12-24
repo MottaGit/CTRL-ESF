@@ -20,14 +20,16 @@ public class VolunteerService
     private readonly EsfDbContext _db;
     private readonly FileStorageService _storage;
     private readonly NotificationService _notifications;
+    private readonly IEnumerable<IAccessDeactivated> _onDeactivated;
     private readonly ICurrentUser? _currentUser;
 
     public VolunteerService(EsfDbContext db, FileStorageService storage, NotificationService notifications,
-        ICurrentUser? currentUser = null)
+        IEnumerable<IAccessDeactivated> onDeactivated, ICurrentUser? currentUser = null)
     {
         _db = db;
         _storage = storage;
         _notifications = notifications;
+        _onDeactivated = onDeactivated;
         _currentUser = currentUser;
     }
 
@@ -280,6 +282,9 @@ public class VolunteerService
         if (access.Role == UserRole.Administrador && _currentUser?.IsAdmin != true)
             throw AppException.Forbidden("Só um administrador desativa o acesso de outro administrador.");
         access.IsActive = false;
+        // Como em Configuracoes > Acessos: cada modulo encerra o que a pessoa tinha (as chaves de IA).
+        foreach (var module in _onDeactivated)
+            await module.OnAccessDeactivatedAsync(_db, access.Id, _currentUser?.Id);
     }
 
     /// <summary>

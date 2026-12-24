@@ -94,7 +94,7 @@ public class MyTermTests
             var signed = Assert.Single(list);
             Assert.True(signed.SignedOnline);
             Assert.NotNull(signed.SignedAt);
-            var volunteer = await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin)).GetAsync(f.A.VolunteerWithoutAccessId);
+            var volunteer = await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), []).GetAsync(f.A.VolunteerWithoutAccessId);
             Assert.NotNull(volunteer.TermSignedOn);
         }
     }

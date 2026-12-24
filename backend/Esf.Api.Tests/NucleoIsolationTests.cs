@@ -160,7 +160,7 @@ public class NucleoIsolationTests
         var notifications = new NotificationService(db, f.A.Admin);
         var activities = new ActivityService(db, notifications, new ActivityCommentService(db, f.A.Admin, notifications),
             new FileStorageService(db, Options.Create(new StorageOptions())));
-        var volunteers = new VolunteerService(db, Storage(db), notifications);
+        var volunteers = new VolunteerService(db, Storage(db), notifications, []);
         var projects = new ProjectService(db, notifications);
 
         var task = new SaveActivityRequest { Title = "Tarefa nova", Status = ActivityStatus.AFazer, Priority = ActivityPriority.Media };
@@ -236,7 +236,7 @@ public class NucleoIsolationTests
 
         Assert.All(await new UserService(db, []).ListAsync(), u => Assert.Equal(f.A.AdminUserId, u.Id));
         Assert.Equal("Nucleo A", (await new OrganizationService(db, Storage(db)).GetAsync()).Name);
-        Assert.Equal(2, (await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin)).ListAsync(null, false, null)).Count);
+        Assert.Equal(2, (await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), []).ListAsync(null, false, null)).Count);
 
         // Inicio: so a tarefa atrasada do proprio nucleo conta.
         var dashboard = await new DashboardService(db).GetAsync(f.A.AdminUserId);

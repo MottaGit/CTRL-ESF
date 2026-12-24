@@ -13,7 +13,7 @@ namespace Esf.Api.Tests;
 public class VolunteerAvailabilityTests
 {
     private static VolunteerService Service(EsfDbContext db, TestUser user) =>
-        new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), user);
+        new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), [], user);
 
     /// <summary>Da acesso (perfil Usuario) ao voluntario "Sem acesso" do nucleo e devolve quem fica logado.</summary>
     internal static async Task<TestUser> MemberLoginAsync(TwoNucleos f, Nucleo nucleo)

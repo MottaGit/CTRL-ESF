@@ -124,7 +124,7 @@ public class ProjectWithoutProgramTests
         await db.SaveChangesAsync();
 
         var volunteer = await new VolunteerService(db, new FileStorageService(db, Options.Create(new StorageOptions())),
-            new NotificationService(db, f.A.Admin)).GetAsync(f.A.VolunteerId);
+            new NotificationService(db, f.A.Admin), []).GetAsync(f.A.VolunteerId);
 
         var projects = volunteer.Projects.ToDictionary(p => p.ProjectId, p => p.ProgramName);
         Assert.Null(projects[id]);

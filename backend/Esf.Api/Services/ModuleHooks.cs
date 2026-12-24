@@ -14,7 +14,10 @@ public interface IExternalFolders
     Task<Dictionary<Guid, string>> OfProgramsAsync(List<Guid> programIds);
 }
 
-/// <summary>Um acesso esta sendo desativado em Configuracoes › Acessos.</summary>
+/// <summary>
+/// Um acesso esta sendo desativado: em Configuracoes › Acessos (UserService) ou na saida do voluntario
+/// (VolunteerService). Quem criar outro caminho que desativa um acesso de nucleo chama este encaixe tambem.
+/// </summary>
 public interface IAccessDeactivated
 {
     /// <summary>

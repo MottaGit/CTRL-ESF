@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Esf.Api.Tests;
 
@@ -32,6 +33,9 @@ public class ModuleHooksTests
         services.AddScoped<ProjectService>();
         services.AddScoped<ProgramService>();
         services.AddScoped<UserService>();
+        services.AddSingleton(Options.Create(new StorageOptions()));
+        services.AddScoped<FileStorageService>();
+        services.AddScoped<VolunteerService>();
         services.AddScoped<IHourlyRoutine, ReminderRoutine>();
         modules?.Invoke(services);
         return services.BuildServiceProvider();
@@ -87,6 +91,38 @@ public class ModuleHooksTests
         // A do outro nucleo segue valendo.
         await using var dbB = f.Context(f.B.Admin);
         Assert.Null((await dbB.AiAccessKeys.SingleAsync()).RevokedAt);
+    }
+
+    /// <summary>O outro caminho que desativa um acesso: a ficha de quem saiu do nucleo.</summary>
+    [Fact]
+    public async Task LeavingTheNucleoAlsoRevokesTheKeys()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        var other = new TestUser { Id = Guid.NewGuid(), Role = UserRole.Administrador, OrganizationId = f.A.OrganizationId };
+        await using var services = Create(f, s => s.AddAiModule(NoSettings));
+
+        async Task<(bool IsActive, AiAccessKey Key)> LeaveAsync(bool deactivateAccess)
+        {
+            using (var scope = services.As(other))
+                await scope.ServiceProvider.GetRequiredService<VolunteerService>().UpdateAsync(f.A.VolunteerId,
+                    new SaveVolunteerRequest
+                    {
+                        Name = "Voluntario a", Email = "voluntario.a@teste.org", Status = VolunteerStatus.ExMembro,
+                        DeactivateAccess = deactivateAccess
+                    });
+            await using var db = f.Context(f.A.Admin);
+            return ((await db.Users.SingleAsync()).IsActive, await db.AiAccessKeys.SingleAsync());
+        }
+
+        // Saiu, mas o acesso ficou: a chave segue valendo.
+        var kept = await LeaveAsync(deactivateAccess: false);
+        Assert.True(kept.IsActive);
+        Assert.Null(kept.Key.RevokedAt);
+
+        var left = await LeaveAsync(deactivateAccess: true);
+        Assert.False(left.IsActive);
+        Assert.NotNull(left.Key.RevokedAt);
+        Assert.Equal(other.Id, left.Key.RevokedByUserId);
     }
 
     [Fact]
