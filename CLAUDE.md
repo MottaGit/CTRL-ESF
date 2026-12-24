@@ -44,8 +44,9 @@ API não sobe) e `SEED_DEMO_PASSWORD`. Ele roda a API como `Development`.
 A API aplica as migrações sozinha ao iniciar (`Database.Migrate()` com novas tentativas) e, com o banco vazio, o
 `DbSeeder` cria a demonstração (dois núcleos e gestão nacional; senha `Esf@2026`; datas contadas a partir do dia da
 criação). Para recriar: `docker compose down -v`. `Seed:Enabled` vem `true` no `appsettings.json`: num banco de
-produção vazio, desligue antes de subir. Os acessos de demonstração também estão fixos na tela de login
-(`pages/LoginPage.tsx`, login já preenchido): mudou o seed, mude lá.
+produção vazio, desligue antes de subir. Os acessos de demonstração também estão em
+`components/access/DemoAccounts.tsx`, que a tela de login mostra só no `npm run dev` (o build de produção não leva o
+arquivo): mudou o seed, mude lá.
 
 ## Arquitetura do backend (`backend/Esf.Api`)
 
@@ -56,7 +57,7 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 - **Módulos opcionais (`Modules/`):** Relatórios, Planilhas, Página pública, Candidaturas, Google Drive e IA. Cada um é
   um arquivo que registra tudo o que usa (serviços, política, limite de pedidos, rotinas) e entra com uma linha no
   `Program.cs`. O núcleo nunca cita um módulo: ele oferece encaixes em `Services/ModuleHooks.cs` (`IExternalFolders`,
-  `IAccessDeactivated`, `IHourlyRoutine`) e em `Services/JobHandlers.cs` (`IJobHandler`), que o módulo atende. O
+  `IAccessDeactivated`, `IVolunteerAnonymized`, `IHourlyRoutine`) e em `Services/JobHandlers.cs` (`IJobHandler`), que o módulo atende. O
   `ModuleBoundaryTests` lê o código e reprova quem quebra isso; é lá que fica a lista dos arquivos de cada módulo (arquivo
   novo de módulo entra nela), os módulos que um usa do outro (`Uses`) e o que ainda prende o núcleo (`KnownTies`:
   tabelas no `EsfDbContext`, seed e histórico). Não aumente `KnownTies`: crie um encaixe. A "página pública" é só a do
@@ -74,7 +75,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   filtro, `EveryTableIsFilteredByNucleo` reprova; tabela que não é de núcleo nenhum entra na lista dele, com o motivo.
   `AllOrganizations = true` só para rotinas internas (seed, a fila ao pegar a próxima tarefa) e números agregados da
   gestão nacional;
-  `IgnoreQueryFilters` só no login, no link de acesso, na chave de IA (`AiKeyAuthentication`: é ela que diz o núcleo),
+  `IgnoreQueryFilters` só no login, na conferência da sessão (`SessionValidation`: roda antes de haver núcleo), no
+  link de acesso, na chave de IA (`AiKeyAuthentication`: é ela que diz o núcleo),
   no token do OAuth (`OAuthService`: o código ou o token de renovação dizem o núcleo, depois fixado em
   `OrganizationOverride`), na checagem de e-mail único (e-mail é único na plataforma) e
   na página pública do programa (`PublicProgramService`: acha o programa pelo código do link e fixa
@@ -83,9 +85,16 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   pode ser conta sem núcleo). Políticas: `ManageProjects` (admin/coord), `AdminOnly`, `National`; os nomes ficam em
   `Common/Policies.cs` e as regras em `Program.cs` (`AddAuthorization`), então política nova mexe nos dois (as dos
   módulos, `Recruitment` e `Mcp`, são registradas pelo próprio módulo). A gestão
-  nacional só vê números agregados, nunca dados pessoais dos núcleos. O token vale 12 h e, nesse período, não
-  reconfere a permissão nem se o acesso foi desativado (`CurrentUser` só lê as claims). A chave de IA do `/mcp`, ao
-  contrário, reconfere a cada pedido.
+  nacional só vê números agregados, nunca dados pessoais dos núcleos.
+- **Sessão da tela:** o token vale 12 h, mas a cada pedido o `SessionValidation` (`Common/`, ligado no
+  `OnTokenValidated` do `Program.cs`) relê o usuário e refaz as claims com o que está no banco: acesso desativado cai
+  na hora e perfil novo já vale. `User.SessionVersion` vai na claim `sessao`; `EndSessions()` soma um e derruba os
+  tokens abertos (troca de senha, senha nova pelo link, `Deactivate()`). Claim nova do login entra em
+  `JwtTokenService.ClaimsOf`, usada nos dois lugares. Desative sempre por `Deactivate()`, nunca com `IsActive = false`
+  direto. A senha mínima é `Common/PasswordRules` ↔ `frontend/src/utils/password.ts`. O link de acesso cria a senha,
+  então quem o gera poderia entrar como a pessoa: permissão nova no `User` entra também em `AccessService.PowerProblem`.
+- **Saúde:** `/api/health` confere o banco (503 se não alcança) e é o que o `vigia.yml` chama de hora em hora; `/` só diz
+  que o processo está de pé.
 - **Datas:** o banco guarda em UTC e o servidor roda em UTC (que vira o dia às 21 h de Brasília). "Hoje" é
   `Mapping.Today` (dia de Brasília); para mostrar, `TextHelpers.BrasiliaTime`/`BrasiliaDay`; para filtrar um período
   em dias, `TextHelpers.BrasiliaDayStartUtc`. Nunca `ToLocalTime()`, `DateTime.UtcNow.Date` nem
@@ -125,8 +134,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
   responsável segue a tarefa, o responsável pelo projeto segue o projeto. O `HourlyWorker` (`BackgroundService`, de
   hora em hora, `AllOrganizations`) roda as `IHourlyRoutine` registradas: a `ReminderRoutine` cria os lembretes de prazo
-  e o aviso de atraso (a chave única `(VolunteerId, Key)` impede aviso repetido), e a das Candidaturas apaga os dados
-  pessoais vencidos. Uma com erro não impede as outras.
+  e o aviso de atraso (a chave única `(VolunteerId, Key)` impede aviso repetido) e apaga os avisos vencidos, e a das
+  Candidaturas apaga os dados pessoais vencidos. Uma com erro não impede as outras.
 - **Servidor MCP (IAs):** `/mcp` é uma rota da própria API (`Mcp/McpSetup.cs`, SDK `ModelContextProtocol.AspNetCore`,
   sem estado), só com chave de IA (`AiAccessKey`, esquema `AiKeyAuthentication`, política `Mcp`; o JWT da tela não
   entra lá e a chave não entra no `/api`). A chave vira as mesmas claims do JWT com perfil e núcleo lidos do banco a
@@ -222,7 +231,9 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 ## O que precisa andar junto
 
 - Texto da política de privacidade em `pages/PrivacyPage.tsx` ↔ `Common/PrivacyTerms.CurrentVersion`. Mudar a versão
-  obriga todos a aceitar de novo; não mude por simples troca de palavra.
+  obriga todos a aceitar de novo; não mude por simples troca de palavra. A política diz quem vê cada dado e o que a
+  anonimização apaga: mudou o `withPrivate` do `Mapping.ToDto`, o que vai para o Drive ou para a IA, a retenção ou o
+  `AnonymizeAsync`, confira o texto.
 - Cláusulas do termo de adesão ↔ `Reports/DocumentTemplates.VolunteerTermVersion`.
 - Mudou um botão ou uma tela: confira a resposta correspondente em `pages/HelpPage.tsx`.
 - Mudou comportamento: atualize o README.md.

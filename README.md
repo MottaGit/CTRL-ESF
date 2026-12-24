@@ -45,7 +45,14 @@ acesso liberado pelo núcleo.
   etiquetas também em › Etiquetas, além do painel da tarefa); excluir tira de quem usava, sem apagar tarefa, projeto nem pessoa. Núcleo novo
   começa com os sete setores de antes (Projetos, Jurídico, Pessoas, Comunicação, Qualidade, Financeiro e Gestão).
 - **Voluntários:** cadastro por setor, situação e competências, histórico de entrada e saída, horas de voluntariado,
-  termo de adesão assinado online e certificado em PDF.
+  termo de adesão assinado online e certificado em PDF. As observações, o bairro, o deslocamento e os turnos só
+  aparecem para a coordenação e para a própria pessoa.
+- **Acessos:** a pessoa entra por um link de primeiro acesso (7 dias, uma vez), em que cria a senha (mínimo de 8
+  caracteres). A coordenação dá o acesso um a um, na página do voluntário, ou em lote, em Configurações › Acessos ›
+  Acesso em lote: escolhe as pessoas e sai um link para cada, com o motivo ao lado de quem ficou sem (sem e-mail,
+  e-mail já usado). O perfil de administrador só se dá um a um, e ninguém gera link para um acesso com mais permissão
+  que o próprio (administrador, candidaturas ou gestão nacional), porque com o link se cria a senha. Desativar o
+  acesso, trocar a senha ou mudar o perfil vale na hora, em todos os aparelhos.
 - **Inscrição de voluntários:** um link contínuo por núcleo (`/inscricao/{código}`), sem data de fim: a equipe só
   pausa, retoma ou troca o link (o antigo deixa de funcionar). O formulário tem seis passos: contato, formação
   (do ensino médio ao doutorado) e bairro; até duas das oito frentes em ordem de preferência, horas por semana, turnos
@@ -59,8 +66,9 @@ acesso liberado pelo núcleo.
   ficha com "Onde encaixa" (Projetos, Pessoas, Comunicação, Administrativo, em % do máximo possível, com os motivos),
   jeito, compromisso, respostas e histórico (as inscrições antigas mantêm o que responderam às perguntas que saíram:
   liderar no ESF, registros profissionais, presencial ou a distância). "Aprovar e criar cadastro" cria o voluntário (ou reativa quem já tinha o mesmo
-  e-mail). Quem não entra é anonimizado 12 meses depois. Veem a tela o Administrador e quem tem a caixa "Cuida das
-  candidaturas de voluntários" no usuário (Configurações › Usuários).
+  e-mail). Quem não entra é anonimizado 12 meses depois da última mudança de etapa, mesmo que a candidatura tenha ficado
+  parada. Veem a tela o Administrador e quem tem a caixa "Cuida das
+  candidaturas de voluntários" no usuário (Configurações › Acessos).
 - **Indicadores:** números de resultado de cada projeto, incluindo os indicadores nacionais, obrigatórios em todos.
 - **Arquivos:** documentos e fotos de cada projeto e autorização de imagem dos beneficiários.
 - **Relatórios em PDF:** por programa, período e projetos, em versão resumida ou completa.
@@ -75,7 +83,8 @@ acesso liberado pelo núcleo.
   de atraso, mesmo para quem não abre a plataforma.
 - **Também:** busca geral, histórico de alterações, uso no celular (janelas em tela cheia, que o "voltar" do aparelho
   fecha), consulta sem internet, aviso de versão nova (faixa com "Atualizar" quando a plataforma é publicada com a
-  aba aberta) e privacidade conforme a LGPD (aceite dos termos e anonimização de voluntários).
+  aba aberta) e privacidade conforme a LGPD (aceite dos termos, política pública em `/privacidade` com o contato de
+  cada núcleo e anonimização de voluntários, que leva junto a candidatura e o acesso).
 
 ## Núcleos e perfis de acesso
 
@@ -249,11 +258,12 @@ por isso há um limite de 15 MB por arquivo e as listas mostram miniaturas.
 e esquece de atualizar o contrato ou os tipos, o CI reprova. Custo: dois comandos a mais a cada mudança de DTO.
 
 **As IAs usam os mesmos serviços da tela.** As regras e o filtro por núcleo valem igual, nenhuma ferramenta exclui dados
-e o histórico mostra o que foi feito "via IA". Diferente do JWT da tela, a chave da IA é conferida no banco a cada
-pedido, então revogar vale na hora.
+e o histórico mostra o que foi feito "via IA". A chave da IA é conferida no banco a cada pedido, então revogar vale na
+hora.
 
-**O login da tela é um JWT de 12 horas.** O perfil e o núcleo vão no próprio token, sem consulta ao banco a cada pedido.
-Custo: desativar um acesso só tem efeito completo quando o token vence.
+**O login da tela é um JWT de 12 horas, conferido no banco a cada pedido.** O token diz quem é a pessoa; se o acesso está
+ativo, o perfil e o núcleo vêm do banco. Cada usuário tem um número de sessão que muda ao trocar a senha ou desativar o
+acesso, e o token com o número antigo deixa de valer. Custo: uma consulta pela chave primária em cada pedido.
 
 **A consulta funciona sem internet.** Quem visita uma obra nem sempre tem sinal. Um service worker guarda o aplicativo e
 as últimas respostas, e uma faixa avisa que os dados são de uma cópia. Custo: alterações continuam exigindo conexão.
@@ -273,7 +283,8 @@ cd backend && dotnet test                     # testes
 ```
 
 Ao iniciar, a API aplica as migrações do banco. Com o banco vazio, cria dados de demonstração (desligue com
-`Seed__Enabled=false` em produção). As convenções de código e os detalhes de cada módulo estão em
+`Seed__Enabled=false` em produção). No `npm run dev`, a tela de login lista as contas de demonstração e preenche a
+escolhida; o site publicado nunca as mostra. As convenções de código e os detalhes de cada módulo estão em
 [CLAUDE.md](CLAUDE.md).
 
 ## Deploy no Azure
@@ -282,6 +293,10 @@ A hospedagem é o Azure Container Apps (`esf-api` interna e `esf-web` pública),
 Container Registry, todos no grupo `rg-ctrl-esf`. O workflow [`deploy-azure.yml`](.github/workflows/deploy-azure.yml)
 publica sozinho quando o CI da `main` fica verde: constrói as duas imagens no registry (marcadas com o commit) e troca
 a imagem dos dois apps. Também roda a mão em Actions › Deploy Azure.
+
+De hora em hora, o workflow [`vigia.yml`](.github/workflows/vigia.yml) abre o site e a rota `/api/health`, que responde
+503 quando a API não alcança o banco. Se continuar fora do ar depois de alguns minutos de tentativas, a execução falha
+e o GitHub avisa por e-mail. Usa o mesmo login do deploy.
 
 Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem senha guardada no GitHub):
 
