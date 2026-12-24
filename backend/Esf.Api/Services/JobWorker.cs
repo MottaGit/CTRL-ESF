@@ -2,7 +2,6 @@ using Esf.Api.Common;
 using Esf.Api.Data;
 using Esf.Api.Domain;
 using Esf.Api.Domain.Entities;
-using Esf.Api.Dtos;
 using Esf.Api.Reports;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,9 +20,6 @@ public sealed class JobSignal
     public Task WaitJobsAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
         _jobs.WaitAsync(timeout, cancellationToken);
 }
-
-/// <summary>O que a tarefa produziu: um arquivo para baixar e/ou uma resposta em JSON.</summary>
-public record JobOutcome(byte[]? File = null, string? FileName = null, string? ResultJson = null);
 
 /// <summary>
 /// Processa a fila de tarefas longas, uma de cada vez (assim dois relatorios grandes nao somam memoria), dentro da
@@ -238,19 +234,22 @@ public class JobWorker : BackgroundService
             }
         }
 
-        await FinishAsync(db, storage, job, outcome, error);
+        await FinishAsync(scope.ServiceProvider, db, storage, job, outcome, error);
         return true;
     }
 
-    /// <summary>Roda num escopo proprio, como quem pediu. O escopo so e descartado quando a tarefa termina.</summary>
-    private Task<JobOutcome> RunAsRequesterAsync(BackgroundJob job, byte[]? input)
+    /// <summary>
+    /// Roda num escopo proprio, como quem pediu. O escopo so e descartado quando a tarefa termina, mesmo que ninguem
+    /// mais espere por ela (servidor desligando).
+    /// </summary>
+    private async Task<JobOutcome> RunAsRequesterAsync(BackgroundJob job, byte[]? input)
     {
-        var scope = _scopes.CreateScope();
+        using var scope = _scopes.CreateScope();
         scope.ServiceProvider.GetRequiredService<CurrentUserOverride>().User =
             new JobUser(job.RequestedByUserId, job.RequestedByName, job.RequestedByRole, job.OrganizationId);
-        var run = scope.ServiceProvider.GetRequiredService<JobRunner>().RunAsync(job, input);
-        _ = run.ContinueWith(_ => scope.Dispose(), TaskScheduler.Default);
-        return run;
+        var handler = scope.ServiceProvider.GetKeyedService<IJobHandler>(job.Kind)
+                      ?? throw new InvalidOperationException($"Tipo de tarefa sem execucao: {job.Kind}.");
+        return await handler.RunAsync(job, input);
     }
 
     private static async Task<BackgroundJob?> ClaimAsync(EsfDbContext db)
@@ -319,8 +318,8 @@ public class JobWorker : BackgroundService
         }
     }
 
-    private async Task FinishAsync(EsfDbContext db, FileStorageService storage, BackgroundJob job, JobOutcome? outcome,
-        string? error)
+    private async Task FinishAsync(IServiceProvider services, EsfDbContext db, FileStorageService storage, BackgroundJob job,
+        JobOutcome? outcome, string? error)
     {
         var now = DateTime.UtcNow;
         job.FinishedAt = now;
@@ -355,7 +354,7 @@ public class JobWorker : BackgroundService
             .Select(j => j.LastSeenAt)
             .FirstOrDefaultAsync();
         if (lastSeen is null || now - lastSeen > Watching)
-            await NotifyAsync(db, job);
+            await NotifyAsync(services, db, job);
 
         try
         {
@@ -369,31 +368,20 @@ public class JobWorker : BackgroundService
     }
 
     /// <summary>Aviso no sininho de quem pediu (se o acesso tem voluntario), para quem ja saiu da tela.</summary>
-    private static async Task NotifyAsync(EsfDbContext db, BackgroundJob job)
+    private static async Task NotifyAsync(IServiceProvider services, EsfDbContext db, BackgroundJob job)
     {
-        // A conferencia da planilha (sem gravar) so vale com a janela aberta: sem aviso.
-        if (job.Kind == BackgroundJobKind.SpreadsheetImport && !JobQueue.ReadPayload<SpreadsheetImportJob>(job).Confirm) return;
+        if (services.GetKeyedService<IJobHandler>(job.Kind)?.NoticeFor(job) is not { } notice) return;
 
         var volunteerId = await db.Users.Where(u => u.Id == job.RequestedByUserId).Select(u => u.VolunteerId).FirstOrDefaultAsync();
         if (volunteerId is not { } recipient) return;
 
         var done = job.Status == BackgroundJobStatus.Done;
-        var (type, message, context) = job.Kind switch
-        {
-            BackgroundJobKind.Report => (NotificationType.ReportFinished,
-                done ? "Seu relatório ficou pronto." : $"Não foi possível gerar o relatório: {job.Error}", "Relatórios"),
-            BackgroundJobKind.SpreadsheetExport => (NotificationType.SpreadsheetFinished,
-                done ? "Sua planilha ficou pronta." : $"Não foi possível gerar a planilha: {job.Error}", "Configurações › Planilhas"),
-            _ => (NotificationType.SpreadsheetFinished,
-                done ? "A importação da planilha terminou." : $"A importação da planilha não terminou: {job.Error}", "Configurações › Planilhas")
-        };
-
         db.Notifications.Add(new Notification
         {
             VolunteerId = recipient,
-            Type = type,
-            Message = Truncate(message, 400),
-            Context = done ? job.ResultFileName ?? context : context,
+            Type = notice.Type,
+            Message = Truncate(done ? notice.Done : $"{notice.Failed}: {job.Error}", 400),
+            Context = done ? job.ResultFileName ?? notice.Context : notice.Context,
             CreatedAt = DateTime.UtcNow
         });
     }
@@ -420,7 +408,7 @@ public class JobWorker : BackgroundService
                 job.FinishedAt = now;
                 job.Error = "A geração foi interrompida duas vezes (o servidor reiniciou no meio). Tente de novo; "
                             + "se acontecer outra vez, diminua o período ou o número de projetos.";
-                await NotifyAsync(db, job);
+                await NotifyAsync(scope.ServiceProvider, db, job);
             }
             else
             {

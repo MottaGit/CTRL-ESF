@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 814" width="920" height="814" role="img" aria-labelledby="titulo descricao">
+  <title id="titulo">Arquitetura do CTRL ESF</title>
+  <desc id="descricao">Equipe, público e assistentes de IA acessam o esf-web (nginx), que entrega o site em React e repassa as chamadas para a esf-api (ASP.NET Core). Na API, controllers e servidor MCP usam os mesmos serviços, que gravam pelo EsfDbContext no PostgreSQL. Rotinas em segundo plano geram arquivos, criam lembretes e copiam dados para o Google Drive.</desc>
+  <style>
+    text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; fill: #1b2028; }
+    .t { font-size: 15px; font-weight: 600; }
+    .s { font-size: 13px; fill: #4b5565; }
+    .f { font-size: 13px; font-weight: 600; fill: #0b4f43; text-anchor: end; }
+    .m { text-anchor: middle; }
+    .r { font-size: 12.5px; fill: #4b5565; font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+    .card { fill: #ffffff; stroke: #d2d7de; }
+    .own { fill: #ffffff; stroke: #10564a; }
+    .solid { fill: #10564a; stroke: #10564a; }
+    .solid-t { fill: #ffffff; }
+    .solid-s { fill: #dcebe6; }
+    .line { fill: none; stroke: #667085; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#667085"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="919" height="813" rx="12" fill="#f5f6f8" stroke="#e6e8ec"/>
+
+  <!-- quem acessa -->
+  <rect class="card" x="24" y="24" width="278" height="64" rx="8"/>
+  <text class="t m" x="163" y="51">Equipe do núcleo</text>
+  <text class="s m" x="163" y="71">computador ou celular, com login</text>
+  <rect class="card" x="321" y="24" width="278" height="64" rx="8"/>
+  <text class="t m" x="460" y="51">Público</text>
+  <text class="s m" x="460" y="71">página do programa e inscrição, por link</text>
+  <rect class="card" x="618" y="24" width="278" height="64" rx="8"/>
+  <text class="t m" x="757" y="51">Claude e ChatGPT</text>
+  <text class="s m" x="757" y="71">em nome de quem conectou</text>
+
+  <!-- Azure Container Apps -->
+  <rect x="24" y="126" width="872" height="534" rx="12" fill="#eef4f2" stroke="#cfe2dd"/>
+  <text class="f" x="876" y="150">Azure Container Apps</text>
+
+  <path class="line" d="M163 88V106H757V88M460 88V106"/>
+  <path class="line" d="M460 106V163" marker-end="url(#seta)"/>
+
+  <rect class="solid" x="44" y="164" width="832" height="62" rx="8"/>
+  <text class="t m solid-t" x="460" y="191">esf-web</text>
+  <text class="s m solid-s" x="460" y="211">nginx: entrega o site em React + TypeScript e repassa as chamadas para a API</text>
+
+  <!-- esf-api -->
+  <rect x="44" y="268" width="832" height="372" rx="10" fill="#ffffff" stroke="#10564a" stroke-width="1.5"/>
+  <text class="f" x="856" y="292">esf-api (ASP.NET Core 10)</text>
+
+  <path class="line" d="M187 226V307" marker-end="url(#seta)"/>
+  <text class="r" x="197" y="252">/api  /uploads</text>
+  <path class="line" d="M449 226V307" marker-end="url(#seta)"/>
+  <text class="r" x="459" y="252">/mcp  /oauth</text>
+
+  <rect class="own" x="64" y="308" width="246" height="74" rx="8"/>
+  <text class="t m" x="187" y="340">Controllers</text>
+  <text class="s m" x="187" y="361">JWT e perfis de acesso</text>
+  <rect class="own" x="326" y="308" width="246" height="74" rx="8"/>
+  <text class="t m" x="449" y="340">Servidor MCP</text>
+  <text class="s m" x="449" y="361">ferramentas para IA, com OAuth</text>
+
+  <path class="line" d="M187 382V417" marker-end="url(#seta)"/>
+  <path class="line" d="M449 382V417" marker-end="url(#seta)"/>
+
+  <rect class="own" x="64" y="418" width="508" height="74" rx="8"/>
+  <text class="t m" x="318" y="450">Serviços</text>
+  <text class="s m" x="318" y="471">regras de projetos, tarefas, voluntários, indicadores e relatórios</text>
+
+  <path class="line" d="M318 492V527" marker-end="url(#seta)"/>
+
+  <rect class="own" x="64" y="528" width="508" height="92" rx="8"/>
+  <text class="t m" x="318" y="558">EsfDbContext (EF Core 10)</text>
+  <text class="s m" x="318" y="580">filtra toda consulta pelo núcleo de quem pediu</text>
+  <text class="s m" x="318" y="599">grava a mudança, o histórico e os avisos do Drive juntos</text>
+
+  <!-- rotinas em segundo plano -->
+  <rect x="604" y="308" width="252" height="312" rx="8" fill="#eef4f2" stroke="#cfe2dd"/>
+  <text class="t m" x="730" y="334">Rotinas em segundo plano</text>
+  <rect class="own" x="620" y="350" width="220" height="74" rx="8"/>
+  <text class="t m" x="730" y="382">Fila de tarefas</text>
+  <text class="s m" x="730" y="403">PDF, planilhas e miniaturas</text>
+  <rect class="own" x="620" y="438" width="220" height="74" rx="8"/>
+  <text class="t m" x="730" y="470">Lembretes</text>
+  <text class="s m" x="730" y="491">prazos, de hora em hora</text>
+  <rect class="own" x="620" y="526" width="220" height="74" rx="8"/>
+  <text class="t m" x="730" y="558">Cópia para o Drive</text>
+  <text class="s m" x="730" y="579">pastas, fotos e documentos</text>
+
+  <path class="line" d="M604 455H575" marker-end="url(#seta)"/>
+  <path class="line" d="M604 574H575" marker-end="url(#seta)" marker-start="url(#seta)"/>
+
+  <!-- fora da aplicacao -->
+  <path class="line" d="M318 620V705" marker-end="url(#seta)"/>
+  <path class="line" d="M730 600V705" marker-end="url(#seta)"/>
+
+  <rect class="card" x="64" y="706" width="508" height="84" rx="8"/>
+  <text class="t m" x="318" y="743">PostgreSQL 16</text>
+  <text class="s m" x="318" y="764">dados dos núcleos, arquivos enviados, filas e histórico</text>
+  <rect class="card" x="620" y="706" width="220" height="84" rx="8"/>
+  <text class="t m" x="730" y="743">Google Drive do núcleo</text>
+  <text class="s m" x="730" y="764">só recebe, nada volta</text>
+</svg>

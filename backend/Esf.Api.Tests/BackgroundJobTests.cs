@@ -5,6 +5,7 @@ using Esf.Api.Data;
 using Esf.Api.Domain;
 using Esf.Api.Domain.Entities;
 using Esf.Api.Dtos;
+using Esf.Api.Modules;
 using Esf.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,11 +26,9 @@ internal static class JobServices
         services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUserOverride>().User ?? TestUser.Anonymous);
         services.AddScoped(sp => new EsfDbContext(options, sp.GetRequiredService<ICurrentUser>()));
         services.AddScoped<FileStorageService>();
-        services.AddScoped<ReportService>();
-        services.AddScoped<SpreadsheetService>();
-        services.AddScoped<SpreadsheetImportService>();
         services.AddScoped<JobQueue>();
-        services.AddScoped<JobRunner>();
+        services.AddReportsModule();
+        services.AddSpreadsheetsModule();
         services.AddSingleton<JobWorker>();
         return services.BuildServiceProvider();
     }

@@ -11,11 +11,13 @@ public class ProjectService
 {
     private readonly EsfDbContext _db;
     private readonly NotificationService _notifications;
+    private readonly IExternalFolders? _folders;
 
-    public ProjectService(EsfDbContext db, NotificationService notifications)
+    public ProjectService(EsfDbContext db, NotificationService notifications, IExternalFolders? folders = null)
     {
         _db = db;
         _notifications = notifications;
+        _folders = folders;
     }
 
     public async Task<List<ProjectListItemDto>> ListAsync(ProjectQuery q)
@@ -128,12 +130,9 @@ public class ProjectService
         var counts = await ActivityCounts.ForAsync(_db, project.Activities.Select(a => a.Id).ToList());
         var updatesCount = await _db.ProjectUpdates.CountAsync(u => u.ProjectId == id);
         var filesCount = await _db.ProjectFiles.CountAsync(f => f.ProjectId == id);
-        var driveFolderId = await _db.DriveItems
-            .Where(i => i.Kind == DriveItemKind.Projeto && i.EntityId == id && i.DriveId != null)
-            .Select(i => i.DriveId)
-            .FirstOrDefaultAsync();
+        var folderUrl = _folders is null ? null : await _folders.OfProjectAsync(id);
         var tags = await TagService.OfProjectsAsync(_db, new[] { id });
-        return Mapping.ToDetailDto(project, updatesCount, filesCount, imageAuthorizedOn, counts, driveFolderId,
+        return Mapping.ToDetailDto(project, updatesCount, filesCount, imageAuthorizedOn, counts, folderUrl,
             tags.GetValueOrDefault(id));
     }
 

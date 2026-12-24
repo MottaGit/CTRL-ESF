@@ -121,7 +121,7 @@ public class SectorTaskTests
             // A tarefa do projeto e a solta estao atrasadas.
             Assert.Equal(2, home.Org.LateTasks);
 
-            var load = Assert.Single(await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin)).LoadAsync(),
+            var load = Assert.Single(await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), []).LoadAsync(),
                 l => l.VolunteerId == f.A.VolunteerId);
             Assert.Equal(2, load.OpenActivities);
         }

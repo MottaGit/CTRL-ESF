@@ -25,7 +25,7 @@ public class AccessTests
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
-        var volunteers = new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin));
+        var volunteers = new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), []);
 
         await volunteers.UpdateAsync(f.A.VolunteerId, Request("Nome Novo", "novo.a@teste.org"));
         var user = await db.Users.SingleAsync(u => u.Id == f.A.AdminUserId);
@@ -56,7 +56,7 @@ public class AccessTests
         }
 
         await using var db = f.Context(f.A.Admin);
-        var users = new UserService(db);
+        var users = new UserService(db, []);
         var old = await db.Users.SingleAsync(u => u.Email == "antiga.a@teste.org");
 
         var updated = await users.UpdateAsync(old.Id, new UpdateUserRequest { Role = UserRole.Coordenador, IsActive = true }, f.A.AdminUserId);
@@ -91,7 +91,7 @@ public class AccessTests
         await Assert.ThrowsAsync<AppException>(() => access.NewLinkFromNucleoAsync(f.A.AdminUserId));
 
         // O cadastro mostra ate quando o link vale (o anterior foi anulado pelo novo).
-        var volunteer = await new VolunteerService(db, Storage(db), new NotificationService(db, coordinator))
+        var volunteer = await new VolunteerService(db, Storage(db), new NotificationService(db, coordinator), [])
             .GetAsync(f.A.VolunteerWithoutAccessId);
         Assert.True(volunteer.Access!.Pending);
         Assert.NotNull(volunteer.Access.LinkExpiresAt);

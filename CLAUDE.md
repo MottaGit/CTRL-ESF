@@ -51,7 +51,16 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 
 - **Camadas:** `Controllers/` (HTTP, rotas, `[Authorize(Policy = ...)]`, sem regra) → `Services/` (regras; não
   conhecem HTTP) → `Data/EsfDbContext`. Entrada e saída só por `Dtos/`; a conversão fica em `Services/Mapping.cs` e
-  entidades nunca saem na API. Serviço novo precisa ser registrado à mão em `Program.cs` (`AddScoped`).
+  entidades nunca saem na API. Serviço novo do núcleo precisa ser registrado à mão em `Program.cs` (`AddScoped`); o de um módulo
+  opcional, no arquivo do módulo.
+- **Módulos opcionais (`Modules/`):** Relatórios, Planilhas, Página pública, Candidaturas, Google Drive e IA. Cada um é
+  um arquivo que registra tudo o que usa (serviços, política, limite de pedidos, rotinas) e entra com uma linha no
+  `Program.cs`. O núcleo nunca cita um módulo: ele oferece encaixes em `Services/ModuleHooks.cs` (`IExternalFolders`,
+  `IAccessDeactivated`, `IHourlyRoutine`) e em `Services/JobHandlers.cs` (`IJobHandler`), que o módulo atende. O
+  `ModuleBoundaryTests` lê o código e reprova quem quebra isso; é lá que fica a lista dos arquivos de cada módulo (arquivo
+  novo de módulo entra nela), os módulos que um usa do outro (`Uses`) e o que ainda prende o núcleo (`KnownTies`:
+  tabelas no `EsfDbContext`, seed e histórico). Não aumente `KnownTies`: crie um encaixe. A "página pública" é só a do
+  programa; as rotas públicas da inscrição ficam em `PublicApplicationsController`, das Candidaturas.
 - **Erros:** os serviços lançam `AppException` (`NotFound`, `Conflict`, `Forbidden`); o `ErrorHandlingMiddleware` e o
   `InvalidModelStateResponseFactory` devolvem sempre `{ message, errors }`, e o frontend mostra o `message`. As
   mensagens em inglês que o próprio ASP.NET gera (JSON em formato errado) não viram `message`: dê sempre um
@@ -61,7 +70,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   `Project`, `Sector` e `Tag` implementam `IOrganizationOwned` e recebem o núcleo sozinhos no `SaveChanges`; `User` e `AuditEntry`
   também guardam `OrganizationId`, preenchido à mão (`User` fica sem núcleo na conta só nacional); as demais filtram
   pela navegação até o pai (`x.Project!.OrganizationId`…). Ao criar entidade nova:
-  inclua o filtro e um caso em `Esf.Api.Tests` (`TwoNucleos` tem um registro de cada tabela em dois núcleos).
+  inclua o filtro e um caso em `Esf.Api.Tests` (`TwoNucleos` tem um registro de cada tabela em dois núcleos). Sem o
+  filtro, `EveryTableIsFilteredByNucleo` reprova; tabela que não é de núcleo nenhum entra na lista dele, com o motivo.
   `AllOrganizations = true` só para rotinas internas (seed, a fila ao pegar a próxima tarefa) e números agregados da
   gestão nacional;
   `IgnoreQueryFilters` só no login, no link de acesso, na chave de IA (`AiKeyAuthentication`: é ela que diz o núcleo),
@@ -71,7 +81,8 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   `OrganizationOverride`, para o resto passar pelo filtro).
 - **Perfis:** `Administrador`, `Coordenador`, `Usuario` (por núcleo) + permissão de gestão nacional (claim `nacional`,
   pode ser conta sem núcleo). Políticas: `ManageProjects` (admin/coord), `AdminOnly`, `National`; os nomes ficam em
-  `Common/Policies.cs` e as regras em `Program.cs` (`AddAuthorization`), então política nova mexe nos dois. A gestão
+  `Common/Policies.cs` e as regras em `Program.cs` (`AddAuthorization`), então política nova mexe nos dois (as dos
+  módulos, `Recruitment` e `Mcp`, são registradas pelo próprio módulo). A gestão
   nacional só vê números agregados, nunca dados pessoais dos núcleos. O token vale 12 h e, nesse período, não
   reconfere a permissão nem se o acesso foi desativado (`CurrentUser` só lê as claims). A chave de IA do `/mcp`, ao
   contrário, reconfere a cada pedido.
@@ -88,9 +99,10 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   valor no fim do período e a mudança no período (`Services/IndicatorHistory.cs`); quem grava valor não precisa fazer nada.
 - **Tarefas em segundo plano:** o que demora (relatório em PDF, exportar e importar planilha) entra na fila `BackgroundJobs` pelo `JobQueue` e a
   rota responde 202 com a tarefa; o `JobWorker` (`BackgroundService` na própria API) processa uma de cada vez,
-  chamando o serviço de sempre pelo `JobRunner` num escopo em que o `ICurrentUser` é quem pediu (`JobUser` via
+  chamando o `IJobHandler` daquele tipo num escopo em que o `ICurrentUser` é quem pediu (`JobUser` via
   `CurrentUserOverride`). O frontend usa `runFileJob`/`waitForJob` (`api/jobs.ts`). Tipo novo de tarefa: valor em
-  `BackgroundJobKind`, caso no `JobRunner` e no `NotifyAsync` do `JobWorker`, e o tipo em `types/api.ts`. O
+  `BackgroundJobKind`, uma classe `IJobHandler` no módulo (o que faz e o aviso do sininho) registrada com
+  `AddJobHandler`, e o tipo em `types/api.ts`. O
   histórico de alterações pega quem age por `EsfDbContext.CurrentUserId`, nunca pelo `HttpContext`.
 - **Google Drive do núcleo (mão única):** à parte da fila, mudar programa, projeto, registro ou arquivo grava no mesmo
   `SaveChanges` um aviso em `DriveSyncRequests` (`QueueDriveSync` no `EsfDbContext`); o `DriveSyncWorker` (outro
@@ -111,9 +123,10 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
   `VisitaViraEtiqueta` converteu as antigas).
 - **Avisos (sininho, sem e-mail):** vão para voluntários (`NotificationService`). Quem segue fica em
   `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
-  responsável segue a tarefa, o responsável pelo projeto segue o projeto. O `ReminderWorker` (`BackgroundService`, de
-  hora em hora, `AllOrganizations`) cria os lembretes de prazo e o aviso de atraso; a chave única
-  `(VolunteerId, Key)` impede aviso repetido.
+  responsável segue a tarefa, o responsável pelo projeto segue o projeto. O `HourlyWorker` (`BackgroundService`, de
+  hora em hora, `AllOrganizations`) roda as `IHourlyRoutine` registradas: a `ReminderRoutine` cria os lembretes de prazo
+  e o aviso de atraso (a chave única `(VolunteerId, Key)` impede aviso repetido), e a das Candidaturas apaga os dados
+  pessoais vencidos. Uma com erro não impede as outras.
 - **Servidor MCP (IAs):** `/mcp` é uma rota da própria API (`Mcp/McpSetup.cs`, SDK `ModelContextProtocol.AspNetCore`,
   sem estado), só com chave de IA (`AiAccessKey`, esquema `AiKeyAuthentication`, política `Mcp`; o JWT da tela não
   entra lá e a chave não entra no `/api`). A chave vira as mesmas claims do JWT com perfil e núcleo lidos do banco a
@@ -218,7 +231,7 @@ produção vazio, desligue antes de subir. Os acessos de demonstração também 
 
 - `backend/Esf.Api.Tests` (xUnit): os serviços são instanciados direto com o contexto e um `TestUser`
   (`ICurrentUser` com id, perfil e núcleo). Cobrem a separação entre núcleos, gestão nacional, acesso por link,
-  planilhas, termo online, horas e certificado. Rode antes de mexer em consultas ou no `EsfDbContext`. Banco novo de
+  planilhas, termo online, horas, certificado e a separação dos módulos (`ModuleBoundaryTests`, `ModuleHooksTests`). Rode antes de mexer em consultas ou no `EsfDbContext`. Banco novo de
   teste sempre por `TestDatabase.CreateAsync()` (ou `TwoNucleos`), nunca `UseInMemoryDatabase` direto, senão o teste
   não roda no Postgres do CI.
 - Na máquina, os testes usam EF InMemory, que não roda migrações nem funções do Postgres (`esf_fold`, `ILIKE`) e não

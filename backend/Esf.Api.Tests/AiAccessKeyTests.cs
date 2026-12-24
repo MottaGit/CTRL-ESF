@@ -111,13 +111,13 @@ public class AiAccessKeyTests
         Assert.NotNull(await ValidateAsync(f, token));
 
         await using (var db = f.Context(f.A.Admin))
-            await new UserService(db).UpdateAsync(member.Id!.Value,
+            await new UserService(db, [Service(db, f.A.Admin)]).UpdateAsync(member.Id!.Value,
                 new UpdateUserRequest { Role = UserRole.Usuario, IsActive = false }, f.A.AdminUserId);
         Assert.Null(await ValidateAsync(f, token));
 
         // Reativar nao traz a chave de volta.
         await using (var db = f.Context(f.A.Admin))
-            await new UserService(db).UpdateAsync(member.Id!.Value,
+            await new UserService(db, [Service(db, f.A.Admin)]).UpdateAsync(member.Id!.Value,
                 new UpdateUserRequest { Role = UserRole.Usuario, IsActive = true }, f.A.AdminUserId);
         Assert.Null(await ValidateAsync(f, token));
     }

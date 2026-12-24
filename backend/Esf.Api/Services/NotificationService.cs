@@ -11,7 +11,7 @@ namespace Esf.Api.Services;
 /// Avisos do sininho. Os de acao (atribuicao, bloqueio, conclusao, reabertura, equipe, responsavel, comentario) sao
 /// registrados pelos outros servicos junto com a propria acao, no mesmo SaveChanges, para quem esta na tarefa e quem a
 /// segue; ninguem recebe aviso do que ele mesmo fez. Os lembretes de prazo ("vence amanha", "vence hoje") e o aviso
-/// de atrasada vem da rotina de hora em hora (ReminderWorker); os de prazo tambem nascem quando a pessoa consulta os
+/// de atrasada vem da rotina de hora em hora (ReminderRoutine); os de prazo tambem nascem quando a pessoa consulta os
 /// avisos, para nao esperar a rotina. Cada um tem uma chave e nasce uma vez so.
 /// </summary>
 public class NotificationService
@@ -308,7 +308,7 @@ public class NotificationService
     }
 
     /// <summary>
-    /// Rotina de hora em hora (ReminderWorker), num contexto com AllOrganizations: em todos os nucleos, os lembretes de
+    /// Rotina de hora em hora (ReminderRoutine), num contexto com AllOrganizations: em todos os nucleos, os lembretes de
     /// "vence amanha" e "vence hoje" para quem esta na tarefa e, do dia seguinte ao prazo ate LateWindowDays depois, o
     /// aviso de atrasada para quem esta na tarefa e quem segue a tarefa ou o projeto dela. Devolve quantos avisos nasceram.
     /// </summary>

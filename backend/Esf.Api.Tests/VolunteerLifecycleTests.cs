@@ -12,7 +12,7 @@ namespace Esf.Api.Tests;
 public class VolunteerLifecycleTests
 {
     private static VolunteerService Service(EsfDbContext db, TestUser user) =>
-        new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), user);
+        new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), [], user);
 
     private static SaveVolunteerRequest Request(string name, VolunteerStatus status = VolunteerStatus.Ativo) => new()
     {

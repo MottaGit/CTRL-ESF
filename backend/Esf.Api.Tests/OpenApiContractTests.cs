@@ -44,7 +44,7 @@ public class OpenApiContractTests
         return ApiContract.OpenApiJson(app.Services);
     }
 
-    private static string RepositoryFile(string relative)
+    internal static string RepositoryFile(string relative)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "frontend", "src")))

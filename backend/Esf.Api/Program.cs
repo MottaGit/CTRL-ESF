@@ -1,12 +1,9 @@
 using System.Text;
-using System.Threading.RateLimiting;
 using Esf.Api.Common;
 using Esf.Api.Data;
 using Esf.Api.Domain;
-using Esf.Api.Drive;
-using Esf.Api.Mcp;
+using Esf.Api.Modules;
 using Esf.Api.Services;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -26,8 +23,6 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
 builder.Services.Configure<NationalOptions>(builder.Configuration.GetSection(NationalOptions.SectionName));
-builder.Services.Configure<GoogleDriveOptions>(builder.Configuration.GetSection(GoogleDriveOptions.SectionName));
-builder.Services.Configure<McpOptions>(builder.Configuration.GetSection(McpOptions.SectionName));
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 // Sem chave propria a API nao sobe: com a de exemplo, qualquer um criaria um token de administrador.
@@ -66,7 +61,6 @@ builder.Services.AddScoped<ProjectFileService>();
 builder.Services.AddScoped<ProjectUpdateService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<OrganizationService>();
-builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<SignedDocumentService>();
 builder.Services.AddScoped<MyTermService>();
@@ -76,32 +70,26 @@ builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<NationalService>();
 builder.Services.AddScoped<NationalIndicatorService>();
-builder.Services.AddScoped<SpreadsheetService>();
-builder.Services.AddScoped<SpreadsheetImportService>();
-builder.Services.AddScoped<PublicProgramService>();
-builder.Services.AddScoped<ApplicationService>();
-builder.Services.AddScoped<AiAccessKeyService>();
-builder.Services.AddScoped<OAuthService>();
+builder.Services.AddScoped<FollowService>();
 
-// Servidor MCP (/mcp): IAs conectadas por chave de acesso consultam e gravam como a dona da chave (Mcp/).
-var mcpEnabled = builder.Configuration.GetValue("Mcp:Enabled", true);
-if (mcpEnabled) builder.Services.AddEsfMcp();
-
-// Fila de tarefas longas (relatorio, planilha), processada por tras dentro da propria API, uma de cada vez.
+// Fila de tarefas longas, processada por tras dentro da propria API, uma de cada vez (IJobHandler).
 builder.Services.AddSingleton<JobSignal>();
 builder.Services.AddScoped<JobQueue>();
-builder.Services.AddScoped<JobRunner>();
 builder.Services.AddHostedService<JobWorker>();
 
-// Google Drive do nucleo (mao unica): pastas dos programas e projetos, por uma rotina propria por tras.
-builder.Services.AddSingleton<IDriveClient, GoogleDriveClient>();
-builder.Services.AddScoped<DriveSyncService>();
-builder.Services.AddScoped<DriveSettingsService>();
-builder.Services.AddHostedService<DriveSyncWorker>();
+// Rotinas de hora em hora para todos os nucleos: lembretes de prazo, avisos de tarefa atrasada e as dos modulos.
+builder.Services.AddScoped<IHourlyRoutine, ReminderRoutine>();
+builder.Services.AddHostedService<HourlyWorker>();
 
-// Lembretes de prazo e avisos de tarefa atrasada, de hora em hora, para todos os nucleos.
-builder.Services.AddHostedService<ReminderWorker>();
-builder.Services.AddScoped<FollowService>();
+// ---------- modulos opcionais ----------
+// Cada um registra tudo o que usa (servicos, politicas, limites, rotinas). O nucleo nao cita nenhum deles: quem
+// confere e o ModuleBoundaryTests, que tambem lista os arquivos de cada modulo.
+builder.Services.AddReportsModule();
+builder.Services.AddSpreadsheetsModule();
+builder.Services.AddPublicPageModule();
+builder.Services.AddApplicationsModule();
+builder.Services.AddDriveModule(builder.Configuration);
+builder.Services.AddAiModule(builder.Configuration);
 
 // ---------- autenticacao e autorizacao ----------
 builder.Services
@@ -131,9 +119,7 @@ builder.Services
                 return Task.CompletedTask;
             }
         };
-    })
-    // Chave de acesso para IA: so no servidor MCP (/mcp), pela politica Mcp.
-    .AddScheme<AuthenticationSchemeOptions, AiKeyAuthenticationHandler>(AiKeyAuthentication.Scheme, null);
+    });
 
 builder.Services.AddAuthorization(options =>
 {
@@ -145,14 +131,6 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy(Policies.National, policy =>
         policy.RequireClaim(CurrentUser.NationalClaim));
-
-    // Candidaturas: o administrador do nucleo, ou quem recebeu a permissao de recrutamento.
-    options.AddPolicy(Policies.Recruitment, policy => policy.RequireAssertion(context =>
-        context.User.HasClaim(c => c.Type == CurrentUser.OrganizationClaim)
-        && (context.User.IsInRole(nameof(UserRole.Administrador)) || context.User.HasClaim(c => c.Type == CurrentUser.RecruitmentClaim))));
-
-    // So a chave de IA: o esquema padrao (JWT da tela) nao vale aqui.
-    AiKeyAuthentication.AddMcpPolicy(options);
 });
 
 // Endereco real de quem acessa, atras do proxy (ver ClientAddress): vale para o limite de tentativas e para o
@@ -165,31 +143,12 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = (context, token) => new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(
         new { message = "Muitas tentativas seguidas. Aguarde um minuto e tente de novo." }, token));
-    options.AddPolicy(AccessService.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
-    // Pagina publica do programa: aberta por parceiros e financiadores, com folga para recarregar.
-    options.AddPolicy(PublicProgramService.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
-    // Inscricao de voluntarios (envio e mudancas pelo link de acompanhamento): poucos por endereco.
-    options.AddPolicy(ApplicationService.SubmitRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
+    options.AddPerAddress(AccessService.RateLimitPolicy, 20, TimeSpan.FromMinutes(1));
+    // Paginas publicas: abertas por parceiros, financiadores e candidatos, com folga para recarregar.
+    options.AddPerAddress(RateLimits.PublicPages, 60, TimeSpan.FromMinutes(1));
     // Login: o bloqueio por conta (AuthService) nao pega quem testa uma senha comum em muitos e-mails. Com folga para
     // varias pessoas entrando da mesma rede (sede, escola).
-    options.AddPolicy(AuthService.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
-    // Servidor MCP: por chave (a IA pode encadear varias consultas num pedido so da pessoa).
-    options.AddPolicy(McpOptions.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.User.FindFirst(AiKeyAuthentication.KeyIdClaim)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
-    // Login OAuth das IAs (registro e token): por endereco. Folgado, porque os servidores do claude.ai e do ChatGPT
-    // renovam os tokens de muita gente a partir dos mesmos enderecos.
-    options.AddPolicy(McpOptions.OAuthRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPerAddress(AuthService.RateLimitPolicy, 20, TimeSpan.FromMinutes(1));
 });
 
 // ---------- API ----------
@@ -232,8 +191,6 @@ builder.Services.AddCors(options =>
         else
             policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition");
     });
-    // Servidor MCP e login OAuth: qualquer origem (o acesso e por token, nunca por cookie).
-    McpSetup.AddPublicCorsPolicy(options);
 });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -266,12 +223,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-if (mcpEnabled)
-{
-    app.MapEsfMcp();
-    // Login OAuth das IAs (claude.ai, ChatGPT...): metadados, registro e token.
-    app.MapEsfOAuth();
-}
+app.MapAiModule();
 
 // Arquivos enviados (fotos e documentos), guardados no banco. Publicos como antes (as tags <img> nao mandam
 // token) e com nome unico e imutavel, entao o navegador pode guardar em cache por muito tempo.

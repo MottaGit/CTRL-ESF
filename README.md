@@ -7,6 +7,9 @@ consolidada de todos eles.
 É uma aplicação web online, hospedada no **Microsoft Azure**. Basta um navegador, no computador ou no celular, e um
 acesso liberado pelo núcleo.
 
+**Como foi construído:** [arquitetura](#arquitetura) · [fluxos de dados](#fluxos-de-dados) ·
+[decisões técnicas](#decisões-técnicas)
+
 ## Principais funcionalidades
 
 - **Início:** as tarefas, os itens de checklist, os projetos e os aniversariantes de quem está logado.
@@ -93,6 +96,172 @@ Vários núcleos (Porto Alegre, Curitiba…) usam a mesma plataforma, e cada um 
 - **Banco de dados:** PostgreSQL 16
 - **Hospedagem:** Microsoft Azure
 
+## Arquitetura
+
+![Arquitetura do CTRL ESF: o esf-web recebe os acessos e repassa para a esf-api, que grava no PostgreSQL e copia para o Google Drive](docs/arquitetura.svg)
+
+São três peças: o site, a API e o banco. Só o `esf-web` recebe tráfego da internet; a API fica numa rede interna, atrás
+dele. A tela e as IAs entram por portas diferentes e chegam aos mesmos serviços, então uma regra de negócio existe num
+lugar só.
+
+| Onde | O que fica ali |
+| --- | --- |
+| `backend/Esf.Api/Controllers` | rotas HTTP, permissões e validação da entrada, sem regra de negócio |
+| `backend/Esf.Api/Services` | regras de negócio e rotinas em segundo plano |
+| `backend/Esf.Api/Modules` | os módulos opcionais, um arquivo cada, com tudo o que registram |
+| `backend/Esf.Api/Data` | `EsfDbContext`, migrações e dados de demonstração |
+| `backend/Esf.Api/Mcp`, `Drive`, `Reports`, `Spreadsheets` | conversa com o que é de fora: IAs, Google Drive, PDF e Excel |
+| `frontend/src/pages`, `components` | telas e componentes, separados por área |
+| `frontend/src/api`, `types` | chamadas à API e tipos gerados do contrato dela |
+
+## Fluxos de dados
+
+### Salvar uma alteração
+
+Toda gravação feita na tela segue este caminho. O exemplo é renomear um projeto.
+
+```mermaid
+sequenceDiagram
+    participant T as Tela (React)
+    participant C as Controller
+    participant S as ProjectService
+    participant D as EsfDbContext
+    participant B as PostgreSQL
+
+    T->>C: PUT /api/projects/{id} com o JWT
+    C->>C: confere o token, o perfil e os campos
+    C->>S: UpdateAsync
+    S->>D: busca o projeto
+    D->>B: SELECT só no núcleo que está no token
+    S->>D: SaveChanges
+    D->>B: projeto + histórico + aviso do Drive
+    S-->>C: projeto atualizado (DTO)
+    C-->>T: 200, ou erro no formato { message, errors }
+```
+
+O projeto, a linha do histórico e o aviso para o Drive entram na mesma transação: ou tudo é gravado, ou nada. E um
+projeto de outro núcleo não aparece nem na busca: a resposta é a mesma de um projeto que não existe (404).
+
+### Gerar um relatório ou uma planilha
+
+Um PDF com muitas fotos demora. A API anota o pedido, responde na hora e monta o arquivo por trás.
+
+```mermaid
+sequenceDiagram
+    participant T as Tela (React)
+    participant A as API
+    participant B as PostgreSQL
+    participant W as Fila de tarefas<br/>(JobWorker)
+
+    T->>A: POST /api/reports/projects
+    A->>B: grava a tarefa na fila
+    A-->>T: 202 com o id da tarefa
+    A->>W: acorda a fila
+    W->>B: pega a próxima tarefa
+    loop a cada 1,5 s
+        T->>A: GET /api/jobs/{id}
+        A-->>T: na fila, gerando ou pronta
+    end
+    W->>W: monta o PDF como quem pediu
+    W->>B: guarda o arquivo por 7 dias
+    T->>A: GET /api/jobs/{id}/download
+    A-->>T: PDF
+```
+
+Se a pessoa fechou a tela, o resultado vira um aviso no sininho. Se o servidor reiniciar no meio, a tarefa volta para a
+fila.
+
+### Copiar para o Google Drive
+
+A cópia é de mão única e nunca atrasa quem está usando a plataforma.
+
+```mermaid
+sequenceDiagram
+    participant S as Serviços
+    participant B as PostgreSQL
+    participant R as Rotina do Drive
+    participant G as Google Drive
+
+    S->>B: grava a foto e o aviso, juntos
+    R->>B: lê os avisos e monta a lista de itens pendentes
+    R->>G: procura o item pela etiqueta e cria só se faltar
+    alt deu certo
+        R->>B: guarda o id do item no Drive
+    else Google fora do ar ou sem acesso
+        R->>B: agenda nova tentativa, com intervalo cada vez maior
+    end
+```
+
+### Conectar uma IA
+
+Claude e ChatGPT usam o protocolo MCP. A pessoa autoriza numa tela da plataforma, sem entregar a senha ao aplicativo.
+
+```mermaid
+sequenceDiagram
+    participant I as Claude ou ChatGPT
+    participant A as API
+    participant P as Pessoa<br/>(tela Autorizar)
+    participant B as PostgreSQL
+
+    I->>A: POST /mcp sem token
+    A-->>I: 401 com o endereço do login
+    I->>A: registra o aplicativo
+    I->>P: abre a tela Autorizar
+    P->>A: autoriza só consultar, ou consultar e gravar
+    A-->>I: código de uso único, válido por 2 minutos
+    I->>A: troca o código pelo token (PKCE)
+    I->>A: POST /mcp com o token
+    A->>B: confere a conexão, o perfil e o núcleo da pessoa
+    A->>B: usa os serviços da tela e grava o histórico "via IA"
+    A-->>I: resultado
+```
+
+## Decisões técnicas
+
+**Um monólito, com um banco só.** Projetos, tarefas, voluntários e relatórios mudam juntos, e uma transação cobre tudo.
+Há uma API para publicar e um banco para cuidar. Custo: a separação entre os módulos não é uma barreira que o compilador
+imponha, então quem a garante são os testes.
+
+**As regras do núcleo da API não conhecem os módulos opcionais.** Relatórios, planilhas, página pública, candidaturas,
+Google Drive e IA se registram em uma linha cada no `Program.cs`. Quando o núcleo precisa de algo deles, como o link da
+pasta do Drive, chama uma interface que o módulo atende; sem o módulo, segue funcionando. Um teste lê o código e reprova
+qualquer citação fora de uma lista curta de exceções. Custo: as tabelas desses módulos ainda ficam no mesmo
+`EsfDbContext`, e as telas deles se removem à parte.
+
+**A separação entre núcleos fica no `EsfDbContext`, não em cada consulta.** Um filtro global do EF Core limita tudo ao
+núcleo de quem está logado, então esquecer um `where` não expõe dados de outra cidade. Custo: login, links públicos e
+rotinas internas precisam desligar o filtro de propósito. Os testes montam dois núcleos e conferem o que cada um
+enxerga, e uma tabela nova sem o filtro reprova.
+
+**A fila de tarefas mora no PostgreSQL.** Não há Redis nem outro serviço para hospedar. Cada tarefa em uso tem um prazo
+que o servidor renova; se ele cair, o prazo vence e outra tentativa começa. Custo: as tarefas rodam dentro da API, uma de
+cada vez, para dois relatórios grandes não somarem memória.
+
+**O aviso para o Drive é gravado junto com a mudança (*transactional outbox*).** Chamar o Google durante o salvamento
+deixaria a plataforma presa a ele, e chamar depois poderia perder a cópia numa queda. Custo: a cópia chega alguns
+segundos mais tarde.
+
+**Fotos e documentos ficam no banco.** O disco do contêiner é recriado a cada publicação. No banco, o arquivo e o
+registro que aponta para ele entram na mesma transação, ou nenhum entra. Custo: o banco e o backup crescem com as fotos,
+por isso há um limite de 15 MB por arquivo e as listas mostram miniaturas.
+
+**O contrato da API gera os tipos do frontend.** O OpenAPI sai dos DTOs em C# e vira TypeScript. Se alguém muda um campo
+e esquece de atualizar o contrato ou os tipos, o CI reprova. Custo: dois comandos a mais a cada mudança de DTO.
+
+**As IAs usam os mesmos serviços da tela.** As regras e o filtro por núcleo valem igual, nenhuma ferramenta exclui dados
+e o histórico mostra o que foi feito "via IA". Diferente do JWT da tela, a chave da IA é conferida no banco a cada
+pedido, então revogar vale na hora.
+
+**O login da tela é um JWT de 12 horas.** O perfil e o núcleo vão no próprio token, sem consulta ao banco a cada pedido.
+Custo: desativar um acesso só tem efeito completo quando o token vence.
+
+**A consulta funciona sem internet.** Quem visita uma obra nem sempre tem sinal. Um service worker guarda o aplicativo e
+as últimas respostas, e uma faixa avisa que os dados são de uma cópia. Custo: alterações continuam exigindo conexão.
+
+**Os mesmos testes rodam em memória e num PostgreSQL de verdade.** Na máquina, a rodada em memória é rápida. No CI, a
+segunda rodada pega o que a memória não confere: migrações, chaves, tamanhos e SQL. Depois a imagem Docker sobe num banco
+vazio e um script chama as rotas principais. O deploy automático só acontece com tudo verde.
+
 ## Desenvolvimento
 
 Requisitos: .NET SDK 10, Node.js 24+ e um PostgreSQL acessível.
@@ -104,7 +273,8 @@ cd backend && dotnet test                     # testes
 ```
 
 Ao iniciar, a API aplica as migrações do banco. Com o banco vazio, cria dados de demonstração (desligue com
-`Seed__Enabled=false` em produção). Arquitetura e convenções de código estão em [CLAUDE.md](CLAUDE.md).
+`Seed__Enabled=false` em produção). As convenções de código e os detalhes de cada módulo estão em
+[CLAUDE.md](CLAUDE.md).
 
 ## Deploy no Azure
 
