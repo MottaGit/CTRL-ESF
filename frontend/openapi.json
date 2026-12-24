@@ -6032,45 +6032,6 @@
         }
       }
     },
-    "/api/public/programs/{token}": {
-      "get": {
-        "tags": [
-          "Public"
-        ],
-        "parameters": [
-          {
-            "name": "token",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicProgramDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicProgramDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicProgramDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/public/applications/form/{token}": {
       "get": {
         "tags": [
@@ -6319,6 +6280,45 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/programs/{token}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProgramDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProgramDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProgramDto"
                 }
               }
             }

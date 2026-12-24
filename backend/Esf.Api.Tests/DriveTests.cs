@@ -58,7 +58,8 @@ public class DriveTests
         return setup;
     }
 
-    private static ProjectService Projects(Data.EsfDbContext db, TestUser user) => new(db, new NotificationService(db, user));
+    private static ProjectService Projects(Data.EsfDbContext db, TestUser user) =>
+        new(db, new NotificationService(db, user), new DriveFolders(db));
 
     [Fact]
     public async Task ConnectingCreatesTheFoldersOfOpenProjectsOnly()
@@ -104,7 +105,7 @@ public class DriveTests
             var detail = await Projects(db, f.A.Admin).GetDetailAsync(f.A.ProjectId);
             Assert.Equal(DriveNames.FolderUrl(setup.At($"{ProgramA}/Projeto a")!.Id), detail.DriveFolderUrl);
             Assert.Null((await Projects(db, f.A.Admin).GetDetailAsync(closedId)).DriveFolderUrl);
-            Assert.Equal(DriveNames.FolderUrl(setup.At(ProgramA)!.Id), (await new ProgramService(db).GetAsync(f.A.ProgramId)).DriveFolderUrl);
+            Assert.Equal(DriveNames.FolderUrl(setup.At(ProgramA)!.Id), (await new ProgramService(db, new DriveFolders(db)).GetAsync(f.A.ProgramId)).DriveFolderUrl);
 
             var status = await setup.Settings(db).GetAsync();
             Assert.Equal((1, 0, 0), (status.ProjectsWithFolder, status.Pending, status.Failed));

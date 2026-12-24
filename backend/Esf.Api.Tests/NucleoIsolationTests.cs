@@ -83,6 +83,33 @@ public class NucleoIsolationTests
         }
     }
 
+    /// <summary>
+    /// Tabela nova sem filtro por nucleo (fim de OnModelCreating) mostraria os dados de um nucleo para outro. Sem
+    /// filtro, so as que estao aqui, cada uma com o motivo.
+    /// </summary>
+    [Fact]
+    public void EveryTableIsFilteredByNucleo()
+    {
+        var shared = new Dictionary<Type, string>
+        {
+            [typeof(NationalIndicator)] = "os indicadores nacionais sao os mesmos em todo nucleo",
+            [typeof(StoredFile)] = "arquivo achado pelo nome unico, que so o dono conhece",
+            [typeof(OAuthClient)] = "registro anonimo do aplicativo de IA, sem dado de nucleo"
+        };
+        // So le o modelo: nao conecta em banco nenhum.
+        var options = new DbContextOptionsBuilder<Data.EsfDbContext>().UseNpgsql("Host=localhost;Database=esf_modelo").Options;
+        using var db = new Data.EsfDbContext(options);
+
+        var unfiltered = db.Model.GetEntityTypes()
+            .Where(e => !e.GetDeclaredQueryFilters().Any(f =>
+                f.Expression?.ToString().Contains(nameof(Data.EsfDbContext.CurrentOrganizationId)) == true))
+            .Select(e => e.ClrType)
+            .ToList();
+
+        Assert.True(db.Model.GetEntityTypes().Count() > 30);
+        Assert.Equal(shared.Keys.Select(t => t.Name).Order(), unfiltered.Select(t => t.Name).Order());
+    }
+
     [Fact]
     public async Task LookingUpAnIdFromAnotherNucleoFindsNothing()
     {
@@ -207,7 +234,7 @@ public class NucleoIsolationTests
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
 
-        Assert.All(await new UserService(db).ListAsync(), u => Assert.Equal(f.A.AdminUserId, u.Id));
+        Assert.All(await new UserService(db, []).ListAsync(), u => Assert.Equal(f.A.AdminUserId, u.Id));
         Assert.Equal("Nucleo A", (await new OrganizationService(db, Storage(db)).GetAsync()).Name);
         Assert.Equal(2, (await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin)).ListAsync(null, false, null)).Count);
 

@@ -33,7 +33,7 @@ public partial class SpreadsheetService
             throw new AppException("Escolha o que exportar: projetos, voluntários ou os dois.");
     }
 
-    /// <summary>Monta a planilha. Roda na fila em segundo plano (JobRunner), como quem pediu.</summary>
+    /// <summary>Monta a planilha. Roda na fila em segundo plano (SpreadsheetExportJobHandler), como quem pediu.</summary>
     public async Task<(byte[] Content, string FileName)> ExportAsync(ExportSpreadsheetRequest request)
     {
         CheckExport(request);

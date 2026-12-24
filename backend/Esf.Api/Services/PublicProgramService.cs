@@ -13,9 +13,6 @@ namespace Esf.Api.Services;
 /// </summary>
 public class PublicProgramService
 {
-    /// <summary>Limite de acessos por minuto de cada endereco a rota publica.</summary>
-    public const string RateLimitPolicy = "public-page";
-
     /// <summary>
     /// Ordem dos cartoes de projeto. Cancelados nunca aparecem; arquivados nao ganham cartao, mas entram nos numeros e
     /// nos resultados (arquivar so tira o projeto da lista; o que ele entregou continua sendo resultado).

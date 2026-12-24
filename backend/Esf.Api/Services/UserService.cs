@@ -9,8 +9,13 @@ namespace Esf.Api.Services;
 public class UserService
 {
     private readonly EsfDbContext _db;
+    private readonly IEnumerable<IAccessDeactivated> _onDeactivated;
 
-    public UserService(EsfDbContext db) => _db = db;
+    public UserService(EsfDbContext db, IEnumerable<IAccessDeactivated> onDeactivated)
+    {
+        _db = db;
+        _onDeactivated = onDeactivated;
+    }
 
     public async Task<List<UserDto>> ListAsync(bool onlyActive = false)
     {
@@ -60,9 +65,10 @@ public class UserService
             user.Email = email;
         }
 
-        // Desativou: as chaves de IA da pessoa deixam de valer de vez.
+        // Desativou: cada modulo encerra o que a pessoa tinha (as chaves de IA deixam de valer de vez).
         if (user.IsActive && !request.IsActive)
-            await AiAccessKeyService.RevokeAllOfUserAsync(_db, id, currentUserId);
+            foreach (var module in _onDeactivated)
+                await module.OnAccessDeactivatedAsync(_db, id, currentUserId);
 
         user.Role = request.Role!.Value;
         user.IsActive = request.IsActive;

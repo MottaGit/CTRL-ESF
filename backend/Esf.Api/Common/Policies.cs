@@ -1,7 +1,8 @@
 namespace Esf.Api.Common;
 
 /// <summary>
-/// Autorizacao: dois niveis de politica sobre os tres perfis de cada nucleo, mais a gestao nacional.
+/// Autorizacao: dois niveis de politica sobre os tres perfis de cada nucleo, mais a gestao nacional. As regras ficam no
+/// Program.cs; as de Recruitment e Mcp, nos modulos delas (Modules/).
 /// Administrador: tudo no nucleo. Coordenador: gestao de projetos e dados. Usuario: participa e atualiza execucao.
 /// </summary>
 public static class Policies

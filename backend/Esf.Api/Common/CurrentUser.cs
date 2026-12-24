@@ -30,6 +30,9 @@ public class CurrentUser : ICurrentUser
     /// <summary>Claim do token de quem cuida das candidaturas de voluntarios do nucleo.</summary>
     public const string RecruitmentClaim = "recrutamento";
 
+    /// <summary>Claim com o nome da chave, quando quem pede e uma IA em nome da pessoa.</summary>
+    public const string ViaClaim = "chave_ia_nome";
+
     private readonly ClaimsPrincipal? _principal;
 
     public CurrentUser(IHttpContextAccessor accessor)
@@ -52,7 +55,7 @@ public class CurrentUser : ICurrentUser
 
     public bool IsNational => _principal?.FindFirst(NationalClaim) is not null;
 
-    public string? Via => _principal?.FindFirst(AiKeyAuthentication.KeyNameClaim)?.Value;
+    public string? Via => _principal?.FindFirst(ViaClaim)?.Value;
 
     public Guid RequireId() => Id ?? throw new AppException("Sessão inválida.", StatusCodes.Status401Unauthorized);
 }

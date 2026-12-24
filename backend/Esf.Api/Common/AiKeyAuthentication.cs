@@ -23,7 +23,7 @@ public static class AiKeyAuthentication
     public const string KeyIdClaim = "chave_ia";
 
     /// <summary>Nome da chave (vai para o historico de alteracoes: "via IA").</summary>
-    public const string KeyNameClaim = "chave_ia_nome";
+    public const string KeyNameClaim = CurrentUser.ViaClaim;
 
     /// <summary>O que a chave deixa fazer (AiKeyScope).</summary>
     public const string ScopeClaim = "chave_ia_escopo";

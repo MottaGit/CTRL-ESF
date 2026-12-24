@@ -69,7 +69,7 @@ public class McpOptions
     /// <summary>Validade do token de acesso de uma conexao OAuth, em minutos (o aplicativo renova sozinho).</summary>
     public int AccessTokenMinutes { get; set; } = 60;
 
-    /// <summary>Limite de pedidos por chave (Program.cs).</summary>
+    /// <summary>Limite de pedidos por chave (AiModule).</summary>
     public const string RateLimitPolicy = "mcp";
 
     /// <summary>Limite de pedidos por endereco nas rotas publicas do OAuth (registro e token).</summary>

@@ -12,7 +12,7 @@ namespace Esf.Api.Services;
 /// Chaves de acesso para IA (Configuracoes › Conectar uma IA). Cada pessoa cria, ve e revoga as proprias; o
 /// administrador ve as do nucleo e revoga qualquer uma. A conta so da gestao nacional (sem nucleo) nao cria.
 /// </summary>
-public class AiAccessKeyService
+public class AiAccessKeyService : IAccessDeactivated
 {
     private readonly EsfDbContext _db;
     private readonly ICurrentUser _currentUser;
@@ -83,14 +83,14 @@ public class AiAccessKeyService
     }
 
     /// <summary>Acesso desativado: as chaves dele deixam de valer de vez (reativar nao as traz de volta).</summary>
-    public static async Task RevokeAllOfUserAsync(EsfDbContext db, Guid userId, Guid? revokedBy)
+    public async Task OnAccessDeactivatedAsync(EsfDbContext db, Guid userId, Guid? deactivatedBy)
     {
         var now = DateTime.UtcNow;
         var keys = await db.AiAccessKeys.Where(k => k.UserId == userId && k.RevokedAt == null).ToListAsync();
         foreach (var key in keys)
         {
             key.RevokedAt = now;
-            key.RevokedByUserId = revokedBy;
+            key.RevokedByUserId = deactivatedBy;
         }
     }
 

@@ -56,7 +56,7 @@ public class AccessTests
         }
 
         await using var db = f.Context(f.A.Admin);
-        var users = new UserService(db);
+        var users = new UserService(db, []);
         var old = await db.Users.SingleAsync(u => u.Email == "antiga.a@teste.org");
 
         var updated = await users.UpdateAsync(old.Id, new UpdateUserRequest { Role = UserRole.Coordenador, IsActive = true }, f.A.AdminUserId);

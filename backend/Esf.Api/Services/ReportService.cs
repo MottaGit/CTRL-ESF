@@ -41,7 +41,7 @@ public class ReportService
         return ids;
     }
 
-    /// <summary>Monta o PDF. Roda na fila em segundo plano (JobRunner), como quem pediu.</summary>
+    /// <summary>Monta o PDF. Roda na fila em segundo plano (ReportJobHandler), como quem pediu.</summary>
     public async Task<(byte[] Content, string FileName)> GenerateAsync(ReportRequest request, string generatedBy)
     {
         var ids = ValidIds(request);

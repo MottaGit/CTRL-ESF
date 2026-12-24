@@ -4,7 +4,6 @@ using Esf.Api.Common;
 using Esf.Api.Data;
 using Esf.Api.Domain;
 using Esf.Api.Domain.Entities;
-using Esf.Api.Drive;
 using Esf.Api.Dtos;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +13,13 @@ namespace Esf.Api.Services;
 public class ProgramService
 {
     private readonly EsfDbContext _db;
+    private readonly IExternalFolders? _folders;
 
-    public ProgramService(EsfDbContext db) => _db = db;
+    public ProgramService(EsfDbContext db, IExternalFolders? folders = null)
+    {
+        _db = db;
+        _folders = folders;
+    }
 
     /// <summary>Programa com as contagens de projetos (em uma consulta so).</summary>
     private static readonly Expression<Func<ProjectProgram, ProgramDto>> ToDto = p => new ProgramDto(
@@ -85,15 +89,12 @@ public class ProgramService
                         && i.Project.Status != ProjectStatus.Cancelado)
             .Select(i => new { i.Project!.ProgramId, i.ProjectId, i.Name, i.Unit, i.Value, i.NationalIndicatorId })
             .ToListAsync();
-        var folders = await _db.DriveItems.AsNoTracking()
-            .Where(i => i.Kind == DriveItemKind.Programa && ids.Contains(i.EntityId) && i.DriveId != null)
-            .Select(i => new { i.EntityId, i.DriveId })
-            .ToDictionaryAsync(i => i.EntityId, i => i.DriveId!);
+        var folders = _folders is null ? new Dictionary<Guid, string>() : await _folders.OfProgramsAsync(ids);
 
         return programs
             .Select(p => p with
             {
-                DriveFolderUrl = folders.TryGetValue(p.Id, out var folder) ? DriveNames.FolderUrl(folder) : null,
+                DriveFolderUrl = folders.GetValueOrDefault(p.Id),
                 Partners = partners.Where(x => x.ProgramId == p.Id).Select(x => x.Name).ToList(),
                 Results = ResultTotals
                     .Compute(

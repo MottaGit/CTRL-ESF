@@ -161,7 +161,7 @@ public static class Mapping
     /// <summary>Detalhe do projeto, com tarefas, equipe e indicadores ja carregados.</summary>
     public static ProjectDetailDto ToDetailDto(Project p, int updatesCount, int filesCount,
         DateOnly? imageAuthorizedOn = null, IReadOnlyDictionary<Guid, ActivityCounts>? counts = null,
-        string? driveFolderId = null, IReadOnlyList<TagDto>? tags = null) =>
+        string? folderUrl = null, IReadOnlyList<TagDto>? tags = null) =>
         new(p.Id,
             p.Name,
             p.Description,
@@ -204,6 +204,6 @@ public static class Mapping
             p.Icon,
             p.Color,
             p.ClosedOn,
-            driveFolderId is null ? null : Drive.DriveNames.FolderUrl(driveFolderId),
+            folderUrl,
             tags ?? new List<TagDto>());
 }
