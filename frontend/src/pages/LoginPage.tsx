@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { DemoAccounts } from '../components/access/DemoAccounts';
 import { BrandMark } from '../components/ui/BrandMark';
 import { Button } from '../components/ui/Button';
 import { Field, PasswordInput, TextInput } from '../components/ui/Field';
@@ -22,9 +23,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const destination = destinationFrom(useLocation().state);
 
-  // Ja vem com o acesso de administrador da demonstracao (o mesmo do seed).
-  const [email, setEmail] = useState('leonardo.motta@esf.org.br');
-  const [password, setPassword] = useState('Esf@2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   // Senha errada, acesso bloqueado ou desativado: o caminho para quem esqueceu a senha ja aparece aberto.
   const [credentialsRefused, setCredentialsRefused] = useState(false);
@@ -117,33 +117,14 @@ export function LoginPage() {
             )}
           </div>
 
-          <div className="login__demo">
-            <strong>Acessos de demonstração</strong>
-            <div className="login__demo-row">
-              <span>leonardo.motta@esf.org.br</span>
-              <span>Administrador</span>
-            </div>
-            <div className="login__demo-row">
-              <span>ana.aumond@esf.org.br</span>
-              <span>Coordenador</span>
-            </div>
-            <div className="login__demo-row">
-              <span>fausto.silva@esf.org.br</span>
-              <span>Usuário</span>
-            </div>
-            <div className="login__demo-row">
-              <span>marina.costa@esf.org.br</span>
-              <span>Administradora (Curitiba)</span>
-            </div>
-            <div className="login__demo-row">
-              <span>nacional@esf.org.br</span>
-              <span>Gestão nacional</span>
-            </div>
-            <div className="login__demo-row">
-              <span>Senha para todos</span>
-              <strong>Esf@2026</strong>
-            </div>
-          </div>
+          {import.meta.env.DEV ? (
+            <DemoAccounts
+              onPick={(demoEmail, demoPassword) => {
+                setEmail(demoEmail);
+                setPassword(demoPassword);
+              }}
+            />
+          ) : null}
 
           <p className="login__legal">
             <Link to="/privacidade">Política de privacidade e termos de uso</Link>
