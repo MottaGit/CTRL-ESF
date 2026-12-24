@@ -97,4 +97,81 @@ public class AccessTests
         Assert.NotNull(volunteer.Access.LinkExpiresAt);
         Assert.Single(await db.AccessLinks.Where(l => l.UserId == link.UserId).ToListAsync());
     }
+
+    /// <summary>
+    /// Com o link se cria a senha da pessoa, entao ele so sai para quem nao tem permissao que falta a quem gera: o
+    /// coordenador nao vira recrutamento, e o administrador do nucleo nao vira gestao nacional.
+    /// </summary>
+    [Theory]
+    [InlineData(UserRole.Coordenador, true, false, false)]
+    [InlineData(UserRole.Coordenador, false, true, false)]
+    [InlineData(UserRole.Coordenador, false, false, true)]
+    [InlineData(UserRole.Administrador, true, false, true)]
+    [InlineData(UserRole.Administrador, false, true, false)]
+    public async Task ALinkNeverGivesMorePermissionThanItsAuthorHas(UserRole author, bool recruits, bool national, bool allowed)
+    {
+        var f = await TwoNucleos.CreateAsync();
+        Guid userId;
+        await using (var system = f.SystemContext())
+        {
+            var user = new Domain.Entities.User
+            {
+                OrganizationId = f.A.OrganizationId, Name = "Sem acesso a", Email = "sem.acesso.a@teste.org",
+                Role = UserRole.Usuario, CanRecruit = recruits, IsNational = national,
+                VolunteerId = f.A.VolunteerWithoutAccessId
+            };
+            system.Users.Add(user);
+            await system.SaveChangesAsync();
+            userId = user.Id;
+        }
+
+        var current = new TestUser { Id = Guid.NewGuid(), Name = "Quem gera", Role = author, OrganizationId = f.A.OrganizationId };
+        await using var db = f.Context(current);
+        var access = new AccessService(db, new JwtTokenService(Options.Create(new JwtOptions { Key = new string('k', 40) })), current);
+
+        var batch = Assert.Single(await access.GrantManyFromNucleoAsync([f.A.VolunteerWithoutAccessId], UserRole.Usuario));
+        Assert.Equal(allowed, batch.Link is not null);
+        if (allowed) await access.NewLinkFromNucleoAsync(userId);
+        else await Assert.ThrowsAsync<AppException>(() => access.NewLinkFromNucleoAsync(userId));
+    }
+
+    [Fact]
+    public async Task ManyVolunteersGetAccessAtOnceAndEachProblemStaysInItsOwnLine()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        Guid noEmail, repeated, fromOtherNucleo;
+        await using (var system = f.SystemContext())
+        {
+            Domain.Entities.Volunteer New(string name, string? email) =>
+                new() { OrganizationId = f.A.OrganizationId, Name = name, Email = email };
+            var people = new[] { New("Sem e-mail", null), New("Mesmo e-mail", "SEM.acesso.a@teste.org"), New("Login em B", f.B.AdminEmail) };
+            system.Volunteers.AddRange(people);
+            await system.SaveChangesAsync();
+            (noEmail, repeated, fromOtherNucleo) = (people[0].Id, people[1].Id, people[2].Id);
+        }
+
+        var coordinator = new TestUser { Id = Guid.NewGuid(), Name = "Coord", Role = UserRole.Coordenador, OrganizationId = f.A.OrganizationId };
+        await using var db = f.Context(coordinator);
+        var access = new AccessService(db, new JwtTokenService(Options.Create(new JwtOptions { Key = new string('k', 40) })), coordinator);
+
+        await Assert.ThrowsAsync<AppException>(() =>
+            access.GrantManyFromNucleoAsync([f.A.VolunteerWithoutAccessId], UserRole.Administrador));
+
+        var ids = new[] { f.A.VolunteerWithoutAccessId, noEmail, repeated, fromOtherNucleo, f.A.VolunteerId, f.B.VolunteerWithoutAccessId };
+        var result = (await access.GrantManyFromNucleoAsync(ids, UserRole.Coordenador)).ToDictionary(r => r.VolunteerId);
+
+        // So o primeiro sai: sem e-mail, e-mail repetido (na lista e em outro nucleo), quem ja usa e quem e de outro nucleo, nao.
+        var link = result[f.A.VolunteerWithoutAccessId].Link!;
+        Assert.Equal(ids.Length, result.Count);
+        Assert.All(ids.Skip(1), id => Assert.True(result[id].Link is null && result[id].Error!.Length > 0));
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == link.UserId);
+        Assert.Equal((UserRole.Coordenador, f.A.VolunteerWithoutAccessId), (user.Role, user.VolunteerId!.Value));
+
+        // De novo: quem ainda nao entrou recebe outro link (o anterior deixa de valer) e fica com o perfil que tinha.
+        var again = Assert.Single(await access.GrantManyFromNucleoAsync([f.A.VolunteerWithoutAccessId], UserRole.Usuario));
+        Assert.NotEqual(link.Token, again.Link!.Token);
+        await Assert.ThrowsAsync<AppException>(() => access.GetInfoAsync(link.Token));
+        Assert.True((await access.GetInfoAsync(again.Link.Token)).FirstAccess);
+        Assert.Equal(UserRole.Coordenador, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == link.UserId)).Role);
+    }
 }

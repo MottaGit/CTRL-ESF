@@ -15,7 +15,7 @@ namespace Esf.Api.Services;
 /// acompanhamento, achado pelo segredo do link da propria candidatura; as duas fixam o nucleo (OrganizationOverride)
 /// e o resto passa pelo filtro. Rotas da equipe (politica Recruitment): lista, ficha, etapas, aprovar e o link.
 /// </summary>
-public class ApplicationService
+public class ApplicationService : IVolunteerAnonymized
 {
     /// <summary>Envio do formulario: poucos por endereco (o campo isca pega o resto dos robos).</summary>
     public const string SubmitRateLimitPolicy = "public-application";
@@ -381,7 +381,7 @@ public class ApplicationService
     {
         var org = await _db.Organizations.AsNoTracking().FirstOrDefaultAsync()
                   ?? throw AppException.Forbidden("Só quem é de um núcleo recebe inscrições.");
-        var newCount = await _db.VolunteerApplications.CountAsync(a => a.Stage == ApplicationStage.Inscrita);
+        var newCount = await _db.VolunteerApplications.CountAsync(a => a.Stage == ApplicationStage.Inscrita && a.AnonymizedAt == null);
         return new ApplicationFormSettingsDto(org.ApplicationsOpen, org.ApplicationsToken, newCount);
     }
 
@@ -410,19 +410,54 @@ public class ApplicationService
     // ---------- Rotina de guarda ----------
 
     /// <summary>
-    /// Apaga os dados pessoais de quem nao entrou (nao aprovada ou desistiu) depois do prazo de guarda. Ficam a etapa,
-    /// as datas, a nota por area e as respostas de multipla escolha (sem nada que identifique), para os numeros.
-    /// Roda de hora em hora com todos os nucleos (AllOrganizations).
+    /// Apaga os dados pessoais de quem nao entrou depois do prazo de guarda, contado da ultima mudanca de etapa (ou da
+    /// inscricao). Vale tambem para a que ficou parada no meio do processo: o formulario promete que tudo some em 12
+    /// meses se a pessoa nao entrar. Ficam as datas, a nota por area e as respostas de multipla escolha (sem nada que
+    /// identifique), para os numeros. A aprovada acompanha o cadastro do voluntario: some quando ele e anonimizado e,
+    /// se ele foi excluido, segue o prazo das outras. Roda de hora em hora com todos os nucleos (AllOrganizations).
     /// </summary>
     public static async Task<int> AnonymizeExpiredAsync(EsfDbContext db, DateTime now)
     {
         var limit = now - Retention;
         var expired = await db.VolunteerApplications
-            .Where(a => a.AnonymizedAt == null && a.StageChangedAt < limit
-                        && (a.Stage == ApplicationStage.NaoAprovada || a.Stage == ApplicationStage.Desistiu))
+            .Where(a => a.AnonymizedAt == null
+                        && ((a.StageChangedAt < limit && (a.Stage != ApplicationStage.Aprovada || a.VolunteerId == null))
+                            || (a.Volunteer != null && a.Volunteer.AnonymizedAt != null)))
             .ToListAsync();
-        foreach (var a in expired)
+        if (expired.Count == 0) return 0;
+
+        await EraseAsync(db, expired, now);
+        await db.SaveChangesAsync();
+        return expired.Count;
+    }
+
+    /// <summary>
+    /// O voluntario foi anonimizado: some a candidatura com que ele entrou, as outras feitas com o mesmo e-mail e o nome
+    /// dele nas candidaturas de que cuidou.
+    /// </summary>
+    public async Task OnVolunteerAnonymizedAsync(EsfDbContext db, AnonymizedVolunteer person)
+    {
+        var email = person.Email?.Trim().ToLowerInvariant();
+        var own = await db.VolunteerApplications
+            .Where(a => a.AnonymizedAt == null
+                        && (a.VolunteerId == person.VolunteerId
+                            || (email != null && a.Email != null && a.Email.ToLower() == email)))
+            .ToListAsync();
+        await EraseAsync(db, own, DateTime.UtcNow);
+
+        foreach (var handled in await db.VolunteerApplicationEvents
+                     .Where(e => e.ByUserId != null && person.UserIds.Contains(e.ByUserId.Value)).ToListAsync())
+            handled.ByName = person.NewName;
+    }
+
+    /// <summary>Apaga o que identifica a pessoa em cada candidatura (sem salvar).</summary>
+    private static async Task EraseAsync(EsfDbContext db, List<VolunteerApplication> applications, DateTime now)
+    {
+        foreach (var a in applications)
         {
+            // A que estava em andamento sai do processo: sem nome nem contato, nao ha mais o que responder.
+            if (a.Stage is not (ApplicationStage.Aprovada or ApplicationStage.NaoAprovada or ApplicationStage.Desistiu))
+                a.Stage = ApplicationStage.NaoAprovada;
             var answers = ApplicationScoring.Deserialize(a.AnswersJson);
             answers.Course = answers.Institution = answers.LeadDetail = answers.SkillsExtra = null;
             answers.VolunteerExperience = answers.Interests = null;
@@ -434,13 +469,9 @@ public class ApplicationService
             a.InterviewPlace = a.MessageToCandidate = null;
             a.AnonymizedAt = now;
         }
-        if (expired.Count > 0)
-        {
-            var ids = expired.Select(a => a.Id).ToList();
-            foreach (var e in await db.VolunteerApplicationEvents.Where(e => ids.Contains(e.ApplicationId)).ToListAsync())
-                e.Note = null;
-            await db.SaveChangesAsync();
-        }
-        return expired.Count;
+
+        var ids = applications.Select(a => a.Id).ToList();
+        foreach (var e in await db.VolunteerApplicationEvents.Where(e => ids.Contains(e.ApplicationId)).ToListAsync())
+            e.Note = null;
     }
 }

@@ -19,7 +19,8 @@ public class UserService
 
     public async Task<List<UserDto>> ListAsync(bool onlyActive = false)
     {
-        var query = _db.Users.AsNoTracking().AsQueryable();
+        // O acesso de quem foi anonimizado so existe para o historico.
+        var query = _db.Users.AsNoTracking().Where(u => !u.Email.EndsWith(User.AnonymizedEmailDomain));
         if (onlyActive) query = query.Where(u => u.IsActive);
 
         return await query
@@ -67,8 +68,11 @@ public class UserService
 
         // Desativou: cada modulo encerra o que a pessoa tinha (as chaves de IA deixam de valer de vez).
         if (user.IsActive && !request.IsActive)
+        {
             foreach (var module in _onDeactivated)
                 await module.OnAccessDeactivatedAsync(_db, id, currentUserId);
+            user.Deactivate();
+        }
 
         user.Role = request.Role!.Value;
         user.IsActive = request.IsActive;

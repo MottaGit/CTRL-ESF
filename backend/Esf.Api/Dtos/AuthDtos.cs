@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Esf.Api.Common;
 
 namespace Esf.Api.Dtos;
 
@@ -20,6 +21,6 @@ public class ChangePasswordRequest
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Informe a nova senha.")]
-    [MinLength(6, ErrorMessage = "A nova senha deve ter ao menos 6 caracteres.")]
+    [MinLength(PasswordRules.MinLength, ErrorMessage = PasswordRules.TooShort)]
     public string NewPassword { get; set; } = string.Empty;
 }

@@ -80,12 +80,16 @@ public static class Mapping
 
     public static SectorDto? ToDto(Sector? s) => s is null ? null : new SectorDto(s.Id, s.Name, s.Color);
 
-    /// <summary>withAvailability: bairro, deslocamento e turnos (so para a coordenacao e para a propria pessoa).</summary>
+    /// <summary>withPrivate: observacoes, bairro, deslocamento e turnos (so para a coordenacao e para a propria pessoa).</summary>
     public static VolunteerDto ToDto(Volunteer v, List<VolunteerProjectDto> projects, DateOnly? termSignedOn = null,
-        VolunteerAccessDto? access = null, bool withAvailability = false) =>
-        new(v.Id, v.Name, v.Email, v.Phone, ToDto(v.Sector), v.Skills, v.Notes, v.Status, projects, v.CreatedAt,
-            v.BirthDay, v.BirthMonth, PhotoUrl(v.PhotoStoredName), termSignedOn, v.AnonymizedAt != null, access,
-            withAvailability ? ToAvailabilityDto(v) : null);
+        VolunteerAccessDto? access = null, bool withPrivate = false) =>
+        new(v.Id, v.Name, v.Email, v.Phone, ToDto(v.Sector), v.Skills, withPrivate ? v.Notes : null, v.Status, projects,
+            v.CreatedAt, v.BirthDay, v.BirthMonth, PhotoUrl(v.PhotoStoredName), termSignedOn, v.AnonymizedAt != null, access,
+            withPrivate ? ToAvailabilityDto(v) : null);
+
+    /// <summary>Quem responde pelos dados em cada nucleo e como falar com ele (politica de privacidade).</summary>
+    public static OrganizationContactDto ToContactDto(Organization o) =>
+        new(o.Name, o.LegalName, o.Cnpj, o.Email, o.City, o.State);
 
     public static VolunteerAvailabilityDto ToAvailabilityDto(Volunteer v) =>
         new(v.HomeDistrict,

@@ -13,6 +13,8 @@ public static class ApplicationsModule
         services.AddScoped<ApplicationService>();
         // Dados pessoais de quem nao entrou, apagados depois do prazo de guarda.
         services.AddScoped<IHourlyRoutine, ApplicationRetentionRoutine>();
+        // Voluntario anonimizado: a candidatura pela qual ele entrou tambem perde os dados pessoais.
+        services.AddScoped<IVolunteerAnonymized, ApplicationService>();
 
         // O administrador do nucleo, ou quem recebeu a permissao de recrutamento.
         services.AddAuthorization(options => options.AddPolicy(Policies.Recruitment, policy => policy.RequireAssertion(context =>

@@ -112,7 +112,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   // Sem internet, o service worker devolve a ultima copia guardada (ou um 503 explicando) com este cabecalho.
   reportConnection(response.headers.get('X-Esf-Offline') === '1');
 
-  if (response.status === 401 && !skipAuthRedirect) {
+  // Recusa de um token que ja foi trocado (a senha mudou com o pedido no ar) nao derruba a sessao nova.
+  if (response.status === 401 && !skipAuthRedirect && tokenStore.get() === token) {
     tokenStore.clear();
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }

@@ -8,6 +8,7 @@ import { Field, PasswordInput } from '../components/ui/Field';
 import { Alert, Loading } from '../components/ui/Feedback';
 import { useAuth } from '../context/AuthContext';
 import type { AccessLinkInfo } from '../types/api';
+import { PASSWORD_HINT, newPasswordProblem } from '../utils/password';
 
 /**
  * Pagina publica do link de acesso (/acesso/:codigo): a pessoa cria a propria senha, aceita a politica de
@@ -40,12 +41,9 @@ export function FirstAccessPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (password.length < 6) {
-      setError('A senha deve ter ao menos 6 caracteres.');
-      return;
-    }
-    if (password !== confirm) {
-      setError('As duas senhas não são iguais.');
+    const problem = newPasswordProblem(password, confirm);
+    if (problem) {
+      setError(problem);
       return;
     }
     if (!accepted) {
@@ -118,7 +116,7 @@ export function FirstAccessPage() {
             </p>
 
             <div className="login__fields">
-              <Field label="Senha" htmlFor="new-password" required hint="Mínimo de 6 caracteres.">
+              <Field label="Senha" htmlFor="new-password" required hint={PASSWORD_HINT}>
                 <PasswordInput
                   id="new-password"
                   autoComplete="new-password"

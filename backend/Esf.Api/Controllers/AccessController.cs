@@ -26,6 +26,15 @@ public class AccessController : ControllerBase
         => Ok(await _access.GrantFromNucleoAsync(id, request.Role!.Value));
 
     /// <summary>
+    /// Acesso para varios voluntarios de uma vez (Usuario ou Coordenador): devolve o link de cada um, ou por que nao
+    /// saiu. Quem ainda nao entrou recebe um link novo.
+    /// </summary>
+    [HttpPost("volunteers/access")]
+    [Authorize(Policy = Policies.ManageProjects)]
+    public async Task<ActionResult<List<GrantManyAccessItemDto>>> GrantMany(GrantManyAccessRequest request)
+        => Ok(await _access.GrantManyFromNucleoAsync(request.VolunteerIds, request.Role!.Value));
+
+    /// <summary>
     /// Link novo para um acesso existente; os links anteriores ainda nao usados deixam de valer. Administrador e
     /// coordenador; o coordenador nao gera link para o acesso de um administrador.
     /// </summary>

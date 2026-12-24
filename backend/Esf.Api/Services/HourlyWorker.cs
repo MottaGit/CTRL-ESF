@@ -88,5 +88,7 @@ public class ReminderRoutine : IHourlyRoutine
     {
         var created = await _notifications.GenerateRemindersAsync(Mapping.Today);
         if (created > 0) _logger.LogInformation("Lembretes de prazo criados: {Count}", created);
+        var expired = await NotificationService.DeleteExpiredAsync(db, DateTime.UtcNow);
+        if (expired > 0) _logger.LogInformation("Avisos vencidos apagados: {Count}", expired);
     }
 }

@@ -142,6 +142,33 @@
 .access-mark { display: inline-flex; margin-left: 6px; vertical-align: -2px; color: var(--accent-text); }
 .access-mark--pending { color: var(--text-soft); }
 .access-link { display: grid; gap: 12px; }
+/* Acesso em lote: escolher as pessoas e, depois, mandar o link de cada uma. */
+.access-batch { display: grid; gap: 12px; min-width: 0; }
+.access-batch__all { padding: 0 12px; font-weight: 500; }
+.access-batch__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.access-batch__list:empty { display: none; }
+.access-batch__list li + li { border-top: 1px solid var(--border); }
+.access-batch__person { display: flex; padding: 8px 12px; font-size: var(--fs-md); }
+.access-batch__person:hover { background: var(--surface-hover); }
+.access-batch__person input { flex: 0 0 auto; }
+.access-batch__name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.access-batch__result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 12px; }
+.access-batch__result .access-batch__name { flex: 1 1 200px; }
+.access-batch__actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.access-batch__done { display: inline-flex; color: var(--success); }
+.access-batch__failed { margin: 4px 0 0; padding-left: 20px; }
+@media (max-width: 760px) {
+  .access-batch__actions .btn { height: 44px; }
+  .access-batch__all, .access-batch__person { min-height: 44px; }
+}
 .public-page-dialog { display: grid; gap: 14px; }
 .public-page-dialog > .field__hint { margin: 0; }
 .public-page-dialog__disable { margin-right: auto; color: var(--danger); }

@@ -18,6 +18,7 @@ public record VolunteerDto(
     string? Phone,
     SectorDto? Sector,
     string? Skills,
+    // Observacoes: so para a coordenacao e para a propria pessoa (null para os demais).
     string? Notes,
     VolunteerStatus Status,
     List<VolunteerProjectDto> Projects,

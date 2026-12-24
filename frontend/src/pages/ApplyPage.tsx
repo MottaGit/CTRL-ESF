@@ -703,7 +703,7 @@ function StepYou({ draft, form, update }: StepProps) {
       </Question>
 
       <p className="apply-note">
-        Seus dados ficam só com a equipe de recrutamento do {form.organizationName}. Se você não entrar, apagamos tudo em 12 meses.
+        Seus dados ficam só com a equipe de recrutamento do {form.organizationName}. Se você não entrar, eles são apagados em 12 meses.
       </p>
     </div>
   );
@@ -1127,7 +1127,7 @@ function StepWords({ draft, update }: Omit<StepProps, 'form'>) {
             <a href="/privacidade" target="_blank" rel="noreferrer">
               como o ESF usa meus dados
             </a>
-            : só a equipe de recrutamento vê, e tudo é apagado em 12 meses se eu não entrar.
+            : só a equipe de recrutamento vê, e meus dados pessoais são apagados em 12 meses se eu não entrar.
           </span>
         </label>
       </div>

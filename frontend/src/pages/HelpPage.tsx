@@ -381,7 +381,9 @@ const SECTIONS: HelpSection[] = [
         question: 'Como troco minha senha?',
         answer: (
           <p>
-            Na sua foto, no canto de cima, escolha <strong>Minha conta</strong>.
+            Na sua foto, no canto de cima, escolha <strong>Minha conta</strong>. A senha nova precisa de ao menos 8
+            caracteres, e nos outros aparelhos vai ser preciso entrar de novo: se alguém descobriu a sua senha, trocá-la
+            tira essa pessoa na hora.
           </p>
         )
       },
@@ -473,7 +475,8 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             Edite o voluntário e mude a <strong>Situação</strong> para Inativo ou Ex-membro: a janela oferece desativar o
-            acesso e deixar as tarefas dele sem responsável, para reatribuir. Para apagar os dados pessoais, use{' '}
+            acesso e deixar as tarefas dele sem responsável, para reatribuir. O acesso desativado para na hora, mesmo com
+            a plataforma aberta. Para apagar os dados pessoais, a candidatura e o acesso, use{' '}
             <strong>Anonimizar dados</strong> no <strong>⋯</strong> da página dele.
           </p>
         )
@@ -498,6 +501,31 @@ const SECTIONS: HelpSection[] = [
             e-mail: a pessoa cria a senha e, ao entrar, assina o termo de adesão. Quem está sem termo aparece com um{' '}
             <strong>!</strong> laranja na foto. Se alguém esquecer a senha, use <strong>Gerar link de acesso</strong>{' '}
             na página do voluntário.
+          </p>
+        )
+      },
+      {
+        question: 'Como dou acesso ao núcleo inteiro de uma vez?',
+        answer: (
+          <p>
+            Cadastre os voluntários com o e-mail (ou importe a planilha) e, em{' '}
+            <strong>Configurações › Acessos</strong>, abra <strong>Acesso em lote</strong>: escolha as pessoas e o
+            perfil, e sai um link para cada uma, com os botões de WhatsApp e de copiar a mensagem. Mande cada link em
+            conversa particular, nunca no grupo: quem abrir primeiro cria a senha. Quem não entrou em 7 dias continua na
+            lista, para receber outro link.
+          </p>
+        )
+      },
+      {
+        question: 'Quem vê os dados dos voluntários?',
+        answer: (
+          <p>
+            Todos do núcleo veem nome, foto, contato, aniversário, setor, habilidades e projetos. As observações, o
+            bairro, o deslocamento e os turnos livres só aparecem para a coordenação e para a própria pessoa. A{' '}
+            <a href="/privacidade" target="_blank" rel="noreferrer">
+              política de privacidade
+            </a>{' '}
+            diz o resto.
           </p>
         )
       },
@@ -527,8 +555,8 @@ const SECTIONS: HelpSection[] = [
         answer: (
           <p>
             Os administradores do núcleo e quem tiver a caixa <strong>Cuida das candidaturas de voluntários</strong>{' '}
-            marcada em <strong>Configurações › Usuários</strong>. As candidaturas de quem não entrou têm os dados
-            apagados 12 meses depois.
+            marcada em <strong>Configurações › Acessos</strong>. As candidaturas de quem não entrou têm os dados
+            apagados 12 meses depois da última mudança de etapa, inclusive as que ficaram sem resposta.
           </p>
         )
       },
