@@ -250,9 +250,11 @@ cada vez, para dois relatórios grandes não somarem memória.
 deixaria a plataforma presa a ele, e chamar depois poderia perder a cópia numa queda. Custo: a cópia chega alguns
 segundos mais tarde.
 
-**Fotos e documentos ficam no banco.** O disco do contêiner é recriado a cada publicação. No banco, o arquivo e o
-registro que aponta para ele entram na mesma transação, ou nenhum entra. Custo: o banco e o backup crescem com as fotos,
-por isso há um limite de 15 MB por arquivo e as listas mostram miniaturas.
+**Fotos e documentos entram pelo banco e moram no Azure Blob Storage.** O envio grava o arquivo e o registro que aponta
+para ele na mesma transação, ou nenhum entra. Segundos depois, uma rotina leva o conteúdo para o Blob, cerca de sete
+vezes mais barato por GB, e o banco e o backup dele ficam pequenos. Com o Blob fora do ar, o envio continua funcionando e
+o arquivo espera no banco. Sem uma conta configurada (desenvolvimento, docker compose), tudo fica no banco. Custo: os
+arquivos têm uma proteção à parte da do banco, e a leitura passa pela API, que confere quem pode ver.
 
 **O contrato da API gera os tipos do frontend.** O OpenAPI sai dos DTOs em C# e vira TypeScript. Se alguém muda um campo
 e esquece de atualizar o contrato ou os tipos, o CI reprova. Custo: dois comandos a mais a cada mudança de DTO.
@@ -316,6 +318,29 @@ novo quando o problema passa:
 Para mudar quem recebe: no portal, Monitor › Alertas › Grupos de ações › `esf-avisos`. O Azure manda um código para o
 endereço novo e não entrega nenhum aviso antes de ele ser confirmado, em até 30 minutos (passou disso, use "Reenviar").
 Mudou o tamanho do banco: reveja os limites de conexões e de créditos.
+
+Os arquivos ficam na conta de armazenamento `esfctrlarq49f72f`, contêiner `arquivos`, fechado ao público e sem chave de
+acesso: a API entra com a identidade dela no Azure. O que é apagado ou regravado pode ser recuperado por 14 dias, o mesmo
+prazo do backup do banco. Restaurou o banco para um dia anterior: recupere também os arquivos apagados desde então. Para
+montar de novo:
+
+```bash
+RG=rg-ctrl-esf; CONTA=esfctrlarq49f72f
+az provider register -n Microsoft.Storage --wait
+az storage account create -g $RG -n $CONTA -l brazilsouth --sku Standard_LRS --kind StorageV2 --https-only true \
+  --min-tls-version TLS1_2 --allow-blob-public-access false --allow-shared-key-access false
+az storage account blob-service-properties update -g $RG -n $CONTA --enable-delete-retention true \
+  --delete-retention-days 14 --enable-container-delete-retention true --container-delete-retention-days 14
+az storage container-rm create -g $RG --storage-account $CONTA -n arquivos --public-access off
+az role assignment create --role "Storage Blob Data Contributor" --assignee-principal-type ServicePrincipal \
+  --assignee-object-id $(az containerapp show -g $RG -n esf-api --query identity.principalId -o tsv) \
+  --scope $(az storage account show -g $RG -n $CONTA --query id -o tsv)
+az containerapp update -g $RG -n esf-api --set-env-vars Storage__BlobServiceUrl=https://$CONTA.blob.core.windows.net
+```
+
+A última linha liga: os arquivos que estão no banco passam sozinhos para o Blob. Depois disso, não a desfaça nem volte
+para uma versão da API anterior a esta: os arquivos que já saíram do banco deixariam de abrir. Um banco novo na mesma
+conta usa outro contêiner (`Storage__BlobContainer`).
 
 Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem senha guardada no GitHub):
 

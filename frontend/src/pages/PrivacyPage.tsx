@@ -163,6 +163,10 @@ function PrivacyContent({ nucleos }: { nucleos: OrganizationContact[] }) {
         <li>
           <strong>Avisos da plataforma:</strong> até 60 dias.
         </li>
+        <li>
+          <strong>Cópias de segurança:</strong> o que é apagado ainda fica até 14 dias nas cópias de segurança, que só
+          servem para recuperar a plataforma depois de uma falha.
+        </li>
       </ul>
 
       <h2>7. Como protegemos</h2>
