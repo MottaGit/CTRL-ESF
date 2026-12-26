@@ -122,12 +122,13 @@ public class JobWorker : BackgroundService
             .FirstOrDefaultAsync(stoppingToken);
         if (file is null) return false;
 
-        var original = await scope.ServiceProvider.GetRequiredService<FileStorageService>().TryReadAsync(file.StoredName);
+        var storage = scope.ServiceProvider.GetRequiredService<FileStorageService>();
+        var original = await storage.TryReadAsync(file.StoredName);
         var previews = original is null ? null : ImagePreviews.Create(original);
         if (previews is { } made)
         {
-            await PutStoredFileAsync(db, ImagePreviews.ThumbnailName(file.StoredName), made.Thumbnail);
-            await PutStoredFileAsync(db, ImagePreviews.ReportName(file.StoredName), made.Report);
+            await storage.PutAsync(ImagePreviews.ThumbnailName(file.StoredName), made.Thumbnail);
+            await storage.PutAsync(ImagePreviews.ReportName(file.StoredName), made.Report);
             file.PreviewState = PreviewState.Ready;
         }
         else
@@ -161,26 +162,6 @@ public class JobWorker : BackgroundService
         }
 
         return true;
-    }
-
-    private static async Task PutStoredFileAsync(EsfDbContext db, string storedName, byte[] content)
-    {
-        var existing = await db.StoredFiles.FirstOrDefaultAsync(f => f.StoredName == storedName);
-        if (existing is null)
-        {
-            db.StoredFiles.Add(new StoredFile
-            {
-                StoredName = storedName,
-                ContentType = "image/jpeg",
-                SizeBytes = content.Length,
-                Content = content,
-                CreatedAt = DateTime.UtcNow
-            });
-            return;
-        }
-
-        existing.Content = content;
-        existing.SizeBytes = content.Length;
     }
 
     /// <summary>Pega a proxima tarefa da fila e processa. Falso quando a fila esta vazia.</summary>
@@ -344,7 +325,7 @@ public class JobWorker : BackgroundService
         // O arquivo enviado (planilha a importar) nao serve mais.
         if (job.InputStoredName is { } input)
         {
-            await RemoveStoredFileAsync(db, input);
+            await storage.DeleteOnSaveAsync(input);
             job.InputStoredName = null;
         }
 
@@ -434,6 +415,7 @@ public class JobWorker : BackgroundService
         using var scope = _scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<EsfDbContext>();
         db.AllOrganizations = true;
+        var storage = scope.ServiceProvider.GetRequiredService<FileStorageService>();
 
         var limit = now - JobQueue.Retention;
         var old = await db.BackgroundJobs
@@ -445,21 +427,12 @@ public class JobWorker : BackgroundService
 
         foreach (var job in old)
         {
-            if (job.ResultStoredName is { } result) await RemoveStoredFileAsync(db, result);
-            if (job.InputStoredName is { } input) await RemoveStoredFileAsync(db, input);
+            if (job.ResultStoredName is { } result) await storage.DeleteOnSaveAsync(result);
+            if (job.InputStoredName is { } input) await storage.DeleteOnSaveAsync(input);
             db.BackgroundJobs.Remove(job);
         }
 
         await db.SaveChangesAsync();
-    }
-
-    // Remove pelo contexto (e nao por ExecuteDelete) para entrar no mesmo SaveChanges da tarefa.
-    private static async Task RemoveStoredFileAsync(EsfDbContext db, string storedName)
-    {
-        if (!await db.StoredFiles.AnyAsync(f => f.StoredName == storedName)) return;
-        var stub = new StoredFile { StoredName = storedName };
-        db.StoredFiles.Attach(stub);
-        db.StoredFiles.Remove(stub);
     }
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";

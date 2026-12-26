@@ -51,14 +51,30 @@ jobs:
         working-directory: backend
         run: dotnet build -c Release
 
+      # O emulador oficial do Azure Blob Storage: os testes com [BlobFact] e, mais abaixo, a API no ar guardam os arquivos nele.
+      - name: Subir o Azurite (Blob Storage de teste)
+        run: |
+          docker run -d --name azurite --network host mcr.microsoft.com/azure-storage/azurite:3.38.0 \
+            azurite-blob --blobHost 127.0.0.1 --skipApiVersionCheck --silent
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://127.0.0.1:10000/; then exit 0; fi
+            sleep 1
+          done
+          echo "::error title=O Azurite não subiu::Sem resposta na porta 10000."
+          docker logs azurite
+          exit 1
+
       - name: Testes no banco em memória
         working-directory: backend
+        env:
+          ESF_TEST_BLOB: UseDevelopmentStorage=true
         run: dotnet test -c Release --no-build --logger GitHubActions
 
       - name: Testes no PostgreSQL (mesmos testes, banco criado pelas migrações)
         working-directory: backend
         env:
           ESF_TEST_POSTGRES: Host=localhost;Port=5432;Username=esf;Password=esf-ci
+          ESF_TEST_BLOB: UseDevelopmentStorage=true
         run: dotnet test -c Release --no-build --logger GitHubActions
 
       # A mesma imagem do deploy (backend/Dockerfile): pega tambem o que so existe nela, como os pacotes do sistema
@@ -75,6 +91,7 @@ jobs:
             -e Jwt__Key=chave-usada-so-no-ci-com-mais-de-32-caracteres \
             -e Seed__Enabled=true \
             -e Seed__DemoPassword=Esf@2026 \
+            -e Storage__BlobConnectionString=UseDevelopmentStorage=true \
             esf-api
           for i in $(seq 1 90); do
             if curl -fsS http://localhost:5080/api/health > /dev/null 2>&1; then
@@ -95,6 +112,34 @@ jobs:
           API: http://localhost:5080
           SEED_DEMO_PASSWORD: Esf@2026
         run: bash .github/scripts/smoke-api.sh
+
+      # Os arquivos da demonstracao e os enviados acima saem do banco sozinhos e continuam abrindo, agora pelo Blob.
+      - name: Arquivos no Blob
+        env:
+          PGPASSWORD: esf-ci
+        run: |
+          sql() { psql -h localhost -U esf -d esf_ci_api -Atc "$1"; }
+          for i in $(seq 1 60); do
+            left=$(sql 'SELECT count(*) FROM "StoredFiles" WHERE "Content" IS NOT NULL AND "DeletedAt" IS NULL')
+            if [ "$left" = "0" ]; then break; fi
+            sleep 1
+          done
+          total=$(sql 'SELECT count(*) FROM "StoredFiles" WHERE "Content" IS NULL')
+          echo "$total arquivo(s) no Blob, $left ainda no banco."
+          if [ "$left" != "0" ] || [ "$total" = "0" ]; then
+            echo "::error title=Arquivos presos no banco::$left arquivo(s) não foram para o Blob em 60 s."
+            exit 1
+          fi
+          IFS='|' read -r name size < <(sql "SELECT \"StoredName\", \"SizeBytes\" FROM \"StoredFiles\" WHERE NOT \"IsPrivate\" AND \"DeletedAt\" IS NULL AND \"StoredName\" LIKE '%.t.jpg' LIMIT 1")
+          got=$(curl -sS -o /dev/null -w '%{http_code} %{size_download}' "http://localhost:5080/uploads/$name")
+          echo "/uploads/$name: $got (esperado 200 $size)"
+          private=$(sql 'SELECT "StoredName" FROM "StoredFiles" WHERE "IsPrivate" AND "DeletedAt" IS NULL LIMIT 1')
+          closed=$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:5080/uploads/$private")
+          echo "documento assinado sem login: $closed (esperado 404)"
+          if [ "$got" != "200 $size" ] || [ "$closed" != "404" ]; then
+            echo "::error title=Arquivo do Blob::A foto respondeu '$got' e o documento assinado, '$closed'."
+            exit 1
+          fi
 
       - name: Log da API
         if: failure()

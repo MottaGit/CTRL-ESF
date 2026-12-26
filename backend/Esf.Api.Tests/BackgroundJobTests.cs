@@ -16,7 +16,7 @@ namespace Esf.Api.Tests;
 /// <summary>Os servicos da fila em segundo plano, montados como no Program.cs, sobre o banco do teste.</summary>
 internal static class JobServices
 {
-    public static ServiceProvider Create(DbContextOptions<EsfDbContext> options)
+    public static ServiceProvider Create(DbContextOptions<EsfDbContext> options, IFileBlobs? blobs = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -25,6 +25,7 @@ internal static class JobServices
         services.AddScoped<CurrentUserOverride>();
         services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUserOverride>().User ?? TestUser.Anonymous);
         services.AddScoped(sp => new EsfDbContext(options, sp.GetRequiredService<ICurrentUser>()));
+        if (blobs is not null) services.AddSingleton(blobs);
         services.AddScoped<FileStorageService>();
         services.AddScoped<JobQueue>();
         services.AddReportsModule();

@@ -1491,7 +1491,6 @@ namespace Esf.Api.Data.Migrations
                         .HasColumnType("character varying(160)");
 
                     b.Property<byte[]>("Content")
-                        .IsRequired()
                         .HasColumnType("bytea");
 
                     b.Property<string>("ContentType")
@@ -1500,6 +1499,9 @@ namespace Esf.Api.Data.Migrations
                         .HasColumnType("character varying(160)");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsPrivate")

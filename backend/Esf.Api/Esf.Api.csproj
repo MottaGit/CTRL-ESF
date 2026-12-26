@@ -11,6 +11,8 @@
   <!-- Versoes exatas: com "10.*" cada restore limpo (CI, deploy) pegava a mais nova publicada e o build mudava
        sozinho (o projeto de testes deixou de compilar quando o EF Core 8.0.34 saiu). Atualize de proposito. -->
   <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.1" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />

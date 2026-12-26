@@ -23,6 +23,7 @@ cd backend && dotnet test                                              # todos o
 cd backend && dotnet test --filter "FullyQualifiedName~NucleoIsolationTests"   # uma classe
 cd backend && dotnet test --filter "FullyQualifiedName~ProjectHoursTests.MemberLogsOwnHoursAndCoordinationSeesThem"
 cd backend && ESF_TEST_POSTGRES="Host=...;Username=...;Password=..." dotnet test   # os mesmos testes num Postgres (o CI faz)
+cd backend && ESF_TEST_BLOB="UseDevelopmentStorage=true" dotnet test --filter StoredFileTests   # com o Azurite no ar
 cd backend && ESF_UPDATE_OPENAPI=1 dotnet test --filter OpenApiContractTests  # atualiza frontend/openapi.json (DTO mudou)
 cd backend/Esf.Api && dotnet run                                       # API em :5080 (precisa de PostgreSQL)
 cd backend/Esf.Api && dotnet ef migrations add NomeDaMigration         # nova migração (dotnet-ef 10 global)
@@ -158,7 +159,12 @@ arquivo): mudou o seed, mude lá.
 - **Endereço de quem acessa:** a API fica atrás de proxy; `app.UseForwardedHeaders()` (configurado em
   `Common/ClientAddress.cs`, chaves `ForwardedHeaders:*`) põe o endereço real em `Connection.RemoteIpAddress`. Use
   esse, nunca o `X-Forwarded-For` cru (o navegador pode inventar).
-- **Arquivos:** ficam no banco (`StoredFiles`), não em disco, porque o disco do servidor some a cada deploy. Saem
+- **Arquivos:** nunca em disco, que some a cada deploy. Todo arquivo tem uma linha em `StoredFiles`; o conteúdo entra
+  nela (`Content`) no mesmo `SaveChanges` do registro e a `StoredFileWorker` o leva para o Azure Blob Storage e deixa
+  `Content` nulo. Então `Content` nulo é "está no Blob", não "vazio": leia sempre pelo `FileStorageService`, nunca a
+  coluna direto. Sem conta configurada (`Storage:BlobServiceUrl`; `IFileBlobs` não registrado), fica tudo no banco.
+  Excluir preenche `DeletedAt`: o filtro global esconde na hora e a rotina apaga o Blob e a linha minutos depois; não
+  remova a linha direto, senão o arquivo fica esquecido no Blob. Nos testes, `FakeFileBlobs`. Saem
   públicos em `/uploads/{nome}` (nome imutável, cache longo); documentos assinados são privados e só baixam com login.
   Cada foto ganha em segundo plano a miniatura (`.t.jpg`) e a versão do PDF (`.r.jpg`), por `ProjectFile.PreviewState`
   (`Reports/ImagePreviews.cs`); lugar novo que mostra foto em lista usa `thumbnailUrl ?? url`. Apagar arquivo sempre

@@ -36,6 +36,9 @@ public class EsfDbContext : DbContext
     /// </summary>
     public bool IncludeArchivedActivities { get; set; }
 
+    /// <summary>Mostra tambem os arquivos excluidos que ainda nao foram apagados de vez: so para a StoredFileWorker.</summary>
+    public bool IncludeDeletedFiles { get; set; }
+
     /// <summary>Quem esta logado (ou quem pediu a tarefa em segundo plano): o historico de alteracoes grava em nome dele.</summary>
     public Guid? CurrentUserId => _currentUser?.Id;
 
@@ -615,7 +618,7 @@ public class EsfDbContext : DbContext
             e.HasKey(x => x.StoredName);
             e.Property(x => x.StoredName).HasMaxLength(160);
             e.Property(x => x.ContentType).HasMaxLength(160).IsRequired();
-            e.Property(x => x.Content).IsRequired();
+            e.HasQueryFilter(x => IncludeDeletedFiles || x.DeletedAt == null);
         });
 
         b.Entity<BackgroundJob>(e =>
