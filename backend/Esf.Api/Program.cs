@@ -45,6 +45,10 @@ builder.Services.AddScoped<ICurrentUser>(services =>
     ?? new CurrentUser(services.GetRequiredService<IHttpContextAccessor>()));
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<FileStorageService>();
+// Arquivos: com uma conta do Azure Blob Storage configurada, o conteudo sai do banco e vai para la, por tras.
+if (builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>()?.UsesBlobs == true)
+    builder.Services.AddSingleton<IFileBlobs, AzureFileBlobs>();
+builder.Services.AddHostedService<StoredFileWorker>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<UserService>();
@@ -226,7 +230,7 @@ app.UseRateLimiter();
 app.MapControllers();
 app.MapAiModule();
 
-// Arquivos enviados (fotos e documentos), guardados no banco. Publicos como antes (as tags <img> nao mandam
+// Arquivos enviados (fotos e documentos). Publicos como antes (as tags <img> nao mandam
 // token) e com nome unico e imutavel, entao o navegador pode guardar em cache por muito tempo.
 app.MapGet($"{Mapping.UploadsUrlPrefix}/{{name}}", async (string name, FileStorageService storage, HttpContext http) =>
     {

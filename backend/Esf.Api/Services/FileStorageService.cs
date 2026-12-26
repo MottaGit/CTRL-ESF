@@ -9,9 +9,10 @@ using Microsoft.Extensions.Options;
 namespace Esf.Api.Services;
 
 /// <summary>
-/// Arquivos enviados (fotos, documentos, logo) guardados no proprio banco, na tabela StoredFiles. O disco
-/// do servidor e recriado a cada deploy, entao o que era gravado nele se perdia enquanto os registros
-/// continuavam no banco. Os enderecos publicos continuam sendo /uploads/{nome}.
+/// Arquivos enviados (fotos, documentos, logo) e gerados (termo, relatorio). Todo arquivo tem uma linha em StoredFiles;
+/// o conteudo entra no banco com ela e a <see cref="StoredFileWorker"/> o leva para o Azure Blob Storage, quando ha um
+/// configurado. A leitura procura primeiro no banco. Nada vai para o disco do servidor, recriado a cada deploy. Os
+/// enderecos publicos sao sempre /uploads/{nome}, servidos pela API.
 /// </summary>
 public class FileStorageService
 {
@@ -26,11 +27,14 @@ public class FileStorageService
 
     private readonly EsfDbContext _db;
     private readonly StorageOptions _options;
+    private readonly IFileBlobs? _blobs;
 
-    public FileStorageService(EsfDbContext db, IOptions<StorageOptions> options)
+    /// <param name="blobs">Ausente quando nao ha Blob configurado: o conteudo fica no banco.</param>
+    public FileStorageService(EsfDbContext db, IOptions<StorageOptions> options, IFileBlobs? blobs = null)
     {
         _db = db;
         _options = options.Value;
+        _blobs = blobs;
     }
 
     /// <summary>
@@ -90,11 +94,39 @@ public class FileStorageService
         return (storedName, contentType, content.Length);
     }
 
-    /// <summary>Apaga na hora (sem esperar um SaveChanges): usado depois que o registro dono ja saiu.</summary>
+    /// <summary>
+    /// Grava com nome escolhido um arquivo publico gerado pela API (as versoes de uma foto), por cima do que houver, no
+    /// SaveChanges de quem chamou.
+    /// </summary>
+    public async Task PutAsync(string storedName, byte[] content)
+    {
+        var file = await _db.StoredFiles.FirstOrDefaultAsync(f => f.StoredName == storedName);
+        if (file is null)
+        {
+            file = new StoredFile { StoredName = storedName, ContentType = ContentTypeFor(storedName), CreatedAt = DateTime.UtcNow };
+            _db.StoredFiles.Add(file);
+        }
+        file.Content = content;
+        file.SizeBytes = content.Length;
+    }
+
+    /// <summary>Exclui no SaveChanges de quem chamou (e nao na hora, como o <see cref="DeleteAsync"/>).</summary>
+    public async Task DeleteOnSaveAsync(string storedName)
+    {
+        if (!await _db.StoredFiles.AnyAsync(f => f.StoredName == storedName)) return;
+        var stub = new StoredFile { StoredName = storedName };
+        _db.StoredFiles.Attach(stub);
+        stub.DeletedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Exclui na hora (sem esperar um SaveChanges): usado depois que o registro dono ja saiu.</summary>
     public Task DeleteAsync(string? storedName) =>
         string.IsNullOrWhiteSpace(storedName) ? Task.CompletedTask : DeleteManyAsync(new[] { storedName });
 
-    /// <summary>Apaga os arquivos e as versoes deles (miniatura e versao do PDF das fotos).</summary>
+    /// <summary>
+    /// Exclui os arquivos e as versoes deles (miniatura e versao do PDF das fotos): param de abrir na hora, e a
+    /// <see cref="StoredFileWorker"/> apaga o conteudo minutos depois.
+    /// </summary>
     public async Task DeleteManyAsync(IEnumerable<string> storedNames)
     {
         var names = storedNames
@@ -105,16 +137,24 @@ public class FileStorageService
             .ToList();
         if (names.Count == 0) return;
 
-        await _db.StoredFiles.Where(f => names.Contains(f.StoredName)).ExecuteDeleteAsync();
+        var now = DateTime.UtcNow;
+        await _db.StoredFiles.Where(f => names.Contains(f.StoredName))
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.DeletedAt, now));
     }
 
     public async Task<byte[]?> TryReadAsync(string storedName)
     {
         var name = Path.GetFileName(storedName);
-        return await _db.StoredFiles.AsNoTracking()
-            .Where(f => f.StoredName == name)
-            .Select(f => f.Content)
-            .FirstOrDefaultAsync();
+        return await ReadAsync(_db.StoredFiles.Where(f => f.StoredName == name));
+    }
+
+    /// <summary>O conteudo do arquivo da consulta, esteja no banco ou no Blob; null se nao houver.</summary>
+    private async Task<byte[]?> ReadAsync(IQueryable<StoredFile> query)
+    {
+        var file = await query.AsNoTracking().Select(f => new { f.StoredName, f.Content }).FirstOrDefaultAsync();
+        if (file is null) return null;
+        if (file.Content is not null) return file.Content;
+        return _blobs is null ? null : await _blobs.GetAsync(file.StoredName);
     }
 
     /// <summary>
@@ -124,10 +164,7 @@ public class FileStorageService
     public async Task<(byte[] Content, string ContentType)?> FindAsync(string storedName)
     {
         var name = Path.GetFileName(storedName);
-        var content = await _db.StoredFiles.AsNoTracking()
-            .Where(f => f.StoredName == name && !f.IsPrivate)
-            .Select(f => f.Content)
-            .FirstOrDefaultAsync();
+        var content = await ReadAsync(_db.StoredFiles.Where(f => f.StoredName == name && !f.IsPrivate));
         return content is null ? null : (content, ContentTypeFor(storedName));
     }
 

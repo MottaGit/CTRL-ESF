@@ -88,6 +88,20 @@ public class StorageOptions
 
     public string UploadsPath { get; set; } = "App_Data/uploads";
     public int MaxFileSizeMb { get; set; } = 15;
+
+    /// <summary>
+    /// Conta do Azure Blob Storage onde ficam os arquivos (https://conta.blob.core.windows.net), em que a API entra com
+    /// a identidade dela no Azure. Vazia: o conteudo fica no banco (desenvolvimento, testes, docker compose).
+    /// </summary>
+    public string? BlobServiceUrl { get; set; }
+
+    /// <summary>Conexao por texto, no lugar do endereco: so para o Azurite (CI e testes).</summary>
+    public string? BlobConnectionString { get; set; }
+
+    /// <summary>Conteiner da conta. Um por banco: banco novo na mesma conta usa outro nome.</summary>
+    public string BlobContainer { get; set; } = "arquivos";
+
+    public bool UsesBlobs => !string.IsNullOrWhiteSpace(BlobServiceUrl) || !string.IsNullOrWhiteSpace(BlobConnectionString);
 }
 
 /// <summary>
