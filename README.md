@@ -294,9 +294,10 @@ Container Registry, todos no grupo `rg-ctrl-esf`. O workflow [`deploy-azure.yml`
 publica sozinho quando o CI da `main` fica verde: constrói as duas imagens no registry (marcadas com o commit) e troca
 a imagem dos dois apps. Também roda a mão em Actions › Deploy Azure.
 
-De hora em hora, o workflow [`vigia.yml`](.github/workflows/vigia.yml) abre o site e a rota `/api/health`, que responde
-503 quando a API não alcança o banco. Se continuar fora do ar depois de alguns minutos de tentativas, a execução falha
-e o GitHub avisa por e-mail. Usa o mesmo login do deploy.
+Algumas vezes por dia, o workflow [`vigia.yml`](.github/workflows/vigia.yml) abre o site e a rota `/api/health`, que
+responde 503 quando a API não alcança o banco. Se continuar fora do ar depois de alguns minutos de tentativas, a execução falha
+e o GitHub avisa por e-mail. Usa o mesmo login do deploy. O agendamento é de hora em hora, mas o GitHub pula execuções:
+na prática, roda a cada 4 a 8 horas.
 
 O próprio Azure avisa por e-mail (Azure Monitor, grupo de ações `esf-avisos`) quando um destes alertas dispara, e de
 novo quando o problema passa:

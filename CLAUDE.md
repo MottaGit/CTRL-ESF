@@ -93,8 +93,8 @@ arquivo): mudou o seed, mude lá.
   `JwtTokenService.ClaimsOf`, usada nos dois lugares. Desative sempre por `Deactivate()`, nunca com `IsActive = false`
   direto. A senha mínima é `Common/PasswordRules` ↔ `frontend/src/utils/password.ts`. O link de acesso cria a senha,
   então quem o gera poderia entrar como a pessoa: permissão nova no `User` entra também em `AccessService.PowerProblem`.
-- **Saúde:** `/api/health` confere o banco (503 se não alcança) e é o que o `vigia.yml` chama de hora em hora; `/` só diz
-  que o processo está de pé.
+- **Saúde:** `/api/health` confere o banco (503 se não alcança) e é o que o `vigia.yml` chama (a cada 4 a 8 h: o
+  GitHub pula agendamentos); `/` só diz que o processo está de pé.
 - **Datas:** o banco guarda em UTC e o servidor roda em UTC (que vira o dia às 21 h de Brasília). "Hoje" é
   `Mapping.Today` (dia de Brasília); para mostrar, `TextHelpers.BrasiliaTime`/`BrasiliaDay`; para filtrar um período
   em dias, `TextHelpers.BrasiliaDayStartUtc`. Nunca `ToLocalTime()`, `DateTime.UtcNow.Date` nem
