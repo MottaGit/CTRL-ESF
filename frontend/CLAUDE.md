@@ -41,8 +41,12 @@ este arquivo diz **como a tela deve ser**.
 
 - **N1** Ordem do menu lateral: primeiro o que é da pessoa (Início), depois as áreas compartilhadas (Projetos, Tarefas,
   Voluntários, Relatórios), por último a administração (Configurações, Nacional). — Jira, Linear, Notion, Asana, Trello
-- **N2** Item ativo do menu tem fundo próprio **e** um segundo sinal (traço ou peso da letra); nunca só a cor. A cor de
-  seleção não é a de link nem a de foco. — ADS
+  - O menu é só de palavras, no fundo da página, sem caixa nem ícone por item (o ícone fica na barra de baixo do
+    celular). Depois das seções vêm os projetos da pessoa; Configurações fica no pé. — casa; Linear, Notion (itens da
+    pessoa no menu)
+- **N2** Item ativo do menu tem fundo próprio **e** um segundo sinal (traço ou peso da letra); nunca só a cor. Um item
+  marcado por vez: no projeto que está no menu, a marca é dele, não de "Projetos". A cor de seleção não é a de link
+  nem a de foco. — ADS
 - **N3** Busca e "criar tarefa" ficam a um clique de qualquer tela, cada um com atalho de teclado (`/` busca, `C` cria). —
   Jira, Trello, Linear, Notion, Asana
 - **N4** Trilha (programa › projeto) mostra hierarquia, não histórico: a página atual vem por último e sem link; no
@@ -94,10 +98,11 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   - Rebaixada (`--surface-soft`): fundo de coluna do quadro.
   - Normal (`--surface` com borda `--border`): painel, cartão parado, tabela. Sem sombra.
   - Elevada (`--surface` + `--shadow-card`): só o que se arrasta, como o cartão do quadro.
-  - Sobreposta (`--shadow-pop`): janela, menu, seletor aberto e cartão sendo arrastado.
+  - Sobreposta (`--surface-pop` + `--shadow-pop`): janela, menu, seletor aberto e cartão sendo arrastado.
 - **S2** Cantos: `--radius-xs` em selo e etiqueta; `--radius-sm` em botão, campo e item de menu; `--radius` em cartão,
   painel, janela e coluna; `--radius-pill` em chip e contador; 50% em avatar. — ADS (4 / 6 / 8–12 px / redondo)
-- **S3** Passar o mouse muda a cor da superfície (`--surface-hover`), não a borda nem a sombra. — ADS
+- **S3** Passar o mouse muda a cor da superfície (`--surface-hover` em linha de tabela, `--hover` no resto), não a
+  borda nem a sombra. — ADS
 
 ## 6. Cor
 
@@ -114,6 +119,15 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   A cor vem sempre com texto ("hoje", "atrasada há 3 dias"), nunca sozinha. — Trello, Linear; ADS (não usar só cor)
 
 - **C6** Os cinzas têm um pouco do verde da marca (tokens do `base.css`), nunca cinza azulado solto. — casa
+- **C7** Toda tela funciona no claro e no escuro. Confira os dois antes de dar por pronta. — ADS, Linear, Notion
+  - No escuro, quanto mais perto da pessoa, mais claro: página (`--bg`), cartão (`--surface`), janela e menu
+    (`--surface-pop`). A sombra quase não aparece; é o fundo que separa.
+  - Texto em cima da cor cheia: `--on-accent` na cor de ação e nas de status, `--on-alert` no vermelho e no laranja.
+    `--on-dark` só no que é escuro nos dois temas (painel verde, aviso de baixo, visualizador de fotos).
+  - Mouse em cima: `--hover`, um véu que serve em qualquer fundo.
+  - Cor escolhida pelo núcleo (etiqueta, setor, programa) em texto ou ícone: misturada com `--text` por `--label-ink`
+    ou `--tone-ink`, nunca pura.
+  - Logo e pino do mapa ficam sobre `--paper`, branco nos dois temas.
 
 ## 7. Quadro kanban
 
@@ -294,7 +308,7 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - [ ] Vazio, carregando, erro e "sem resultado" desenhados (V1–V5).
 - [ ] Ação reversível com "Desfazer"; confirmação só no que não se desfaz (R3, J6).
 - [ ] Teclado: Tab chega em tudo, Esc fecha, Enter confirma; ícone sozinho tem `aria-label` (B4).
-- [ ] Conferida em 1280 px e em 375 px (M3), e a resposta da Ajuda ainda bate com a tela.
+- [ ] Conferida em 1280 px e em 375 px (M3), no claro e no escuro (C7), e a resposta da Ajuda ainda bate com a tela.
 
 ## Onde o código de hoje ainda não segue estas regras
 

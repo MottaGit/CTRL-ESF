@@ -20,6 +20,11 @@ acesso liberado pelo núcleo.
   estão concluídas, o que está atrasado ou bloqueado e o término previsto. O nome aparece sem o programa na frente
   ("Banheiro Direito da Gente - Sra. Beatriz" vira "Sra. Beatriz"). Ao lado, os aniversários e, para a coordenação, quem
   está sem tarefa.
+- **Menu lateral:** as seções e, embaixo, "Seus projetos": até 6 dos que estão em planejamento ou andamento e em que a
+  pessoa é responsável ou está na equipe (os outros em "Todos os seus"). Configurações fica no pé, só para a coordenação.
+- **Tema claro ou escuro:** no menu da conta (a foto, no canto de cima): Claro, Escuro ou Do aparelho, que é o padrão e
+  acompanha o celular ou o computador. A escolha fica no aparelho e vale também para o login e as páginas públicas.
+  Impressão e PDF saem sempre claros.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das
