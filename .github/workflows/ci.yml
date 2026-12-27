@@ -189,3 +189,25 @@ jobs:
 
       - name: Imagem do site (frontend/Dockerfile, a mesma do deploy)
         run: docker build -t esf-web .
+
+      # Um add_header num location pode apagar os do servidor: confere tambem onde ha cache proprio e na API, que aqui
+      # nao existe (responde 502, e os cabecalhos valem no erro).
+      - name: Cabeçalhos de segurança do site
+        run: |
+          docker run -d --name esf-web -p 8081:80 -e API_UPSTREAM=http://127.0.0.1:9 esf-web
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null http://localhost:8081/; then break; fi
+            sleep 1
+          done
+          for path in / /index.html /sw.js /api/health; do
+            headers=$(curl -s -D - -o /dev/null "http://localhost:8081$path" || true)
+            for name in Strict-Transport-Security X-Frame-Options Content-Security-Policy X-Content-Type-Options Referrer-Policy; do
+              if [ "$(grep -ci "^$name:" <<< "$headers")" != 1 ]; then
+                echo "::error title=Cabeçalho de segurança::$path deveria responder com um $name."
+                echo "$headers"
+                docker logs esf-web
+                exit 1
+              fi
+            done
+          done
+          curl -s -D - -o /dev/null http://localhost:8081/sw.js | grep -i "^Cache-Control: no-cache"

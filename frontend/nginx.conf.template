@@ -6,6 +6,18 @@ server {
 
     client_max_body_size 64m;
 
+    # Seguranca, em toda resposta (paginas, API e arquivos): so https; nenhum outro site abre a plataforma dentro dele
+    # (clique roubado); o navegador nao adivinha o tipo do arquivo; outro site so ve o endereco, nunca o caminho.
+    # "merge": sem ele, um location com add_header proprio perderia os daqui.
+    add_header_inherit merge;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # A API tambem manda este; sem isto sairia repetido.
+    proxy_hide_header X-Content-Type-Options;
+
     # SPA: qualquer rota desconhecida cai no index.html
     location / {
         try_files $uri $uri/ /index.html;
