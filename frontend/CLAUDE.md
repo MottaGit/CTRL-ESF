@@ -71,8 +71,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **H2** Pesos só 400 (texto), 500 (componente, texto ao lado de ícone) e 600 (títulos). Destaque se faz com tamanho e
   peso dos títulos, não com negrito no meio do texto. — ADS
 - **H3** Um `h1` por página e níveis sem pular (`h1` → `h2` → `h3`). — ADS
-- **H4** Texto secundário em `--text-muted` (contraste 4,9:1). `--text-soft` tem contraste 3:1: só para texto de 24 px ou
-  mais, ícone decorativo ou item desabilitado. — ADS (4,5:1 abaixo de 24 px)
+- **H4** Texto secundário em `--text-muted` (contraste 5,6:1 no fundo da página, 6,2:1 no branco). `--text-soft` tem
+  contraste 3:1: só para texto de 24 px ou mais, ícone decorativo ou item desabilitado. — ADS (4,5:1 abaixo de 24 px)
 - **H5** Ícone de 16 px por padrão; 12 px só em seta, validação e selo. Ícone acompanha texto sempre que couber. — ADS
 - **H6** Selo de status em caixa normal ("Em andamento"), nunca em maiúsculas, com até 200 px e reticências depois. — ADS (lozenge)
 
@@ -112,6 +112,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   atraso, e uma tarefa bloqueada e atrasada ficaria com dois vermelhos sem distinção)
 - **C5** Prazo: cinza quando falta mais de um dia; laranja (`--warning`) quando é hoje ou amanhã; vermelho quando passou.
   A cor vem sempre com texto ("hoje", "atrasada há 3 dias"), nunca sozinha. — Trello, Linear; ADS (não usar só cor)
+
+- **C6** Os cinzas têm um pouco do verde da marca (tokens do `base.css`), nunca cinza azulado solto. — casa
 
 ## 7. Quadro kanban
 
@@ -271,6 +273,10 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
   com o texto inteiro no `title`. — ADS (evitar truncar)
 - **D5** Explicação longa não fica na tela: vai para a Ajuda (`pages/HelpPage.tsx`) ou para um "Como funciona" fechado
   que abre no clique. — Linear (menos ruído); casa
+
+- **D6** Resumo é frase, com link no número, e não uma faixa de números grandes, quando são até três valores e a maioria
+  costuma ser zero. O conteúdo da obra (o que a equipe escreveu, a foto) vem antes de porcentagem e selo. O andamento
+  de um projeto se mostra pelas tarefas (`StepStrip`), com a situação escrita embaixo. — casa (Início)
 
 ## 16. Celular
 
