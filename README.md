@@ -352,6 +352,22 @@ A última linha liga: os arquivos que estão no banco passam sozinhos para o Blo
 para uma versão da API anterior a esta: os arquivos que já saíram do banco deixariam de abrir. Um banco novo na mesma
 conta usa outro contêiner (`Storage__BlobContainer`).
 
+O banco e a conta de armazenamento têm uma trava contra exclusão (`nao-apagar-banco` e `nao-apagar-arquivos`). Para
+apagar um deles de propósito, tire a trava antes, em Bloqueios (Locks), na página do recurso.
+
+Voltar um backup nunca mexe no banco atual: o Azure cria outro servidor com os dados de um instante dos últimos 14 dias.
+Testado em 26/12/2026: pronto em 8 minutos, com todos os dados, e a API subiu com ele. O horário é em UTC (Brasília + 3 h):
+
+```bash
+az postgres flexible-server restore -g rg-ctrl-esf -n NOME-NOVO --source-server esf-ctrl-db-49f72f \
+  --restore-time 2026-12-27T01:30:00Z
+```
+
+Confira o servidor novo e, para passar a usá-lo, troque o endereço do banco (`Host`) no segredo de
+`ConnectionStrings__Default` da `esf-api` e reinicie a revisão; usuário e senha são os mesmos. As regras de firewall, a
+trava e os alertas do banco precisam ser conferidos no servidor novo. Se era só um teste, apague-o: ele é cobrado
+enquanto existir.
+
 O botão "Continuar com o Google" só aparece com o número do aplicativo (client ID) configurado. Para criar, no
 [Google Cloud Console](https://console.cloud.google.com), em Google Auth Platform:
 
