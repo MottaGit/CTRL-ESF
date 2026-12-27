@@ -31,7 +31,7 @@ public class UserService
                     ? Mapping.UploadsUrlPrefix + "/" + u.Volunteer.PhotoStoredName
                     : null,
                 u.TermsVersion != PrivacyTerms.CurrentVersion,
-                u.PasswordHash == "",
+                u.PasswordHash == "" && u.GoogleSubject == null,
                 u.OrganizationId,
                 u.IsNational,
                 u.CanRecruit,
@@ -61,9 +61,13 @@ public class UserService
             if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id != id && u.Email.ToLower() == email))
                 throw AppException.Conflict("Já existe um acesso com o e-mail deste voluntário.");
 
+            // O e-mail e o login: trocar o de alguem da gestao nacional daria a permissao dela a quem e so do nucleo.
+            if (user.IsNational && user.Email != email && !await _db.Users.AnyAsync(u => u.Id == currentUserId && u.IsNational))
+                throw AppException.Forbidden("Este acesso também é da gestão nacional: só ela pode trocar o e-mail dele.");
+
             user.VolunteerId = volunteer.Id;
             user.Name = volunteer.Name;
-            user.Email = email;
+            user.ChangeEmail(email);
         }
 
         // Desativou: cada modulo encerra o que a pessoa tinha (as chaves de IA deixam de valer de vez).

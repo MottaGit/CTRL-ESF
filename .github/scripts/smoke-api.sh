@@ -501,6 +501,20 @@ if [[ -n $oauth_client && -n $mcp_resource ]]; then
 fi
 
 echo
+echo "== Entrar com o Google (o CI liga com um aplicativo que não existe)"
+call - GET /api/auth/options
+expect 'has("googleClientId")' 'As opções da tela de login não dizem se o botão do Google aparece.'
+if [[ -n $(field '.googleClientId') ]]; then
+  status=$(curl -sS -o "$BODY" -w '%{http_code}' -X POST "$API/api/auth/google" "${JSON[@]}" \
+    -d '{"credential":"nao-assinada-pelo-google"}') || status="curl-erro-$?"
+  if [[ $status == 401 ]]; then
+    echo "ok   401 POST   /api/auth/google (credencial falsa, recusada)"
+  else
+    fail "Credencial falsa do Google" "Uma credencial que o Google não assinou respondeu $status."
+  fi
+fi
+
+echo
 echo "== Sem Swagger e com limite de tentativas no login"
 deny - GET "/swagger/v1/swagger.json" 404
 # Por ultimo: depois daqui este endereco fica um minuto sem poder entrar. E-mail inexistente nao bloqueia conta.

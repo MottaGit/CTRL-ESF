@@ -124,6 +124,19 @@ public class SeedOptions
 }
 
 /// <summary>
+/// Botao "Entrar com Google": o numero do aplicativo criado no Google Cloud (variavel GoogleLogin__ClientId; e publico,
+/// vai para a tela de login). Vazio: o botao nao aparece.
+/// </summary>
+public class GoogleLoginOptions
+{
+    public const string SectionName = "GoogleLogin";
+
+    public string? ClientId { get; set; }
+
+    public bool Enabled => !string.IsNullOrWhiteSpace(ClientId);
+}
+
+/// <summary>
 /// Conta inicial da gestao nacional, criada na subida do servidor quando ainda nao existe nenhuma (variaveis
 /// Nacional__AdminEmail e Nacional__AdminPassword). Se o e-mail ja for de um acesso de nucleo, ele ganha a permissao.
 /// </summary>

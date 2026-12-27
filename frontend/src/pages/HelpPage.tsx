@@ -388,6 +388,17 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
+        question: 'Posso entrar com a minha conta Google?',
+        answer: (
+          <p>
+            Se aparecer o botão <strong>Continuar com o Google</strong> na tela de entrada, sim: use a conta com o mesmo
+            e-mail do seu cadastro, que precisa ser do Gmail ou de uma organização que usa o Google. Serve até no primeiro
+            acesso, sem criar senha. O e-mail do cadastro é outro? Peça à coordenação para trocar. Ela também gera um link
+            novo se a plataforma disser que o acesso está ligado a outra conta Google.
+          </p>
+        )
+      },
+      {
         question: 'Esqueci minha senha. E agora?',
         answer: (
           <p>
@@ -498,7 +509,7 @@ const SECTIONS: HelpSection[] = [
           <p>
             Em <strong>Voluntários</strong>, <strong>Novo voluntário</strong> (com o dia em que a pessoa entrou no
             núcleo, para as horas contarem); a página dela abre em seguida: <strong>Dar acesso</strong>. Sai um link de primeiro acesso (vale 7 dias) para mandar por WhatsApp ou
-            e-mail: a pessoa cria a senha e, ao entrar, assina o termo de adesão. Quem está sem termo aparece com um{' '}
+            e-mail: a pessoa cria a senha (ou entra com o Google) e, ao entrar, assina o termo de adesão. Quem está sem termo aparece com um{' '}
             <strong>!</strong> laranja na foto. Se alguém esquecer a senha, use <strong>Gerar link de acesso</strong>{' '}
             na página do voluntário.
           </p>

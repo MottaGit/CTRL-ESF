@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { DemoAccounts } from '../components/access/DemoAccounts';
+import { GoogleSignIn } from '../components/access/GoogleSignIn';
 import { BrandMark } from '../components/ui/BrandMark';
 import { Button } from '../components/ui/Button';
 import { Field, PasswordInput, TextInput } from '../components/ui/Field';
@@ -19,7 +20,7 @@ function destinationFrom(state: unknown) {
 }
 
 export function LoginPage() {
-  const { user, initializing, login } = useAuth();
+  const { user, initializing, login, startSession } = useAuth();
   const navigate = useNavigate();
   const destination = destinationFrom(useLocation().state);
 
@@ -102,6 +103,17 @@ export function LoginPage() {
           <Button type="submit" variant="primary" block loading={submitting}>
             Entrar
           </Button>
+
+          <GoogleSignIn
+            onSignedIn={(result) => {
+              startSession(result);
+              navigate(destination, { replace: true });
+            }}
+            onError={(message) => {
+              setError(message);
+              setCredentialsRefused(false);
+            }}
+          />
 
           {/* Nao ha "esqueci minha senha" por e-mail: quem gera o link novo e a coordenacao do nucleo. */}
           <div className="login__forgot">

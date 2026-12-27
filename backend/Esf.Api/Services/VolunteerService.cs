@@ -98,7 +98,7 @@ public class VolunteerService
                 v.AnonymizedAt != null,
                 _db.Users
                     .Where(u => u.VolunteerId == v.Id)
-                    .Select(u => new VolunteerAccessDto(u.Id, u.Role, u.IsActive, u.PasswordHash == "",
+                    .Select(u => new VolunteerAccessDto(u.Id, u.Role, u.IsActive, u.PasswordHash == "" && u.GoogleSubject == null,
                         _db.AccessLinks.Where(l => l.UserId == u.Id && l.UsedAt == null).Max(l => (DateTime?)l.ExpiresAt)))
                     .FirstOrDefault(),
                 // A lista nao leva bairro nem turnos: ficam na pagina do voluntario.
@@ -233,7 +233,7 @@ public class VolunteerService
     private Task<VolunteerAccessDto?> AccessOfAsync(Guid volunteerId) =>
         _db.Users.AsNoTracking()
             .Where(u => u.VolunteerId == volunteerId)
-            .Select(u => new VolunteerAccessDto(u.Id, u.Role, u.IsActive, u.PasswordHash == "",
+            .Select(u => new VolunteerAccessDto(u.Id, u.Role, u.IsActive, u.PasswordHash == "" && u.GoogleSubject == null,
                 _db.AccessLinks.Where(l => l.UserId == u.Id && l.UsedAt == null).Max(l => (DateTime?)l.ExpiresAt)))
             .FirstOrDefaultAsync();
 
@@ -320,7 +320,11 @@ public class VolunteerService
         // O e-mail e o login em toda a plataforma: nao pode repetir nem em outro nucleo.
         if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id != access.Id && u.Email.ToLower() == volunteer.Email))
             throw AppException.Conflict("Já existe um acesso com este e-mail.");
-        access.Email = volunteer.Email;
+        // Com o "Entrar com Google", quem pusesse o proprio e-mail aqui entraria no lugar da pessoa: a mesma regra do link.
+        if (_currentUser is null || AccessService.PowerProblem(_currentUser, access) is not null)
+            throw AppException.Forbidden(
+                "Este acesso tem permissões que você não tem, e o e-mail é o login dele: peça a um administrador (ou à gestão nacional, se for de lá) para trocar.");
+        access.ChangeEmail(volunteer.Email);
     }
 
     /// <summary>

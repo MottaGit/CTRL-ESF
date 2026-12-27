@@ -74,6 +74,7 @@ export type NationalPerson = G.NationalPersonDto;
 export type NationalPersonResult = G.NationalPersonResultDto;
 
 export type LoginResponse = G.LoginResponse;
+export type LoginOptions = G.LoginOptionsDto;
 
 /** Link de acesso recem-gerado: o codigo so volta nesta resposta. */
 export type AccessLink = G.AccessLinkDto;

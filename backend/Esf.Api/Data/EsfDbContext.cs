@@ -262,6 +262,7 @@ public class EsfDbContext : DbContext
             e.Property(x => x.Name).HasMaxLength(160).IsRequired();
             e.Property(x => x.Email).HasMaxLength(200).IsRequired();
             e.Property(x => x.PasswordHash).HasMaxLength(300).IsRequired();
+            e.Property(x => x.GoogleSubject).HasMaxLength(255);
             // Um e-mail, um acesso, em toda a plataforma (o login nao pergunta o nucleo).
             e.HasIndex(x => x.Email).IsUnique();
             e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);

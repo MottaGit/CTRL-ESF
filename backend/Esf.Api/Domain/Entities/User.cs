@@ -19,6 +19,15 @@ public class User
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Conta Google com que a pessoa entra, gravada na primeira vez: depois so ela serve, mesmo que o e-mail passe a ser
+    /// de outra pessoa. Um link de acesso usado ou o e-mail trocado zeram (<see cref="ChangeEmail"/>).
+    /// </summary>
+    public string? GoogleSubject { get; set; }
+
+    /// <summary>Acesso criado e ainda nao usado: sem senha e sem conta Google.</summary>
+    public bool AwaitingFirstAccess => PasswordHash.Length == 0 && GoogleSubject is null;
     public UserRole Role { get; set; } = UserRole.Usuario;
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -44,6 +53,14 @@ public class User
     /// <summary>Encerra as sessoes abertas em todos os aparelhos (senha trocada, acesso desativado).</summary>
     public void EndSessions() => SessionVersion++;
 
+    /// <summary>Troca o login. A conta Google era a do e-mail anterior: vale a do novo, no proximo "Entrar com Google".</summary>
+    public void ChangeEmail(string email)
+    {
+        if (Email == email) return;
+        Email = email;
+        GoogleSubject = null;
+    }
+
     /// <summary>Desativa o acesso e encerra as sessoes: reativar depois nao devolve as de antes.</summary>
     public void Deactivate()
     {
@@ -62,6 +79,7 @@ public class User
         IsNational = CanRecruit = false;
         Email = $"{Id:N}{AnonymizedEmailDomain}";
         PasswordHash = string.Empty;
+        GoogleSubject = null;
         VolunteerId = null;
     }
 }

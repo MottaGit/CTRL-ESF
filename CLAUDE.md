@@ -94,6 +94,11 @@ arquivo): mudou o seed, mude lá.
   `JwtTokenService.ClaimsOf`, usada nos dois lugares. Desative sempre por `Deactivate()`, nunca com `IsActive = false`
   direto. A senha mínima é `Common/PasswordRules` ↔ `frontend/src/utils/password.ts`. O link de acesso cria a senha,
   então quem o gera poderia entrar como a pessoa: permissão nova no `User` entra também em `AccessService.PowerProblem`.
+- **Entrar com o Google:** `AuthService.LoginWithGoogleAsync`, com `IGoogleIdentity` (`Services/GoogleIdentity.cs`,
+  registrado só com `GoogleLogin:ClientId`; nos testes, um falso). Nunca cria acesso: acha o `User` pelo e-mail e grava em
+  `GoogleSubject` a conta da primeira vez. Por isso o e-mail do acesso vale tanto quanto a senha: troque sempre por
+  `User.ChangeEmail` (que zera a conta Google) e depois de conferir `PowerProblem`. "Ainda não entrou" é
+  `User.AwaitingFirstAccess` (sem senha **e** sem conta Google; em consulta, escreva as duas condições), não só senha vazia.
 - **Saúde:** `/api/health` confere o banco (503 se não alcança) e é o que o `vigia.yml` chama (a cada 4 a 8 h: o
   GitHub pula agendamentos); `/` só diz que o processo está de pé.
 - **Datas:** o banco guarda em UTC e o servidor roda em UTC (que vira o dia às 21 h de Brasília). "Hoje" é
