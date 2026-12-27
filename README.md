@@ -355,8 +355,9 @@ conta usa outro contêiner (`Storage__BlobContainer`).
 O botão "Continuar com o Google" só aparece com o número do aplicativo (client ID) configurado. Para criar, no
 [Google Cloud Console](https://console.cloud.google.com), em Google Auth Platform:
 
-1. Em Branding e Audience, preencha o nome e o e-mail de contato, escolha **External** e publique o aplicativo (em
-   teste, só entra quem estiver na lista de testadores). Ele usa só nome e e-mail, então não passa por análise do Google.
+1. Em Branding e Audience, preencha o nome e o e-mail de contato e escolha **External** (Internal só deixa entrar quem é
+   da mesma organização no Google). Não acrescente escopos: o botão usa só nome, e-mail e perfil, e com eles entra
+   qualquer conta, mesmo com o aplicativo ainda em teste.
 2. Em Clients, crie um do tipo **Web application**. Em Authorized JavaScript origins, ponha o endereço do site (com
    `https://` e sem barra no fim) e, para desenvolver, `http://localhost` e `http://localhost:5173`. Não há endereço
    de redirecionamento.
