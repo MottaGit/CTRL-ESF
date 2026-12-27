@@ -3,10 +3,149 @@
    --------------------------------------------------------- */
 
 /* minmax(0, 1fr): sem isso a coluna cresce ate o texto mais comprido e a tela rola de lado no celular. */
-.home__col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.home, .home__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-content: start; }
+.home__cols { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 32px; }
+.home__lead { margin: 8px 0 0; max-width: 68ch; font-size: var(--fs-lg); line-height: 1.5; }
+.home__lead a { color: var(--accent-text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.home__lead a:hover { text-decoration-color: currentColor; }
+.home__lead .home__late { color: var(--danger); }
+/* Aviso do Inicio (termo a assinar, disponibilidade): uma linha com a acao no fim. */
+.home-notice { margin: 12px 0 0; color: var(--text-muted); }
+.home-notice .link-button { font-size: inherit; }
+.home__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.home__head a { font-size: var(--fs-sm); color: var(--accent-text); }
+
+/* Folha branca com as linhas de "Para fazer" e do diario. */
+.home-sheet { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.home-sheet__more {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.home-sheet__more:hover { background: var(--surface-hover); }
+
+/* Para fazer: tarefa e, embaixo dela, os itens de checklist da pessoa. */
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-list > li + li { border-top: 1px solid var(--border-soft); }
+/* Alinhado ao titulo da tarefa: 16 (margem) + 24 (caixinha) + 12 (vao). */
+.todo-list--steps { margin-left: 52px; border-top: 1px solid var(--border-soft); }
+.todo-list--steps .todo { padding-left: 0; }
+.todo-list--steps .todo__title { font-weight: 400; }
+.todo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 12px; padding: 0 16px; }
+.todo:hover { background: var(--surface-hover); }
+/* A linha ja tem 44px: a area de toque da caixinha nao precisa sair dela por cima e por baixo. */
+.todo .check-hit { margin: 0 -6px 0 -14px; }
+.todo__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A folha corta o que passa da borda: o contorno do foco fica para dentro. */
+.todo__main:focus-visible, .home-sheet__more:focus-visible { outline-offset: -2px; }
+.todo__title { font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
+.todo__main:hover .todo__title { text-decoration: underline; }
+.todo__where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-muted); }
+.todo__due { padding-top: 12px; font-size: var(--fs-sm); line-height: 20px; color: var(--text-muted); white-space: nowrap; }
+.todo__due--soon { color: var(--warning); font-weight: 500; }
+.todo__due--late { color: var(--danger); font-weight: 600; }
+.todo--done .todo__title { color: var(--text-muted); text-decoration: line-through; }
+.todo__undo {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.todo__undo:hover { text-decoration: underline; }
+
+/* Diario: o texto do ultimo registro e o maior da linha; nome, data e situacao ficam em volta. */
+.diary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px; }
+.diary + .diary { border-top: 1px solid var(--border); }
+.diary--photo { grid-template-columns: 176px minmax(0, 1fr); }
+.diary__photo { align-self: start; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); overflow: hidden; background: var(--track); }
+.diary__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.diary__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.diary__head .btn { flex: 0 0 auto; }
+.diary__name { min-width: 0; }
+.diary__name .row-link { font-weight: 600; }
+.diary__place { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.diary__text { margin: 12px 0 0; max-width: 62ch; font-size: var(--fs-lg); line-height: 1.5; overflow-wrap: anywhere; }
+.diary__by { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.diary__none { margin: 12px 0 0; color: var(--text-muted); }
+
+/* Tarefas do projeto: um trecho por tarefa, na cor da situacao (C3 e C4; vermelho e atraso). O texto embaixo diz o mesmo. */
+.step-strip { margin-top: 12px; }
+.step-strip__bar { display: flex; gap: 3px; max-width: 440px; margin: 0; padding: 0; list-style: none; }
+/* 8px de faixa com 24px de altura para o mouse e o dedo. */
+.step-strip__item { flex: 1 1 0; min-width: 0; padding: 8px 0; }
+.step-strip__item::before { content: ""; display: block; height: 8px; background: var(--step-todo); }
+.step-strip__item:first-child::before { border-top-left-radius: var(--radius-xs); border-bottom-left-radius: var(--radius-xs); }
+.step-strip__item:last-child::before { border-top-right-radius: var(--radius-xs); border-bottom-right-radius: var(--radius-xs); }
+.step-strip__item--done::before { background: var(--st-done-fg); }
+.step-strip__item--run::before { background: var(--st-run-fg); }
+.step-strip__item--blocked::before { background: var(--st-blocked-fg); }
+.step-strip__item--late::before { background: var(--danger); }
+.step-strip__item:hover::before { opacity: 0.75; }
+/* O nome da tarefa apontada ocupa o lugar do resumo sem mudar a altura da linha. */
+.step-strip__text { display: grid; margin: 0; font-size: var(--fs-sm); line-height: 20px; color: var(--text-muted); }
+.step-strip__text > * { grid-area: 1 / 1; }
+.step-strip__text--hover > :first-child { visibility: hidden; }
+.step-strip__late { color: var(--danger); font-weight: 500; }
+.step-strip__blocked { color: var(--st-blocked-fg); font-weight: 500; }
+
+/* Ao lado, sem caixa: quem esta sem tarefa e os aniversarios. */
+.home__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-content: start; }
+.home__side h2 { margin-bottom: 8px; font-size: var(--fs-md); }
+.home-people { list-style: none; margin: 0; padding: 0; }
+.home-people__link { display: block; padding: 4px 0; color: var(--text); }
+.home-people__link:hover { color: var(--accent-text); text-decoration: none; }
+.home-people__sub { display: block; margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.home-people__more { margin-top: 8px; }
+
+@media (max-width: 1080px) {
+  .home__cols { grid-template-columns: minmax(0, 1fr); }
+  .home__side { grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .home, .home__main { gap: 24px; }
+  .home__cols { gap: 24px; }
+  .home-notice .link-button { display: block; min-height: 44px; text-align: left; }
+  .home__head a { padding: 12px 0; margin: -12px 0; }
+  .home-people__link { padding: 8px 0; }
+  .home-people__more { min-height: 44px; }
+  .todo { padding: 0 12px; }
+  .todo-list--steps { margin-left: 48px; }
+  /* O prazo desce para baixo do titulo; o toque nele tambem abre a tarefa. */
+  .todo__due { grid-column: 2 / -1; padding: 0 0 12px; margin-top: -8px; pointer-events: none; }
+  .diary { gap: 12px; padding: 16px; }
+  .diary--photo { grid-template-columns: minmax(0, 1fr); }
+  .diary__photo { aspect-ratio: 16 / 9; }
+  .diary__head .btn { height: 44px; }
+  /* Nome do projeto com area de toque de 44px, sem mudar a altura da linha. */
+  .diary__name .row-link { padding: 14px 0; }
+}
 
 /* Primeiros passos de um nucleo novo. */
-.first-steps { margin-bottom: 22px; }
 .first-steps .panel__head { flex-wrap: wrap; row-gap: 2px; }
 .first-steps__list { list-style: none; margin: 0; padding: 4px 0; }
 .first-steps__item { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
@@ -31,15 +170,6 @@
   .first-steps__item { flex-wrap: wrap; }
   .first-steps__item .btn { margin-left: 42px; }
 }
-.home__label { margin: 0 0 8px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-.home .task-list__more { display: block; padding: 8px 16px 12px; border-top: 1px solid var(--border-soft); text-decoration: none; }
-
-.home-projects { list-style: none; margin: 0; padding: 0; }
-.home-projects__item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border-soft); }
-.home-projects__item:first-child { border-top: 0; }
-.home-projects__main { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.home-projects__main .row-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------------------------------------------------------
@@ -306,7 +436,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 4px 16px rgba(16, 24, 40, 0.12);
+  box-shadow: 0 4px 16px rgba(20, 28, 24, 0.12);
 }
 .report-bar__text { display: grid; gap: 1px; min-width: 0; }
 .report-bar__text strong { font-size: var(--fs-md); font-weight: 600; }
@@ -333,7 +463,7 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface);
     border-top: 1px solid var(--border);
-    box-shadow: 0 -2px 10px rgba(16, 24, 40, 0.05);
+    box-shadow: 0 -2px 10px rgba(20, 28, 24, 0.05);
   }
   .content { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }

@@ -261,6 +261,34 @@ export function daysFromToday(date: string) {
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
+const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+/** Dia perto de hoje pelo nome: "ontem", "hoje", "amanhã" ou o da semana (ate 6 dias, para tras ou para a frente). */
+export function nearDay(date: string) {
+  const days = daysFromToday(date);
+  if (days === -1) return 'ontem';
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'amanhã';
+  return Math.abs(days) <= 6 ? WEEKDAY_NAMES[new Date(`${date.slice(0, 10)}T00:00:00`).getDay()] : null;
+}
+
+/** Dia por extenso: "16 de dezembro", "1º de março". O ano so entra quando a data esta a mais de seis meses. */
+export function longDay(date: string) {
+  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+  // Espaco que nao quebra: o dia nao fica sozinho no fim da linha.
+  const label = `${day === 1 ? '1º' : day}\u00a0de ${MONTH_NAMES[month - 1]}`;
+  const near = year === new Date().getFullYear() || Math.abs(daysFromToday(date)) <= 183;
+  return near ? label : `${label} de ${year}`;
+}
+
+/** Hoje por extenso: "Quarta-feira, 23 de dezembro". */
+export function todayLabel() {
+  const today = new Date();
+  const weekday = today.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const day = today.getDate();
+  return `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${day === 1 ? '1º' : day} de ${MONTH_NAMES[today.getMonth()]}`;
+}
+
 /** Prazo do projeto em texto: "Faltam 45 dias (até 30/11/2026)", "Atrasado há 5 dias". */
 export function deadlineLabel(endDate: string | null, status: ProjectStatus, closedOn: string | null = null) {
   // Encerrado: o dia em que terminou (sem ele, nos encerrados antes de o campo existir, a previsao).

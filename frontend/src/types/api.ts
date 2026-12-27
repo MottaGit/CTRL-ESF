@@ -145,7 +145,7 @@ export type Activity = G.ActivityDto;
 /** Passo do checklist; pode ter quem cuida e prazo. */
 export type ChecklistItem = G.ChecklistItemDto;
 
-/** Passo de checklist da pessoa logada, no bloco "Seus itens" do Inicio. */
+/** Passo de checklist da pessoa logada, na lista "Para fazer" do Inicio. */
 export type MyChecklistItem = G.MyChecklistItemDto;
 
 /** Seguir tarefa ou projeto: estado para a pessoa logada. */
@@ -235,6 +235,7 @@ export type MyActivities = G.MyActivitiesDto;
 
 /** Um projeto da pessoa logada no Inicio. */
 export type HomeProject = G.HomeProjectDto;
+export type HomeStep = G.HomeStepDto;
 
 /** Resumo da organizacao (mostrado para a coordenacao). */
 export type OrgSummary = G.OrgSummaryDto;

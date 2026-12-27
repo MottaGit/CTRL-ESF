@@ -37,29 +37,6 @@
 .job-list__name { font-weight: 600; overflow-wrap: anywhere; }
 .job-list__meta { font-size: var(--fs-sm); color: var(--text-muted); }
 
-.stat-strip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
-}
-
-/* Uma linha so, tambem no celular (sao 3 numeros). */
-.stat {
-  padding: 16px 18px;
-  border-right: 1px solid var(--border-soft);
-  min-width: 0;
-}
-.stat:last-child { border-right: 0; }
-
-.stat__value { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -0.02em; }
-.stat__label { font-size: var(--fs-sm); color: var(--text-muted); margin-top: 2px; }
-.stat__hint { font-size: var(--fs-xs); color: var(--text-soft); margin-top: 6px; }
-.stat--alert .stat__value { color: var(--danger); }
-
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .grid-sidebar { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }

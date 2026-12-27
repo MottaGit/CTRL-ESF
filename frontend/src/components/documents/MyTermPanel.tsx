@@ -42,15 +42,12 @@ export function TermCallout({ volunteerId }: { volunteerId: string | null }) {
   return (
     <>
       {term?.pending ? (
-        <section className="term-callout" aria-label="Termo de adesão">
-          <div>
-            <strong>Assine seu termo de adesão</strong>
-            <p>A Lei do Voluntariado pede um termo assinado. Dá para ler e assinar aqui mesmo, em um minuto.</p>
-          </div>
-          <Button variant="primary" onClick={() => setOpen(true)}>
+        <p className="home-notice">
+          Falta assinar seu termo de adesão, exigido pela Lei do Voluntariado.{' '}
+          <button type="button" className="link-button" onClick={() => setOpen(true)}>
             Ler e assinar
-          </Button>
-        </section>
+          </button>
+        </p>
       ) : null}
       {open && term ? (
         <SignTermDialog

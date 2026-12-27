@@ -480,9 +480,6 @@
 
 .task-row__due { width: 96px; flex: 0 0 auto; text-align: right; font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
 .task-row__due--late { color: var(--danger); font-weight: 600; }
-/* Prazo de item do checklist numa linha ("Seus itens" do Inicio): a cor de hoje/amanha e de atraso vale aqui tambem. */
-.task-row__due.checklist__due--soon { color: var(--warning); font-weight: 500; }
-.task-row__due.checklist__due--late { color: var(--danger); font-weight: 600; }
 .task-row--done .task-row__title { color: var(--text-muted); text-decoration: line-through; }
 /* "Desfazer" da tarefa recem-concluida (fica no lugar dela ate a tela ser aberta de novo). */
 .task-row__undo {

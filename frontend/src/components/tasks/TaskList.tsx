@@ -32,7 +32,7 @@ interface Group {
  * Em aberto, por prazo: atrasadas, proximos 7 dias, depois e sem prazo. As concluidas nesta visita (before) contam
  * com o status de antes: continuam no mesmo grupo, riscadas.
  */
-export function groupByDue(activities: Activity[], before?: Map<string, Activity>): Group[] {
+function groupByDue(activities: Activity[], before?: Map<string, Activity>): Group[] {
   const asBefore = (activity: Activity) => before?.get(activity.id) ?? activity;
   const late = (activity: Activity) => isOverdue(asBefore(activity));
   const open = activities.filter((activity) => asBefore(activity).status !== 'Concluida').sort(compareOpen);
