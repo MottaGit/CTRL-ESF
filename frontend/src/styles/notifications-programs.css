@@ -261,7 +261,7 @@
   border-radius: 50%;
   background: var(--surface);
   border: 3px solid var(--pin);
-  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.3);
+  box-shadow: 0 2px 6px rgba(20, 28, 24, 0.3);
 }
 .map-pin::after {
   content: '';

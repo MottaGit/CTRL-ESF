@@ -16,25 +16,28 @@
 
 :root {
   /* superficies e texto */
-  --bg: #f5f6f8;
+  /* Cinzas com um pouco do verde da marca, em vez do cinza azulado comum. */
+  --bg: #f3f5f2;
   --surface: #ffffff;
-  --surface-soft: #f4f6f8;
-  --border: #e6e8ec;
+  --surface-soft: #f3f5f2;
+  --border: #dfe4de;
   /* Linhas entre itens de uma lista, dentro de um painel. */
-  --border-soft: #eef0f3;
-  --border-strong: #d2d7de;
-  --border-hover: #98a2b3;
+  --border-soft: #e9ede8;
+  --border-strong: #c6cec6;
+  --border-hover: #94a098;
   /* Fundo de linha ao passar o mouse (tabelas, perguntas da Ajuda) e de item concluido. */
-  --surface-hover: #f9fafb;
+  --surface-hover: #f8faf7;
   /* Trilho das barras de progresso. */
-  --track: #e8ebef;
-  --text: #1b2028;
-  --text-muted: #667085;
-  --text-soft: #8a93a2;
+  --track: #e4e9e3;
+  /* Tarefa nao iniciada na faixa do Inicio. */
+  --step-todo: #ccd3cb;
+  --text: #1a211e;
+  --text-muted: #59645e;
+  --text-soft: #7f8a83;
   /* Texto sobre fundo escuro ou colorido (botao verde, aviso, contador, visualizador de fotos). */
   --on-dark: #ffffff;
-  --on-dark-soft: #e4e7ec;
-  --on-dark-muted: #c3cad4;
+  --on-dark-soft: #e3e8e4;
+  --on-dark-muted: #c2ccc6;
 
   /* navegacao: verde bem escuro, da mesma familia da cor de acao */
   --nav-bg: #0f2b26;
@@ -56,12 +59,12 @@
   --focus: 0 0 0 3px rgba(16, 86, 74, 0.18);
 
   /* status */
-  --st-plan-bg: #eef1f4;      --st-plan-fg: #475467;
+  --st-plan-bg: #edf0ec;      --st-plan-fg: #47524c;
   --st-run-bg: #e7f0fd;       --st-run-fg: #175cd3;
   --st-pause-bg: #fdf1e3;     --st-pause-fg: #b54708;
   --st-done-bg: #e6f4ec;      --st-done-fg: #067647;
   /* Cancelado, inativo, ex-membro: apagado (contorno cinza), nao alarmante. */
-  --st-cancel-bg: transparent; --st-cancel-fg: #667085;
+  --st-cancel-bg: transparent; --st-cancel-fg: #59645e;
   --st-blocked-bg: #f4ebff;   --st-blocked-fg: #6941c6;
   --st-blocked-strong: #4a2a8a;
 
@@ -84,10 +87,10 @@
   --whatsapp: #128c4b;
 
   /* camadas: fundo atras de janelas e menus, e do visualizador de fotos */
-  --overlay: rgba(16, 24, 40, 0.42);
-  --overlay-strong: rgba(16, 24, 40, 0.6);
-  --lightbox-bg: rgba(10, 14, 20, 0.94);
-  --media-bg: #1b2028;
+  --overlay: rgba(20, 28, 24, 0.42);
+  --overlay-strong: rgba(20, 28, 24, 0.6);
+  --lightbox-bg: rgba(12, 16, 14, 0.94);
+  --media-bg: #1a211e;
 
   /* letra: so estes tamanhos (meio pixel de diferenca ninguem enxerga e deixa a hierarquia frouxa) */
   --fs-2xs: 11px;  /* contadores e etiquetas minusculas */
@@ -104,8 +107,8 @@
   --radius-sm: 6px;    /* botoes, campos, itens de lista */
   --radius: 10px;      /* cartoes, paineis, janelas */
   --radius-pill: 999px; /* selos, chips, contadores, barras de progresso */
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --shadow-card: 0 1px 2px rgba(20, 28, 24, 0.04);
+  --shadow-pop: 0 12px 32px rgba(20, 28, 24, 0.14);
 
   --sidebar-w: 240px;
   --header-h: 60px;
