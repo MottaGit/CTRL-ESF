@@ -387,7 +387,7 @@ public class NationalService
             .ToListAsync();
         return admins
             .Select(u => (u.OrganizationId,
-                new NucleoAdminDto(u.Id, u.Volunteer?.Name ?? u.Name, u.Email, u.PasswordHash.Length == 0, u.IsActive)))
+                new NucleoAdminDto(u.Id, u.Volunteer?.Name ?? u.Name, u.Email, u.AwaitingFirstAccess, u.IsActive)))
             .ToList();
     }
 
@@ -396,7 +396,7 @@ public class NationalService
             u.Volunteer?.Name ?? u.Name,
             u.Email,
             u.OrganizationId.HasValue ? nucleoNames.GetValueOrDefault(u.OrganizationId.Value) : null,
-            u.PasswordHash.Length == 0,
+            u.AwaitingFirstAccess,
             u.IsActive,
             u.Id == _currentUser.Id);
 }

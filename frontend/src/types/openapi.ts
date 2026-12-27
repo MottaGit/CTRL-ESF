@@ -488,6 +488,10 @@ export interface FollowDto {
   following: boolean;
 }
 
+export interface GoogleLoginRequest {
+  credential: string;
+}
+
 export interface GrantAccessRequest {
   role: UserRole;
 }
@@ -530,6 +534,10 @@ export interface IndicatorDto {
   createdAt: string;
   nationalIndicatorId: string | null;
   valueUpdatedAt: string | null;
+}
+
+export interface LoginOptionsDto {
+  googleClientId: string | null;
 }
 
 export interface LoginRequest {

@@ -4,6 +4,7 @@ using Esf.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Esf.Api.Controllers;
 
@@ -25,6 +26,19 @@ public class AuthController : ControllerBase
     [EnableRateLimiting(AuthService.RateLimitPolicy)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
         => Ok(await _auth.LoginAsync(request));
+
+    /// <summary>O que a tela de login oferece alem de e-mail e senha.</summary>
+    [HttpGet("options")]
+    [AllowAnonymous]
+    public ActionResult<LoginOptionsDto> LoginOptions([FromServices] IOptions<GoogleLoginOptions> google)
+        => Ok(new LoginOptionsDto(google.Value.Enabled ? google.Value.ClientId : null));
+
+    /// <summary>Entra com a conta Google de quem ja tem acesso (o e-mail e o mesmo do cadastro).</summary>
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthService.RateLimitPolicy)]
+    public async Task<ActionResult<LoginResponse>> LoginWithGoogle(GoogleLoginRequest request)
+        => Ok(await _auth.LoginWithGoogleAsync(request.Credential));
 
     [HttpGet("me")]
     [Authorize]

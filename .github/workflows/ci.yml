@@ -92,6 +92,7 @@ jobs:
             -e Seed__Enabled=true \
             -e Seed__DemoPassword=Esf@2026 \
             -e Storage__BlobConnectionString=UseDevelopmentStorage=true \
+            -e GoogleLogin__ClientId=ci.apps.googleusercontent.com \
             esf-api
           for i in $(seq 1 90); do
             if curl -fsS http://localhost:5080/api/health > /dev/null 2>&1; then

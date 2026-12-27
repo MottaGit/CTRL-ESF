@@ -25,7 +25,7 @@ public class AccessTests
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.Context(f.A.Admin);
-        var volunteers = new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), []);
+        var volunteers = new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), [], f.A.Admin);
 
         await volunteers.UpdateAsync(f.A.VolunteerId, Request("Nome Novo", "novo.a@teste.org"));
         var user = await db.Users.SingleAsync(u => u.Id == f.A.AdminUserId);

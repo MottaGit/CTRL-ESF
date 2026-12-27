@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { accessApi } from '../api/endpoints';
+import { GoogleSignIn } from '../components/access/GoogleSignIn';
 import { BrandMark } from '../components/ui/BrandMark';
 import { Button } from '../components/ui/Button';
 import { Field, PasswordInput } from '../components/ui/Field';
 import { Alert, Loading } from '../components/ui/Feedback';
 import { useAuth } from '../context/AuthContext';
-import type { AccessLinkInfo } from '../types/api';
+import type { AccessLinkInfo, LoginResponse } from '../types/api';
 import { PASSWORD_HINT, newPasswordProblem } from '../utils/password';
 
 /**
@@ -39,6 +40,13 @@ export function FirstAccessPage() {
       });
   }, [token]);
 
+  /** Outra pessoa logada neste navegador sai antes: a sessao passa a ser de quem usou o link. */
+  function enter(result: LoginResponse) {
+    logout();
+    startSession(result);
+    navigate('/', { replace: true });
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const problem = newPasswordProblem(password, confirm);
@@ -54,11 +62,7 @@ export function FirstAccessPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const result = await accessApi.use(token, password);
-      // Outra pessoa logada neste navegador sai antes: a sessao passa a ser de quem usou o link.
-      logout();
-      startSession(result);
-      navigate('/', { replace: true });
+      enter(await accessApi.use(token, password));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível criar a senha. Tente novamente.');
       setSubmitting(false);
@@ -150,6 +154,9 @@ export function FirstAccessPage() {
             <Button type="submit" variant="primary" block loading={submitting}>
               Salvar senha e entrar
             </Button>
+
+            {/* Quem usa o Google nao precisa de senha; a politica e aceita logo depois de entrar (TermsGate). */}
+            {info.firstAccess ? <GoogleSignIn onSignedIn={enter} onError={setError} /> : null}
           </form>
         )}
       </section>

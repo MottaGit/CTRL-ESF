@@ -50,20 +50,21 @@ public class AccessService
     {
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
                    ?? throw AppException.NotFound("Usuário");
-        if (PowerProblem(user) is { } problem) throw AppException.Forbidden(problem);
+        if (PowerProblem(_currentUser, user) is { } problem) throw AppException.Forbidden(problem);
         return await NewLinkAsync(userId);
     }
 
     /// <summary>
     /// Quem gera o link consegue entrar como a pessoa (basta abrir e criar a senha), entao so vale para quem nao tem
-    /// permissao que ele nao tem: perfil de administrador, candidaturas ou gestao nacional.
+    /// permissao que ele nao tem: perfil de administrador, candidaturas ou gestao nacional. Vale tambem para trocar o
+    /// e-mail do acesso, que e o login ("Entrar com Google").
     /// </summary>
-    private string? PowerProblem(User user)
+    public static string? PowerProblem(ICurrentUser current, User user)
     {
-        if (user.Id == _currentUser.Id) return null;
-        if (user.IsNational && !_currentUser.IsNational)
+        if (user.Id == current.Id) return null;
+        if (user.IsNational && !current.IsNational)
             return "Este acesso também é da gestão nacional: só ela gera o link, em Gestão nacional.";
-        if (_currentUser.IsAdmin) return null;
+        if (current.IsAdmin) return null;
         if (user.Role == UserRole.Administrador)
             return "Só outro administrador pode gerar um link novo para um administrador.";
         return user.CanRecruit ? "Só um administrador pode gerar o link de quem cuida das candidaturas." : null;
@@ -88,7 +89,7 @@ public class AccessService
         var taken = (await _db.Users.IgnoreQueryFilters().Where(u => emails.Contains(u.Email.ToLower()))
             .Select(u => u.Email.ToLower()).ToListAsync()).ToHashSet();
         // Um link novo anula os que ainda nao foram usados.
-        var waiting = users.Values.Where(u => u.PasswordHash.Length == 0).Select(u => u.Id).ToList();
+        var waiting = users.Values.Where(u => u.AwaitingFirstAccess).Select(u => u.Id).ToList();
         var unused = (await _db.AccessLinks.Where(l => waiting.Contains(l.UserId) && l.UsedAt == null).ToListAsync())
             .ToLookup(l => l.UserId);
 
@@ -138,7 +139,7 @@ public class AccessService
     private string? BatchLinkProblem(User user)
     {
         if (!user.IsActive) return "Este acesso está desativado.";
-        return user.PasswordHash.Length > 0 ? "Já usa a plataforma." : PowerProblem(user);
+        return user.AwaitingFirstAccess ? PowerProblem(_currentUser, user) : "Já usa a plataforma.";
     }
 
     /// <summary>O login e o e-mail do cadastro, em minusculas (null: cadastro sem e-mail).</summary>
@@ -215,6 +216,8 @@ public class AccessService
         user.LockedUntil = null;
         user.TermsAcceptedAt = DateTime.UtcNow;
         user.TermsVersion = PrivacyTerms.CurrentVersion;
+        // O link prova quem e a pessoa: se a conta Google dela mudou, a nova passa a valer.
+        user.GoogleSubject = null;
         // Senha nova: quem estava logado com a anterior, em qualquer aparelho, precisa entrar de novo.
         user.EndSessions();
         link.UsedAt = DateTime.UtcNow;

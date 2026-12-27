@@ -9,11 +9,14 @@ public class AuthService
 {
     private readonly EsfDbContext _db;
     private readonly JwtTokenService _tokens;
+    private readonly IGoogleIdentity? _google;
 
-    public AuthService(EsfDbContext db, JwtTokenService tokens)
+    /// <param name="google">Ausente quando o "Entrar com Google" nao esta configurado.</param>
+    public AuthService(EsfDbContext db, JwtTokenService tokens, IGoogleIdentity? google = null)
     {
         _db = db;
         _tokens = tokens;
+        _google = google;
     }
 
     /// <summary>Limite de tentativas de login de cada endereco (ver Program.cs).</summary>
@@ -38,10 +41,11 @@ public class AuthService
         // Bloqueado: nem confere a senha, para nao dar pista se ela esta certa.
         if (user.LockedUntil > DateTime.UtcNow) throw Locked(user.LockedUntil.Value);
 
-        // Acesso criado por link e ainda sem senha: a pessoa entra pelo link de primeiro acesso.
+        // Acesso criado por link e ainda sem senha: a pessoa entra pelo link de primeiro acesso (ou pelo Google).
         if (user.PasswordHash.Length == 0)
-            throw new AppException(
-                "Este acesso ainda não foi ativado. Use o link de primeiro acesso que você recebeu ou peça um novo à coordenação.",
+            throw new AppException(user.GoogleSubject is null
+                    ? "Este acesso ainda não foi ativado. Use o link de primeiro acesso que você recebeu ou peça um novo à coordenação."
+                    : "Você entra nesta plataforma pelo botão do Google e ainda não tem senha. Para criar uma, peça um link de acesso à coordenação.",
                 StatusCodes.Status401Unauthorized);
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
@@ -67,6 +71,48 @@ public class AuthService
             user.FailedLoginCount = 0;
             user.LockedUntil = null;
             await _db.SaveChangesAsync();
+        }
+
+        var (token, expiresAt) = _tokens.Create(user);
+        return new LoginResponse(token, expiresAt, Mapping.ToDto(user));
+    }
+
+    /// <summary>
+    /// "Entrar com Google": o Google confirma de quem e o e-mail, e entra quem ja tem um acesso com ele. Nao cria acesso.
+    /// Serve tambem de primeiro acesso, sem precisar do link nem de senha (a politica de privacidade e aceita na tela
+    /// seguinte). Nao passa pelo bloqueio de senha errada: aqui nao ha senha para adivinhar.
+    /// </summary>
+    public async Task<LoginResponse> LoginWithGoogleAsync(string credential)
+    {
+        if (_google is null) throw new AppException("O login com o Google não está ligado nesta plataforma.");
+
+        var account = await _google.VerifyAsync(credential)
+                      ?? throw new AppException("O Google não confirmou a sua conta. Tente de novo.", StatusCodes.Status401Unauthorized);
+
+        // Antes de entrar ainda nao se sabe o nucleo: o e-mail e unico em toda a plataforma.
+        var user = await _db.Users.IgnoreQueryFilters().Include(u => u.Volunteer)
+                       .FirstOrDefaultAsync(u => u.Email.ToLower() == account.Email)
+                   ?? throw AppException.Forbidden(
+                       $"O e-mail {account.Email} não tem acesso à plataforma. Entre com o e-mail do seu cadastro ou peça à coordenação do núcleo para dar acesso a este.");
+
+        if (!user.IsActive) throw AppException.Forbidden("Este acesso está desativado. Fale com um administrador.");
+
+        if (user.GoogleSubject is null)
+        {
+            if (!account.OwnsEmail)
+                throw AppException.Forbidden("A sua conta Google usa um e-mail de outro serviço. Entre com e-mail e senha.");
+
+            // Primeiro acesso pelo Google: o link que ainda nao foi usado nao vale mais (ele criaria uma senha).
+            if (user.AwaitingFirstAccess)
+                _db.AccessLinks.RemoveRange(await _db.AccessLinks.IgnoreQueryFilters()
+                    .Where(l => l.UserId == user.Id && l.UsedAt == null).ToListAsync());
+            user.GoogleSubject = account.Subject;
+            await _db.SaveChangesAsync();
+        }
+        else if (user.GoogleSubject != account.Subject)
+        {
+            // Mesmo e-mail, outra conta: o endereco pode ter passado para outra pessoa.
+            throw AppException.Forbidden("Este acesso está ligado a outra conta Google. Peça um link de acesso novo à coordenação do seu núcleo.");
         }
 
         var (token, expiresAt) = _tokens.Create(user);
@@ -109,6 +155,8 @@ public class AuthService
         var user = await _db.Users.Include(u => u.Volunteer).FirstOrDefaultAsync(u => u.Id == userId)
                    ?? throw AppException.NotFound("Usuário");
 
+        if (user.PasswordHash.Length == 0)
+            throw new AppException("Você entra pelo Google e ainda não tem senha. Para criar uma, peça um link de acesso à coordenação do seu núcleo.");
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
             throw new AppException("A senha atual não confere.");
 

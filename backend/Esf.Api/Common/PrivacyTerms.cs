@@ -6,5 +6,5 @@ namespace Esf.Api.Common;
 /// </summary>
 public static class PrivacyTerms
 {
-    public const string CurrentVersion = "2026-12-24";
+    public const string CurrentVersion = "2026-12-26";
 }

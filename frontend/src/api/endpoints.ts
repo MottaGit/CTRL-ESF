@@ -40,6 +40,7 @@ import type {
   ExportSpreadsheetPayload,
   ImportResult,
   Indicator,
+  LoginOptions,
   LoginResponse,
   Mentionable,
   NationalIndicator,
@@ -107,6 +108,10 @@ export const authApi = {
       body: { email, password },
       skipAuthRedirect: true
     }),
+  /** O que a tela de login oferece alem de e-mail e senha. */
+  loginOptions: () => http.request<LoginOptions>('/api/auth/options', { skipAuthRedirect: true }),
+  loginWithGoogle: (credential: string) =>
+    http.request<LoginResponse>('/api/auth/google', { method: 'POST', body: { credential }, skipAuthRedirect: true }),
   me: () => http.request<User>('/api/auth/me'),
   acceptTerms: () => http.request<User>('/api/auth/accept-terms', { method: 'POST' }),
   changePassword: (currentPassword: string, newPassword: string) =>

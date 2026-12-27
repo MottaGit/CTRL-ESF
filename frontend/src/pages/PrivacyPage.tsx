@@ -8,7 +8,7 @@ import type { OrganizationContact } from '../types/api';
  * Versao do texto abaixo. Ao mudar o conteudo, atualize tambem PrivacyTerms.CurrentVersion na API: todos
  * recebem o pedido de aceite de novo.
  */
-export const PRIVACY_VERSION_LABEL = '24 de dezembro de 2026';
+export const PRIVACY_VERSION_LABEL = '26 de dezembro de 2026';
 
 /** Politica de privacidade e termos de uso, abertos a qualquer pessoa (link na tela de login). */
 export function PrivacyPage() {
@@ -62,8 +62,8 @@ function PrivacyContent({ nucleos }: { nucleos: OrganizationContact[] }) {
       <h2>2. Quais dados guardamos</h2>
       <ul>
         <li>
-          <strong>De quem tem acesso:</strong> nome, e-mail, perfil de acesso, a data em que aceitou estes termos e o
-          registro das alterações que fez na plataforma.
+          <strong>De quem tem acesso:</strong> nome, e-mail, perfil de acesso, a data em que aceitou estes termos, o
+          registro das alterações que fez na plataforma e, para quem entra com o Google, o número que identifica a conta.
         </li>
         <li>
           <strong>De voluntários:</strong> nome, e-mail, telefone, setor, habilidades, dia e mês do aniversário, foto,
@@ -133,6 +133,12 @@ function PrivacyContent({ nucleos }: { nucleos: OrganizationContact[] }) {
         plataforma no ar tratam os dados apenas em nome da organização. Para achar um endereço ou um bairro no mapa, só
         o texto procurado é enviado ao OpenStreetMap, sem o nome de ninguém. As imagens do mapa também vêm de lá, então
         esse serviço recebe o endereço de internet (IP) de quem abre um mapa e a região vista.
+      </p>
+      <p>
+        Quando a tela de entrada mostra o botão do Google, ele é carregado de lá: o Google recebe o endereço de internet
+        (IP) de quem abre a tela e, se a pessoa entrar por ele, sabe que ela usou a plataforma. Do Google recebemos o nome,
+        o e-mail, a foto e o número da conta, e guardamos só o número. Nada do que está na plataforma é enviado a ele por
+        esse botão, e quem preferir entra com e-mail e senha.
       </p>
       <p>
         O núcleo pode ligar a plataforma ao seu Google Drive. Quando liga, uma cópia das fotos, dos documentos e dos

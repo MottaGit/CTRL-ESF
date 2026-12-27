@@ -50,6 +50,10 @@ if (builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOpti
     builder.Services.AddSingleton<IFileBlobs, AzureFileBlobs>();
 builder.Services.AddHostedService<StoredFileWorker>();
 builder.Services.AddScoped<AuthService>();
+// "Entrar com Google": so com o aplicativo do Google configurado; sem ele, a tela mostra apenas e-mail e senha.
+builder.Services.Configure<GoogleLoginOptions>(builder.Configuration.GetSection(GoogleLoginOptions.SectionName));
+if (builder.Configuration.GetSection(GoogleLoginOptions.SectionName).Get<GoogleLoginOptions>()?.Enabled == true)
+    builder.Services.AddSingleton<IGoogleIdentity, GoogleIdentity>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<ProjectService>();
