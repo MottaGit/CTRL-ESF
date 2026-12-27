@@ -51,8 +51,14 @@ acesso liberado pelo núcleo.
   caracteres). A coordenação dá o acesso um a um, na página do voluntário, ou em lote, em Configurações › Acessos ›
   Acesso em lote: escolhe as pessoas e sai um link para cada, com o motivo ao lado de quem ficou sem (sem e-mail,
   e-mail já usado). O perfil de administrador só se dá um a um, e ninguém gera link para um acesso com mais permissão
-  que o próprio (administrador, candidaturas ou gestão nacional), porque com o link se cria a senha. Desativar o
-  acesso, trocar a senha ou mudar o perfil vale na hora, em todos os aparelhos.
+  que o próprio (administrador, candidaturas ou gestão nacional), porque com o link se cria a senha; a mesma regra
+  vale para trocar o e-mail de um acesso, que é o login. Desativar o acesso, trocar a senha ou mudar o perfil vale na
+  hora, em todos os aparelhos.
+- **Entrar com o Google:** opcional, ao lado do e-mail e senha na tela de entrada e no link de primeiro acesso. Entra
+  só quem a coordenação já deu acesso, pelo mesmo e-mail do cadastro; ninguém ganha conta sozinho. Serve de primeiro
+  acesso, sem criar senha (a política é aceita em seguida). O e-mail precisa ser um Gmail ou de um domínio no Google
+  Workspace. A primeira conta Google usada fica ligada ao acesso: outra com o mesmo e-mail é recusada até a pessoa usar
+  um link novo ou o e-mail do cadastro mudar.
 - **Inscrição de voluntários:** um link contínuo por núcleo (`/inscricao/{código}`), sem data de fim: a equipe só
   pausa, retoma ou troca o link (o antigo deixa de funcionar). O formulário tem seis passos: contato, formação
   (do ensino médio ao doutorado) e bairro; até duas das oito frentes em ordem de preferência, horas por semana, turnos
@@ -267,6 +273,10 @@ hora.
 ativo, o perfil e o núcleo vêm do banco. Cada usuário tem um número de sessão que muda ao trocar a senha ou desativar o
 acesso, e o token com o número antigo deixa de valer. Custo: uma consulta pela chave primária em cada pedido.
 
+**O Google só confirma quem é a pessoa.** O botão devolve uma credencial assinada pelo Google; a API confere a assinatura
+e o aplicativo, acha o acesso pelo e-mail e emite o mesmo JWT do login com senha. O que fica guardado é o número da conta
+Google, não só o e-mail, que pode mudar de dono. Custo: a tela de entrada carrega um script do Google.
+
 **A consulta funciona sem internet.** Quem visita uma obra nem sempre tem sinal. Um service worker guarda o aplicativo e
 as últimas respostas, e uma faixa avisa que os dados são de uma cópia. Custo: alterações continuam exigindo conexão.
 
@@ -341,6 +351,23 @@ az containerapp update -g $RG -n esf-api --set-env-vars Storage__BlobServiceUrl=
 A última linha liga: os arquivos que estão no banco passam sozinhos para o Blob. Depois disso, não a desfaça nem volte
 para uma versão da API anterior a esta: os arquivos que já saíram do banco deixariam de abrir. Um banco novo na mesma
 conta usa outro contêiner (`Storage__BlobContainer`).
+
+O botão "Continuar com o Google" só aparece com o número do aplicativo (client ID) configurado. Para criar, no
+[Google Cloud Console](https://console.cloud.google.com), em Google Auth Platform:
+
+1. Em Branding e Audience, preencha o nome e o e-mail de contato, escolha **External** e publique o aplicativo (em
+   teste, só entra quem estiver na lista de testadores). Ele usa só nome e e-mail, então não passa por análise do Google.
+2. Em Clients, crie um do tipo **Web application**. Em Authorized JavaScript origins, ponha o endereço do site (com
+   `https://` e sem barra no fim) e, para desenvolver, `http://localhost` e `http://localhost:5173`. Não há endereço
+   de redirecionamento.
+3. Copie o Client ID. Ele é público, vai para a tela; o "client secret" não é usado.
+
+```bash
+az containerapp update -g rg-ctrl-esf -n esf-api --set-env-vars GoogleLogin__ClientId=NUMERO.apps.googleusercontent.com
+```
+
+Para desligar, tire a variável (`--remove-env-vars GoogleLogin__ClientId`): quem entrava só pelo Google passa a precisar
+de um link de acesso para criar a senha.
 
 Configuração única, no Cloud Shell do portal do Azure (login por OIDC, sem senha guardada no GitHub):
 
