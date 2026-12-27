@@ -527,7 +527,8 @@ export function TasksPage() {
             ) : null}
           </p>
         </div>
-        <div className="page-head__actions">
+        {/* No computador ja ha um "Nova tarefa" no topo, logo acima; aqui ele so aparece no celular. */}
+        <div className="page-head__actions page-head__actions--phone">
           <Button variant="primary" icon={<IconPlus size={15} />} onClick={() => setCreating({})}>
             Nova tarefa
           </Button>
