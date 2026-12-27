@@ -516,6 +516,26 @@ export interface HomeProjectDto {
   progress: number;
   lastUpdateAt: string | null;
   tasks: number;
+  programName: string | null;
+  district: string | null;
+  city: string | null;
+  endDateForecast: string | null;
+  lastUpdate: HomeUpdateDto | null;
+  steps: HomeStepDto[];
+}
+
+export interface HomeStepDto {
+  id: string;
+  title: string;
+  status: ActivityStatus;
+  isLate: boolean;
+}
+
+export interface HomeUpdateDto {
+  text: string;
+  authorName: string | null;
+  day: string;
+  photoUrl: string | null;
 }
 
 export interface IdleVolunteerDto {

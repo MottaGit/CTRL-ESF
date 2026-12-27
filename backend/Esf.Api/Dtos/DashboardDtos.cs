@@ -33,8 +33,22 @@ public record HomeProjectDto(
     int Progress,
     // Ultimo relato de andamento (null: nunca houve).
     DateTime? LastUpdateAt,
-    // Quantas tarefas o projeto tem (sem nenhuma, a tela mostra "sem tarefas" no lugar da barra em 0%).
-    int Tasks);
+    // Quantas tarefas o projeto tem.
+    int Tasks,
+    string? ProgramName,
+    string? District,
+    string? City,
+    DateOnly? EndDateForecast,
+    // Registro que aparece primeiro na aba Andamento (null: nunca houve).
+    HomeUpdateDto? LastUpdate,
+    // Tarefas do projeto na ordem da faixa: concluidas primeiro, depois as em aberto por prazo.
+    IReadOnlyList<HomeStepDto> Steps);
+
+/// <summary>Ultimo registro de andamento do projeto no Inicio: o texto sem formatacao (cortado) e a primeira foto.</summary>
+public record HomeUpdateDto(string Text, string? AuthorName, DateOnly Day, string? PhotoUrl);
+
+/// <summary>Tarefa do projeto na faixa do Inicio: um trecho por tarefa.</summary>
+public record HomeStepDto(Guid Id, string Title, ActivityStatus Status, bool IsLate);
 
 /// <summary>Resumo da organizacao (a tela mostra para a coordenacao).</summary>
 public record OrgSummaryDto(

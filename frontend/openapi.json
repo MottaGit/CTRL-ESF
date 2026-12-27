@@ -10635,6 +10635,81 @@
           "tasks": {
             "type": "integer",
             "format": "int32"
+          },
+          "programName": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDateForecast": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lastUpdate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HomeUpdateDto"
+              }
+            ],
+            "nullable": true
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeStepDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HomeStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityStatus"
+              }
+            ]
+          },
+          "isLate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HomeUpdateDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
