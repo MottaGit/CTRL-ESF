@@ -2,9 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { registerServiceWorker } from './offline/offline';
+import { startTheme } from './utils/theme';
 import './styles/globals.css';
 
 registerServiceWorker();
+startTheme();
 
 // As telas carregam sob demanda (App.tsx). Depois de um deploy, uma aba aberta com a versao anterior pode pedir o
 // arquivo de uma tela que nao existe mais: recarrega para pegar a versao nova (no maximo uma vez por minuto, para nao

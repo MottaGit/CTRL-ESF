@@ -64,15 +64,15 @@
   white-space: nowrap;
   transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
-.btn:hover { background: var(--surface-soft); }
+.btn:hover { background: var(--hover); }
 .btn:focus-visible { box-shadow: var(--focus); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
 .btn--ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
-.btn--ghost:hover { background: var(--surface-soft); color: var(--text); }
+.btn--ghost:hover { background: var(--hover); color: var(--text); }
 
 .btn--danger { border-color: var(--border-strong); color: var(--danger); }
 .btn--danger:hover { background: var(--danger-bg); border-color: var(--danger-border); }
@@ -165,7 +165,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.volunteer-pick__item:hover { background: var(--surface-soft); }
+.volunteer-pick__item:hover { background: var(--hover); }
 .volunteer-pick__item:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .volunteer-pick__item.is-selected { background: var(--accent-soft); border-color: var(--accent); }
 .volunteer-pick__text { display: grid; flex: 1 1 auto; min-width: 0; }
@@ -435,7 +435,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   overflow-wrap: anywhere;
   cursor: text;
 }
-.inline-edit:hover:not(:disabled) { background: var(--surface-soft); }
+.inline-edit:hover:not(:disabled) { background: var(--hover); }
 .inline-edit:focus-visible { outline: none; box-shadow: var(--focus); }
 .inline-edit:disabled { cursor: default; }
 .inline-edit--empty { color: var(--text-muted); }
@@ -511,7 +511,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   padding: 0 8px;
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--label) 16%, var(--surface));
-  color: color-mix(in srgb, var(--label) 70%, var(--text));
+  color: color-mix(in srgb, var(--label) var(--label-ink), var(--text));
   font-size: var(--fs-xs);
   font-weight: 500;
   white-space: nowrap;
@@ -615,7 +615,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-pop);
   box-shadow: var(--shadow-pop);
 }
 .tag-pop--end { left: auto; right: 0; }
@@ -636,7 +636,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   color: var(--text-muted);
   cursor: pointer;
 }
-.tag-pop__icon:hover { background: var(--surface-soft); color: var(--text); }
+.tag-pop__icon:hover { background: var(--hover); color: var(--text); }
 .tag-pop__icon:focus-visible { outline: none; box-shadow: var(--focus); }
 .tag-pop__search { min-height: 32px; }
 .tag-pop__list { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; display: grid; gap: 4px; }
@@ -666,7 +666,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
   background: var(--surface);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 .tag-pop__check.is-on { border-color: var(--accent); background: var(--accent); }
 /* Faixa larga da etiqueta com o nome (no painel e na previa de criar e editar). */
@@ -679,7 +679,7 @@ input[type="password"] { font-family: -apple-system, BlinkMacSystemFont, "Segoe 
   padding: 0 12px;
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--label) 20%, var(--surface));
-  color: color-mix(in srgb, var(--label) 72%, var(--text));
+  color: color-mix(in srgb, var(--label) var(--label-ink), var(--text));
   font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;

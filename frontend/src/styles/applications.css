@@ -6,25 +6,25 @@
 /* ---------- Faixa escura do topo (formulario e acompanhamento) ---------- */
 
 .apply { background: var(--bg); }
-.apply-top { background: var(--nav-bg); color: var(--nav-text-active); }
+.apply-top { background: var(--brand-bg); color: var(--brand-text-strong); }
 .apply-top__inner { max-width: 1080px; margin: 0 auto; padding: 24px 32px 32px; }
-.apply-top__brand { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--nav-text); }
-.apply-top__brand strong { color: var(--nav-text-active); font-weight: 500; }
+.apply-top__brand { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--brand-text); }
+.apply-top__brand strong { color: var(--brand-text-strong); font-weight: 500; }
 .apply-top__brand .sidebar__mark { width: 28px; height: 28px; }
 
 .apply-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: end; margin-top: 24px; }
-.apply-intro h1, .status-hero h1 { font-size: var(--fs-2xl); color: var(--nav-text-active); margin: 0 0 8px; }
+.apply-intro h1, .status-hero h1 { font-size: var(--fs-2xl); color: var(--brand-text-strong); margin: 0 0 8px; }
 .apply-intro__lead { color: var(--on-dark-soft); font-size: var(--fs-lg); margin: 0; }
 .apply-intro__note { color: var(--on-dark-muted); font-size: var(--fs-sm); margin: 12px 0 0; max-width: 560px; }
 .apply-intro__flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .apply-intro__flow li {
-  background: var(--nav-hover);
+  background: var(--brand-hover);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-size: var(--fs-xs);
   color: var(--on-dark-soft);
 }
-.apply-intro__flow strong { display: block; color: var(--nav-text-active); font-weight: 600; }
+.apply-intro__flow strong { display: block; color: var(--brand-text-strong); font-weight: 600; }
 
 /* ---------- Formulario: passos a esquerda, cartao do passo a direita ---------- */
 
@@ -73,7 +73,7 @@
   font-weight: 600;
   color: var(--text-muted);
 }
-.apply-steps__item--current .apply-steps__mark { border-color: var(--accent); background: var(--accent); color: var(--on-dark); }
+.apply-steps__item--current .apply-steps__mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .apply-steps__item--done .apply-steps__mark { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
 .apply-steps__saved { margin: 16px 12px 0; font-size: var(--fs-xs); color: var(--text-muted); }
 
@@ -197,10 +197,10 @@
 .apply-skill__level { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
 .apply-skill--l1, .apply-skill--l2 { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .apply-skill--l1 .apply-skill__level, .apply-skill--l2 .apply-skill__level { color: var(--accent-text); font-weight: 500; }
-.apply-skill--l3, .apply-skill--l3:hover { border-color: var(--accent); background: var(--accent); color: var(--on-dark); }
-.apply-skill--l3 .apply-skill__level { color: var(--on-dark); font-weight: 500; }
-.apply-skill--l3 .apply-meter i { background: rgba(255, 255, 255, 0.3); }
-.apply-skill--l3 .apply-meter .apply-meter__on { background: var(--on-dark); }
+.apply-skill--l3, .apply-skill--l3:hover { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.apply-skill--l3 .apply-skill__level { color: var(--on-accent); font-weight: 500; }
+.apply-skill--l3 .apply-meter i { background: color-mix(in srgb, var(--on-accent) 30%, transparent); }
+.apply-skill--l3 .apply-meter .apply-meter__on { background: var(--on-accent); }
 
 /* Passo 4: lideranca, uma opcao por linha dentro de um bloco (escolha unica). */
 .apply-options { display: grid; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); overflow: hidden; max-width: 640px; }
@@ -281,7 +281,7 @@
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--label) 14%, var(--surface));
-  color: var(--label);
+  color: color-mix(in srgb, var(--label) var(--tone-ink), var(--text));
 }
 .apply-cause__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .apply-cause__text strong { font-size: var(--fs-md); font-weight: 600; }
@@ -295,7 +295,7 @@
   padding: 0 4px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--on-dark);
+  color: var(--on-accent);
   font-size: var(--fs-xs);
   font-weight: 600;
   display: inline-flex;
@@ -348,22 +348,22 @@
   gap: 16px;
   padding: 8px 8px 8px 16px;
   border-radius: var(--radius-sm);
-  background: var(--nav-hover);
+  background: var(--brand-hover);
   font-size: var(--fs-sm);
   color: var(--on-dark-muted);
 }
-.status-code strong { color: var(--nav-text-active); font-weight: 600; letter-spacing: 0.04em; }
+.status-code strong { color: var(--brand-text-strong); font-weight: 600; letter-spacing: 0.04em; }
 .status-code__copy {
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--nav-text-active);
+  color: var(--brand-text-strong);
   font-size: var(--fs-sm);
   cursor: pointer;
 }
-.status-code__copy:hover { background: var(--nav-hover); }
+.status-code__copy:hover { background: var(--brand-hover); }
 
 .status-main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 32px 32px 48px; }
 .status-sent { margin-bottom: 24px; }
@@ -406,7 +406,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--on-dark);
+  color: var(--on-accent);
 }
 .status-step--done .status-step__mark { border-color: var(--st-done-fg); background: var(--st-done-fg); }
 .status-step--now .status-step__mark { border-color: var(--st-run-fg); }
@@ -437,8 +437,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--nav-accent);
-  color: var(--nav-bg);
+  background: var(--brand-accent);
+  color: var(--brand-bg);
   font-size: var(--fs-2xs);
   font-weight: 600;
   display: inline-flex;

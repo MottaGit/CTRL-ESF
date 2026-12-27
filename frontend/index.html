@@ -15,7 +15,18 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f3f5f2" />
+    <script>
+      // Tema claro ou escuro antes do primeiro desenho, para a tela nao piscar branca. A regra toda, com a troca, fica
+      // em src/utils/theme.ts: mudou la, mude aqui.
+      (function () {
+        var choice = null;
+        try { choice = localStorage.getItem('esf.tema'); } catch (e) { /* sem armazenamento: vale o do aparelho */ }
+        var dark = choice === 'escuro' || (choice !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#121614' : '#f3f5f2';
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="CtrlESF" />

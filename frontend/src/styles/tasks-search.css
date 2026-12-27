@@ -23,7 +23,7 @@
   color: var(--text-soft);
   cursor: pointer;
 }
-.extras__remove:hover { background: var(--surface-soft); color: var(--text); }
+.extras__remove:hover { background: var(--hover); color: var(--text); }
 .extras__remove--danger:hover { background: var(--danger-bg); color: var(--danger); }
 .checklist__removed { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 4px 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .checklist__edit { flex: 1; min-width: 0; }
@@ -255,7 +255,7 @@
   list-style: none;
   margin: 0;
   padding: 4px;
-  background: var(--surface);
+  background: var(--surface-pop);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-pop);
@@ -294,7 +294,7 @@
   right: 8px;
   font: inherit;
   font-size: var(--fs-2xs);
-  color: var(--text-soft);
+  color: var(--text-muted);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
   padding: 1px 5px;
@@ -309,7 +309,7 @@
   max-height: min(70vh, 560px);
   overflow-y: auto;
   padding: 6px;
-  background: var(--surface);
+  background: var(--surface-pop);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -632,7 +632,7 @@
 }
 .calendar__date:hover { background: var(--surface-hover); }
 .calendar__date-week { color: var(--text-muted); font-weight: 400; }
-.calendar__day--today .calendar__date { background: var(--accent); color: var(--on-dark); font-weight: 600; }
+.calendar__day--today .calendar__date { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .calendar__day--today .calendar__date-week { color: inherit; }
 .calendar__add {
   display: grid;
@@ -695,7 +695,7 @@
 .cal-chip--dragging { opacity: 0.4; }
 /* Inicio ou fim de projeto (Agenda): borda e icone da cor do projeto. */
 .cal-chip--project { border-left-color: var(--program-color); background: var(--surface-soft); }
-.cal-chip--project svg { flex-shrink: 0; color: var(--program-color); }
+.cal-chip--project svg { flex-shrink: 0; color: color-mix(in srgb, var(--program-color) var(--tone-ink), var(--text)); }
 .cal-chip--project.cal-chip--late { border-left-color: var(--danger); }
 .cal-chip--overlay { box-shadow: var(--shadow-pop); cursor: grabbing; max-width: 220px; }
 

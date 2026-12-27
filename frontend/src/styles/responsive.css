@@ -20,6 +20,8 @@
   /* Sombra so aberto: fechado, ela vazava na borda esquerda da tela. */
   .sidebar--open { transform: translateX(0); box-shadow: var(--shadow-pop); }
 
+  .nav-item { min-height: 44px; }
+
   .sidebar__toggle { display: grid; }
 
   .scrim {

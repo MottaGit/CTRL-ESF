@@ -1,8 +1,9 @@
 /* =========================================================
    ESF - Plataforma de gestao de projetos
-   Sistema visual: superficies claras, uma cor de acao,
+   Sistema visual: superficies neutras, uma cor de acao,
    hierarquia feita com espaco; vermelho so para problema
-   (atraso, erro, exclusao).
+   (atraso, erro, exclusao). Tema claro no :root e escuro
+   logo abaixo, com os mesmos nomes de token.
    ========================================================= */
 
 /* Inter (licenca OFL, ver fonts/OFL.txt): a mesma letra no Windows, no Android e no iPhone. */
@@ -15,11 +16,17 @@
 }
 
 :root {
+  color-scheme: light;
+
   /* superficies e texto */
   /* Cinzas com um pouco do verde da marca, em vez do cinza azulado comum. */
   --bg: #f3f5f2;
   --surface: #ffffff;
   --surface-soft: #f3f5f2;
+  /* O que abre por cima da pagina: janela, menu, lista suspensa. */
+  --surface-pop: #ffffff;
+  /* Branco nos dois temas: atras de logo e do pino do mapa, que tem cor propria. */
+  --paper: #ffffff;
   --border: #dfe4de;
   /* Linhas entre itens de uma lista, dentro de um painel. */
   --border-soft: #e9ede8;
@@ -27,6 +34,8 @@
   --border-hover: #94a098;
   /* Fundo de linha ao passar o mouse (tabelas, perguntas da Ajuda) e de item concluido. */
   --surface-hover: #f8faf7;
+  /* Mouse em cima de botao, item de menu e linha clicavel: um veu, que serve em qualquer fundo. */
+  --hover: rgba(20, 28, 24, 0.05);
   /* Trilho das barras de progresso. */
   --track: #e4e9e3;
   /* Tarefa nao iniciada na faixa do Inicio. */
@@ -34,20 +43,21 @@
   --text: #1a211e;
   --text-muted: #59645e;
   --text-soft: #7f8a83;
-  /* Texto sobre fundo escuro ou colorido (botao verde, aviso, contador, visualizador de fotos). */
+  /* Texto sobre fundo que e escuro nos dois temas (painel verde, aviso de baixo, visualizador de fotos). */
   --on-dark: #ffffff;
   --on-dark-soft: #e3e8e4;
   --on-dark-muted: #c2ccc6;
 
-  /* navegacao: verde bem escuro, da mesma familia da cor de acao */
-  --nav-bg: #0f2b26;
-  --nav-text: #b7cbc5;
-  --nav-text-soft: #8eaaa2;
-  --nav-text-active: #ffffff;
-  --nav-hover: rgba(255, 255, 255, 0.07);
-  --nav-active: rgba(255, 255, 255, 0.12);
-  /* Traco do item marcado no menu e marcadores do login. */
-  --nav-accent: #48a58f;
+  /* painel da marca (login, topo das paginas publicas): verde bem escuro, da mesma familia da cor de acao */
+  --brand-bg: #0f2b26;
+  --brand-text: #b7cbc5;
+  --brand-text-strong: #ffffff;
+  --brand-hover: rgba(255, 255, 255, 0.07);
+  /* Marcadores do login e contador do menu. */
+  --brand-accent: #48a58f;
+  /* aviso que sobe no canto da tela */
+  --toast-bg: #0f2b26;
+  --toast-error-bg: #7a1c14;
 
   /* cor de acao */
   --accent: #10564a;
@@ -56,6 +66,9 @@
   --accent-soft-hover: #dcebe6;
   --accent-border: #cfe2dd;
   --accent-text: #0b4f43;
+  /* Texto em cima da cor de acao cheia (botao principal) e das cores de status e alerta cheias (contador do sininho). */
+  --on-accent: #ffffff;
+  --on-alert: #ffffff;
   --focus: 0 0 0 3px rgba(16, 86, 74, 0.18);
 
   /* status */
@@ -85,6 +98,10 @@
   --celebrate-row: #fef8fc;
   --celebrate-row-hover: #fcf0f8;
   --whatsapp: #128c4b;
+  /* Cores que o nucleo escolhe (etiqueta, setor, programa): quanto da cor vai para o texto e para o icone; o resto e a
+     cor do texto, para dar leitura. */
+  --label-ink: 70%;
+  --tone-ink: 100%;
 
   /* camadas: fundo atras de janelas e menus, e do visualizador de fotos */
   --overlay: rgba(20, 28, 24, 0.42);
@@ -108,11 +125,84 @@
   --radius: 10px;      /* cartoes, paineis, janelas */
   --radius-pill: 999px; /* selos, chips, contadores, barras de progresso */
   --shadow-card: 0 1px 2px rgba(20, 28, 24, 0.04);
+  --shadow-bar: 0 4px 16px rgba(20, 28, 24, 0.12);
   --shadow-pop: 0 12px 32px rgba(20, 28, 24, 0.14);
 
-  --sidebar-w: 240px;
+  --sidebar-w: 208px;
   --header-h: 60px;
   --content-max: 1360px;
+}
+
+/* ---------------------------------------------------------
+   Tema escuro (utils/theme.ts poe data-theme no <html>)
+   Quanto mais perto de quem usa, mais claro: pagina, cartao, janela. A cor de acao clareia e o texto em cima dela
+   escurece. So na tela: impresso, sai sempre o claro.
+   --------------------------------------------------------- */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: #121614;
+    --surface: #1b201e;
+    --surface-soft: #161a18;
+    --surface-pop: #232927;
+    --border: #313936;
+    --border-soft: #272e2b;
+    --border-strong: #46504b;
+    --border-hover: #6b7771;
+    --surface-hover: #212725;
+    --hover: rgba(255, 255, 255, 0.06);
+    --track: #2e3633;
+    --step-todo: #46504b;
+    --text: #e4e9e6;
+    --text-muted: #a3aea8;
+    --text-soft: #7f8b85;
+
+    --brand-bg: #12302a;
+    --toast-bg: #1f4a40;
+
+    --accent: #5bb8a2;
+    --accent-hover: #74c8b4;
+    --accent-soft: #1c3a33;
+    --accent-soft-hover: #234840;
+    --accent-border: #2f5a4f;
+    --accent-text: #85d0be;
+    --on-accent: #08211b;
+    --on-alert: #1d0f0c;
+    --focus: 0 0 0 3px rgba(91, 184, 162, 0.32);
+
+    --st-plan-bg: #2b322f;      --st-plan-fg: #b6c0ba;
+    --st-run-bg: #1a2d49;       --st-run-fg: #8ab8f5;
+    --st-pause-bg: #3b2917;     --st-pause-fg: #eeb07a;
+    --st-done-bg: #17362a;      --st-done-fg: #6cc796;
+    --st-cancel-fg: #a3aea8;
+    --st-blocked-bg: #2f2547;   --st-blocked-fg: #bfa6f2;
+    --st-blocked-strong: #d9c9fa;
+
+    --danger: #f1978d;
+    --danger-bg: #3d2220;
+    --danger-soft: #2a1d1b;
+    --danger-border: #6a3631;
+    --danger-strong: #f9c7c1;
+    --warning: #eeb07a;
+    --warning-bg: #35281a;
+    --warning-border: #5f4a2a;
+    --warning-strong: #f3d3aa;
+    --celebrate-bg: #3b2132;
+    --celebrate-fg: #eda3cd;
+    --celebrate-row: #241d21;
+    --celebrate-row-hover: #2c2228;
+    --whatsapp: #5fc78c;
+    --label-ink: 45%;
+    --tone-ink: 60%;
+
+    --overlay: rgba(0, 0, 0, 0.6);
+    --overlay-strong: rgba(0, 0, 0, 0.7);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-bar: 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
 }
 
 * { box-sizing: border-box; }
