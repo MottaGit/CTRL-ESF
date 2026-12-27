@@ -602,19 +602,14 @@ export function AvailabilityCallout({ volunteerId }: { volunteerId: string | nul
   return (
     <>
       {never || isStale(availability.updatedAt) ? (
-        <section className="term-callout" aria-label="Disponibilidade para visitas">
-          <div>
-            <strong>{never ? 'Quando você costuma estar livre?' : 'Seus turnos livres ainda valem?'}</strong>
-            <p>
-              {never
-                ? 'Marque o bairro onde mora, como se desloca e os turnos livres da semana. A coordenação usa isso para combinar as visitas às obras.'
-                : `Você atualizou em ${formatDate(availability.updatedAt)}. Se o horário mudou, confira a grade.`}
-            </p>
-          </div>
-          <Button variant="primary" onClick={() => setOpen(true)}>
+        <p className="home-notice">
+          {never
+            ? 'Falta dizer seu bairro e os turnos em que você está livre, para combinar as visitas às obras.'
+            : `Seus turnos livres ainda valem? Você atualizou em ${formatDate(availability.updatedAt)}.`}{' '}
+          <button type="button" className="link-button" onClick={() => setOpen(true)}>
             {never ? 'Preencher' : 'Conferir'}
-          </Button>
-        </section>
+          </button>
+        </p>
       ) : null}
       {open ? (
         <AvailabilityModal

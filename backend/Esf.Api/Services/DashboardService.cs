@@ -18,6 +18,9 @@ public class DashboardService
     /// <summary>Limite de "Seus itens" (passos de checklist da pessoa).</summary>
     private const int MyItemsLimit = 30;
 
+    /// <summary>Tamanho do texto do ultimo registro de cada projeto (a tela mostra poucas linhas).</summary>
+    private const int UpdateTextLimit = 280;
+
     private readonly EsfDbContext _db;
 
     public DashboardService(EsfDbContext db) => _db = db;
@@ -69,34 +72,94 @@ public class DashboardService
             var counts = await ActivityCounts.ForAsync(_db, tasks.Select(a => a.Id).ToList());
             myTasks = tasks.Select(a => Mapping.ToDto(a, counts.GetValueOrDefault(a.Id))).ToList();
 
-            var projects = await _db.Projects
-                .AsNoTracking()
-                .Where(p => !p.IsArchived
-                            && (p.Status == ProjectStatus.Planejamento || p.Status == ProjectStatus.EmAndamento)
-                            && (p.OwnerVolunteerId == volunteerId || p.Volunteers.Any(v => v.VolunteerId == volunteerId)))
-                .OrderBy(p => p.Name)
-                .Select(p => new
-                {
-                    p.Id,
-                    p.Name,
-                    Icon = p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
-                    Color = p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor,
-                    p.Status,
-                    Total = p.Activities.Count,
-                    Done = p.Activities.Count(a => a.Status == ActivityStatus.Concluida),
-                    LastUpdateAt = p.Updates.Max(u => (DateTime?)u.CreatedAt)
-                })
-                .ToListAsync();
-
-            myProjects = projects
-                .Select(p => new HomeProjectDto(p.Id, p.Name, p.Icon, p.Color, p.Status,
-                    Mapping.ProjectProgress(p.Status, p.Total, p.Done), p.LastUpdateAt, p.Total))
-                .ToList();
+            myProjects = await MyProjectsAsync(volunteerId, today);
         }
 
         var myItems = myVolunteerId.HasValue ? await MyChecklistItemsAsync(myVolunteerId.Value) : new List<MyChecklistItemDto>();
 
         return new DashboardDto(mine, myTasks, myProjects, myItems, org, idle, await SetupAsync());
+    }
+
+    /// <summary>
+    /// Projetos da pessoa (responsavel ou na equipe), cada um com o ultimo registro de andamento e as tarefas na ordem
+    /// da faixa: concluidas primeiro, depois as em aberto por prazo (sem prazo no fim).
+    /// </summary>
+    private async Task<List<HomeProjectDto>> MyProjectsAsync(Guid volunteerId, DateOnly today)
+    {
+        var projects = await _db.Projects
+            .AsNoTracking()
+            .Where(p => !p.IsArchived
+                        && (p.Status == ProjectStatus.Planejamento || p.Status == ProjectStatus.EmAndamento)
+                        && (p.OwnerVolunteerId == volunteerId || p.Volunteers.Any(v => v.VolunteerId == volunteerId)))
+            .OrderBy(p => p.Name)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                Icon = p.Program != null ? p.Program.Icon : p.Icon ?? ProgramAppearance.NoProgramIcon,
+                Color = p.Program != null ? p.Program.Color : p.Color ?? ProgramAppearance.NoProgramColor,
+                ProgramName = p.Program != null ? p.Program.Name : null,
+                p.District,
+                p.City,
+                p.EndDateForecast,
+                p.Status,
+                LastUpdateAt = p.Updates.Max(u => (DateTime?)u.CreatedAt),
+                Tasks = p.Activities
+                    .Select(a => new { a.Id, a.Title, a.Status, a.DueDate, a.CompletedAt })
+                    .ToList()
+            })
+            .ToListAsync();
+
+        var lastUpdates = await LastUpdatesAsync(projects.Select(p => p.Id).ToList());
+
+        return projects
+            .Select(p =>
+            {
+                var steps = p.Tasks
+                    .OrderBy(t => t.Status != ActivityStatus.Concluida)
+                    .ThenBy(t => t.Status == ActivityStatus.Concluida ? t.CompletedAt : null)
+                    .ThenBy(t => t.DueDate ?? DateOnly.MaxValue)
+                    .ThenBy(t => t.Title)
+                    .Select(t => new HomeStepDto(t.Id, t.Title, t.Status,
+                        t.Status != ActivityStatus.Concluida && t.DueDate < today))
+                    .ToList();
+                var done = steps.Count(t => t.Status == ActivityStatus.Concluida);
+                return new HomeProjectDto(p.Id, p.Name, p.Icon, p.Color, p.Status,
+                    Mapping.ProjectProgress(p.Status, steps.Count, done), p.LastUpdateAt, steps.Count,
+                    p.ProgramName, p.District, p.City, p.EndDateForecast, lastUpdates.GetValueOrDefault(p.Id), steps);
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Registro mais recente de cada projeto, na mesma ordem da aba Andamento: o dia do que aconteceu e, no empate, a
+    /// publicacao. O dia (ProjectUpdate.Day) nao existe no banco, entao a escolha e feita em memoria, so com as datas.
+    /// </summary>
+    private async Task<Dictionary<Guid, HomeUpdateDto>> LastUpdatesAsync(List<Guid> projectIds)
+    {
+        var dates = await _db.ProjectUpdates
+            .AsNoTracking()
+            .Where(u => projectIds.Contains(u.ProjectId))
+            .Select(u => new ProjectUpdate { Id = u.Id, ProjectId = u.ProjectId, HappenedOn = u.HappenedOn, CreatedAt = u.CreatedAt })
+            .ToListAsync();
+        var lastIds = dates
+            .GroupBy(u => u.ProjectId)
+            .Select(g => g.OrderByDescending(u => u.Day).ThenByDescending(u => u.CreatedAt).First().Id)
+            .ToList();
+
+        var updates = await _db.ProjectUpdates
+            .AsNoTracking()
+            .Include(u => u.AuthorUser).ThenInclude(a => a!.Volunteer)
+            .Include(u => u.Attachments)
+            .Where(u => lastIds.Contains(u.Id))
+            .ToListAsync();
+
+        return updates.ToDictionary(u => u.ProjectId, u =>
+        {
+            var photo = u.Attachments.OrderBy(f => f.UploadedAt).Select(Mapping.ToDto).FirstOrDefault(f => f.IsImage);
+            return new HomeUpdateDto(RichText.Excerpt(u.Text, UpdateTextLimit), Mapping.PersonName(u.AuthorUser), u.Day,
+                photo?.ThumbnailUrl ?? photo?.Url);
+        });
     }
 
     /// <summary>

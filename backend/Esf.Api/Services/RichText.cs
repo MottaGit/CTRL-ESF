@@ -78,6 +78,16 @@ public static partial class RichText
         return WhitespacePattern().Replace(WebUtility.HtmlDecode(withoutTags), " ").Trim();
     }
 
+    /// <summary>Comeco do texto sem marcacao, cortado entre palavras, com reticencias quando passa do limite.</summary>
+    public static string Excerpt(string html, int max)
+    {
+        var text = ToPlainText(html);
+        if (text.Length <= max) return text;
+
+        var cut = text.LastIndexOf(' ', max - 1);
+        return text[..(cut > 0 ? cut : max - 1)].TrimEnd(' ', ',', ';', ':', '.') + "…";
+    }
+
     /// <summary>Converte texto puro em paragrafos HTML (uma linha por paragrafo).</summary>
     public static string FromPlainText(string text)
     {

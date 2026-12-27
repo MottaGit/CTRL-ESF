@@ -12,7 +12,14 @@ acesso liberado pelo núcleo.
 
 ## Principais funcionalidades
 
-- **Início:** as tarefas, os itens de checklist, os projetos e os aniversariantes de quem está logado.
+- **Início:** o dia de quem está logado. No topo, uma frase com as tarefas vencidas ou a próxima a vencer; a
+  coordenação lê ali também as tarefas atrasadas e bloqueadas e os projetos parados do núcleo, cada número com link para
+  a lista. **Para fazer** junta as tarefas e os itens de checklist da pessoa, pelo prazo. **Diário dos seus projetos**
+  mostra, do registro mais recente para o mais antigo, o que foi escrito por último em cada projeto (com a foto, se
+  houver), quem escreveu e quando; embaixo, uma faixa com um trecho por tarefa, na cor da situação, e em palavras quantas
+  estão concluídas, o que está atrasado ou bloqueado e o término previsto. O nome aparece sem o programa na frente
+  ("Banheiro Direito da Gente - Sra. Beatriz" vira "Sra. Beatriz"). Ao lado, os aniversários e, para a coordenação, quem
+  está sem tarefa.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos.
 - **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das

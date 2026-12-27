@@ -1,21 +1,6 @@
 /* ---------------------------------------------------------
-   Termo de adesao assinado online (aviso no Inicio e janela de leitura e assinatura)
+   Termo de adesao assinado online (janela de leitura e assinatura)
    --------------------------------------------------------- */
-
-.term-callout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.term-callout strong { font-size: var(--fs-lg); }
-.term-callout p { margin: 3px 0 0; font-size: var(--fs-md); color: var(--text-muted); }
 
 /* O texto rola dentro da janela: os campos e o botao Assinar ficam sempre perto. */
 .term-doc {
@@ -59,7 +44,6 @@
 .term-done { margin: 0; line-height: 1.6; }
 
 @media (max-width: 640px) {
-  .term-callout { flex-direction: column; align-items: stretch; }
   .term-sign__choices { grid-template-columns: 1fr; }
   .term-doc { max-height: 38vh; }
 }

@@ -75,9 +75,9 @@ const SECTIONS: HelpSection[] = [
         question: 'Onde vejo as minhas tarefas?',
         answer: (
           <p>
-            No Início, em <strong>Minhas tarefas</strong>, e na tela <strong>Tarefas</strong>, com{' '}
+            No Início, em <strong>Para fazer</strong>, e na tela <strong>Tarefas</strong>, com{' '}
             <strong>Minhas</strong> marcado. Os itens de checklist que estão com você (em tarefas de outras pessoas
-            também) aparecem no Início, em <strong>Seus itens</strong>.
+            também) aparecem na mesma lista do Início.
           </p>
         )
       },
@@ -237,11 +237,21 @@ const SECTIONS: HelpSection[] = [
     title: 'Projetos e andamento',
     topics: [
       {
+        question: 'O que é a faixa colorida embaixo de cada projeto no Início?',
+        answer: (
+          <p>
+            Cada trecho é uma tarefa do projeto: verde é concluída, azul é em andamento, roxo é bloqueada, vermelho é
+            atrasada e cinza é não iniciada. Passe o mouse (ou toque) num trecho para ver o nome da tarefa. A linha
+            embaixo diz quantas estão concluídas, o que está travado e o término previsto.
+          </p>
+        )
+      },
+      {
         question: 'Como registro o andamento de um projeto?',
         answer: (
           <p>
-            Toque em <strong>Registrar</strong> ao lado do projeto, em Meus projetos no Início (no celular,{' '}
-            <strong>+ Registrar</strong> na barra de baixo), ou abra o projeto na aba <strong>Andamento</strong>.
+            Toque em <strong>Registrar</strong> ao lado do projeto, no diário do Início (no celular, também no{' '}
+            <strong>+</strong> da barra de baixo), ou abra o projeto na aba <strong>Andamento</strong>.
             Toque na linha <strong>Registrar andamento…</strong>, escreva o que foi feito, anexe fotos se quiser e
             publique. Foi em outro dia? Toque em <strong>hoje</strong> e escolha "ontem" ou outra data. Para lançar suas
             horas do dia nas horas do projeto, toque em <strong>+ horas</strong>. Não registre dados sensíveis (saúde,
@@ -360,8 +370,7 @@ const SECTIONS: HelpSection[] = [
         question: 'Como assino o termo de adesão?',
         answer: (
           <p>
-            No aviso <strong>Assine seu termo de adesão</strong>, no Início (também em <strong>Minha conta</strong>).
-            Depois de assinado, a via fica no seu perfil.
+            Em <strong>Ler e assinar</strong>, no aviso do Início (também em <strong>Minha conta</strong>). Depois de assinado, a via fica no seu perfil.
           </p>
         )
       },
@@ -436,8 +445,8 @@ const SECTIONS: HelpSection[] = [
         question: 'Como acompanho a organização?',
         answer: (
           <p>
-            No Início, <strong>Na organização</strong> mostra o que pede atenção; cada número abre a lista.{' '}
-            <strong>Quem está sem tarefa</strong> mostra quem pode ser chamado.
+            No Início, a frase do topo diz quantas tarefas do núcleo estão atrasadas ou bloqueadas e se há projeto
+            parado; cada número abre a lista. <strong>Sem tarefa agora</strong> mostra quem pode ser chamado.
           </p>
         )
       },
