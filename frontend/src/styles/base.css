@@ -128,7 +128,7 @@
   --shadow-bar: 0 4px 16px rgba(20, 28, 24, 0.12);
   --shadow-pop: 0 12px 32px rgba(20, 28, 24, 0.14);
 
-  --sidebar-w: 208px;
+  --sidebar-w: 248px;
   --header-h: 60px;
   --content-max: 1360px;
 }

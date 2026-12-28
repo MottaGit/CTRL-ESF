@@ -41,9 +41,9 @@ este arquivo diz **como a tela deve ser**.
 
 - **N1** Ordem do menu lateral: primeiro o que é da pessoa (Início), depois as áreas compartilhadas (Projetos, Tarefas,
   Voluntários, Relatórios), por último a administração (Configurações, Nacional). — Jira, Linear, Notion, Asana, Trello
-  - O menu é só de palavras, no fundo da página, sem caixa nem ícone por item (o ícone fica na barra de baixo do
-    celular). Depois das seções vêm os projetos da pessoa; Configurações fica no pé. — casa; Linear, Notion (itens da
-    pessoa no menu)
+  - Cada item tem ícone e nome, com 12 px de margem até a borda do menu e mais 12 px dentro do item; o projeto leva o
+    ícone e a cor do programa. Só palavras, encostadas na borda, ficou vazio demais (testado e recusado). Depois das
+    seções vêm os projetos da pessoa; Configurações fica no pé. — casa; Linear, Notion (itens da pessoa no menu)
 - **N2** Item ativo do menu tem fundo próprio **e** um segundo sinal (traço ou peso da letra); nunca só a cor. Um item
   marcado por vez: no projeto que está no menu, a marca é dele, não de "Projetos". A cor de seleção não é a de link
   nem a de foco. — ADS
@@ -77,7 +77,7 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **H3** Um `h1` por página e níveis sem pular (`h1` → `h2` → `h3`). — ADS
 - **H4** Texto secundário em `--text-muted` (contraste 5,6:1 no fundo da página, 6,2:1 no branco). `--text-soft` tem
   contraste 3:1: só para texto de 24 px ou mais, ícone decorativo ou item desabilitado. — ADS (4,5:1 abaixo de 24 px)
-- **H5** Ícone de 16 px por padrão; 12 px só em seta, validação e selo. Ícone acompanha texto sempre que couber. — ADS
+- **H5** Ícone de 16 px por padrão; 20 px no menu lateral; 12 px só em seta, validação e selo. Ícone acompanha texto sempre que couber. — ADS
 - **H6** Selo de status em caixa normal ("Em andamento"), nunca em maiúsculas, com até 200 px e reticências depois. — ADS (lozenge)
 
 ## 4. Espaçamento

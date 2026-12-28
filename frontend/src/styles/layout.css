@@ -8,14 +8,14 @@
   min-height: 100vh;
 }
 
-/* Menu lateral no mesmo papel da pagina, separado por um fio: secoes, os projetos da pessoa e, no pe, a administracao. */
+/* Menu lateral: secoes, os projetos da pessoa e, no pe, a administracao. */
 .sidebar {
-  background: var(--bg);
+  background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding-bottom: 12px;
+  padding: 0 12px 16px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -26,14 +26,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: var(--header-h);
   flex: 0 0 auto;
-  margin-bottom: -16px;
-  padding: 0 16px;
+  padding: 16px 12px 0;
 }
-/* Nos paineis verdes o globo precisa do quadrado branco; aqui ele fica direto no papel (no escuro, o quadrado volta). */
-.sidebar__brand .sidebar__mark { background: none; width: 24px; height: 24px; }
-:root[data-theme="dark"] .sidebar__brand .sidebar__mark { background: var(--paper); }
+/* No menu claro o quadrado branco do globo some no fundo: um fio em volta o mantem. */
+.sidebar__brand .sidebar__mark { width: 36px; height: 36px; border: 1px solid var(--border); }
+.sidebar__brand .sidebar__mark img { width: 26px; height: 26px; }
 
 /* Globo do logotipo num quadrado branco, como o icone instalado no celular (BrandMark). */
 .sidebar__mark {
@@ -47,25 +45,30 @@
 }
 .sidebar__mark img { display: block; width: 22px; height: 22px; }
 
-.sidebar__name { font-size: var(--fs-md); font-weight: 600; line-height: 1.2; }
-.sidebar__label { padding: 0 16px 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.sidebar__name { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.sidebar__sub { display: block; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.sidebar__label { padding: 0 12px 4px; font-size: var(--fs-sm); color: var(--text-muted); }
 .sidebar__foot { margin-top: auto; }
 
-/* O item vai de ponta a ponta do menu, sem caixa: o aberto fica branco, em negrito e com um traco verde na borda. */
+/* O item aberto fica com fundo verde claro, letra mais forte e o icone na cor de acao. */
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 16px 0 13px;
-  border-left: 3px solid transparent;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--fs-md);
 }
 .nav-item:hover { background: var(--hover); text-decoration: none; }
 .nav-item:focus-visible { outline-offset: -2px; }
-.nav-item--active, .nav-item--active:hover { background: var(--surface); border-left-color: var(--accent); font-weight: 600; }
-.nav-item--more { color: var(--text-muted); font-size: var(--fs-sm); }
+.nav-item__icon { width: 20px; height: 20px; margin: 0 1px; flex: 0 0 auto; color: var(--text-muted); }
+.nav-item--active, .nav-item--active:hover { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.nav-item--active .nav-item__icon { color: var(--accent-text); }
+/* Alinhado com o nome dos projetos: 12 de margem, 22 do icone e 12 de espaco. */
+.nav-item--more { padding-left: 46px; color: var(--text-muted); font-size: var(--fs-sm); }
 .nav-item__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .main { display: flex; flex-direction: column; min-width: 0; }

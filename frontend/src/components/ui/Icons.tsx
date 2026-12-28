@@ -54,6 +54,26 @@ export const IconVolunteers = (p: IconProps) =>
     p
   );
 
+export const IconReports = (p: IconProps) =>
+  svg(
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h4" />
+    </>,
+    p
+  );
+
+export const IconUserPlus = (p: IconProps) =>
+  svg(
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M19 8v6M22 11h-6" />
+    </>,
+    p
+  );
+
 export const IconSettings = (p: IconProps) =>
   svg(
     <>
