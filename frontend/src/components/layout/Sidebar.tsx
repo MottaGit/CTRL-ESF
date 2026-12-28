@@ -2,8 +2,20 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { applicationsApi, projectsApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
+import type { ProjectListItem } from '../../types/api';
 import { shortProjectName } from '../../utils/projectName';
+import { ProgramMark } from '../programs/ProgramMark';
 import { BrandMark } from '../ui/BrandMark';
+import {
+  IconChecklist,
+  IconGlobe,
+  IconHome,
+  IconProjects,
+  IconReports,
+  IconSettings,
+  IconUserPlus,
+  IconVolunteers
+} from '../ui/Icons';
 
 interface SidebarProps {
   open: boolean;
@@ -11,18 +23,17 @@ interface SidebarProps {
   onNavigate: () => void;
 }
 
-/** Secoes do menu, so com palavras: o icone de cada uma fica na barra de baixo do celular. */
 const sections = [
-  { to: '/', label: 'Início' },
+  { to: '/', label: 'Início', icon: IconHome },
   // Programas ficam dentro de Projetos (Projetos › Programas).
-  { to: '/projetos', label: 'Projetos', also: '/programas' },
-  { to: '/tarefas', label: 'Tarefas' },
-  { to: '/voluntarios', label: 'Voluntários' },
+  { to: '/projetos', label: 'Projetos', icon: IconProjects, also: '/programas' },
+  { to: '/tarefas', label: 'Tarefas', icon: IconChecklist },
+  { to: '/voluntarios', label: 'Voluntários', icon: IconVolunteers },
   // Candidaturas: administrador ou quem tem a permissao de recrutamento; o numero e o das inscricoes novas.
-  { to: '/candidaturas', label: 'Candidaturas', recruitOnly: true },
-  { to: '/relatorios', label: 'Relatórios' },
+  { to: '/candidaturas', label: 'Candidaturas', icon: IconUserPlus, recruitOnly: true },
+  { to: '/relatorios', label: 'Relatórios', icon: IconReports },
   // Gestao nacional: numeros de todos os nucleos, os nucleos e os indicadores nacionais.
-  { to: '/nacional', label: 'Nacional', nationalOnly: true }
+  { to: '/nacional', label: 'Nacional', icon: IconGlobe, nationalOnly: true }
 ];
 
 /** Quantos projetos o menu mostra; os outros ficam em "Todos os seus". */
@@ -59,7 +70,10 @@ export function Sidebar({ open, organizationName, onNavigate }: SidebarProps) {
     <aside className={`sidebar${open ? ' sidebar--open' : ''}`}>
       <div className="sidebar__brand">
         <BrandMark />
-        <span className="sidebar__name">{organizationName}</span>
+        <span>
+          <span className="sidebar__name">{organizationName}</span>
+          <span className="sidebar__sub">Engenheiros Sem Fronteiras</span>
+        </span>
       </div>
 
       <nav aria-label="Seções">
@@ -70,6 +84,7 @@ export function Sidebar({ open, organizationName, onNavigate }: SidebarProps) {
             active={!openProject && (isAt(item.to) || (item.also !== undefined && isAt(item.also)))}
             onNavigate={onNavigate}
           >
+            <item.icon className="nav-item__icon" />
             {item.label}
             {item.recruitOnly && newApplications > 0 ? (
               <span className="nav-item__count num" aria-label={`${newApplications} ${newApplications === 1 ? 'nova' : 'novas'}`}>
@@ -93,6 +108,7 @@ export function Sidebar({ open, organizationName, onNavigate }: SidebarProps) {
               title={project.name}
               onNavigate={onNavigate}
             >
+              <ProgramMark icon={project.programIcon} color={project.programColor} size={22} />
               <span className="nav-item__text">{project.title}</span>
             </NavItem>
           ))}
@@ -108,6 +124,7 @@ export function Sidebar({ open, organizationName, onNavigate }: SidebarProps) {
       {canManage ? (
         <nav className="sidebar__foot" aria-label="Administração">
           <NavItem to="/configuracoes" active={isAt('/configuracoes')} onNavigate={onNavigate}>
+            <IconSettings className="nav-item__icon" />
             Configurações
           </NavItem>
         </nav>
@@ -138,6 +155,9 @@ function NavItem({ to, active, title, onNavigate, children }: NavItemProps) {
   );
 }
 
+/** Projeto do menu, com o nome curto (sem o programa na frente). */
+type MyProject = ProjectListItem & { title: string };
+
 /**
  * Projetos em planejamento ou andamento em que a pessoa e responsavel ou esta na equipe, os mesmos do diario do Inicio.
  * Busca ao abrir, ao trocar de projeto e ao sair da area de projetos: e la que se cria projeto e se muda a equipe.
@@ -145,7 +165,7 @@ function NavItem({ to, active, title, onNavigate, children }: NavItemProps) {
 function useMyProjects(pathname: string) {
   const { user, hasNucleo } = useAuth();
   const volunteerId = hasNucleo ? user?.volunteerId : null;
-  const [projects, setProjects] = useState<Array<{ id: string; name: string; title: string }>>([]);
+  const [projects, setProjects] = useState<MyProject[]>([]);
   const projectPath = pathname.startsWith('/projetos') ? pathname : '';
 
   useEffect(() => {
@@ -160,7 +180,7 @@ function useMyProjects(pathname: string) {
         if (!active) return;
         const mine = list
           .filter((project) => project.status === 'Planejamento' || project.status === 'EmAndamento')
-          .map(({ id, name, programName }) => ({ id, name, title: shortProjectName(name, programName).title }));
+          .map((project) => ({ ...project, title: shortProjectName(project.name, project.programName).title }));
         // Pelo nome que aparece: na ordem do nome inteiro (com o programa na frente), a lista parecia embaralhada.
         setProjects(mine.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')));
       })
