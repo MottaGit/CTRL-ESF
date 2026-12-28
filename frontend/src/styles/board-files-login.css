@@ -40,9 +40,9 @@
 .board__dot--EmAndamento { background: var(--st-run-fg); }
 .board__dot--Bloqueada { background: var(--st-blocked-fg); }
 .board__dot--Concluida { background: var(--st-done-fg); }
-.board__hint { font-size: var(--fs-xs); font-weight: 400; color: var(--text-soft); }
+.board__hint { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
 .board__count { margin-left: auto; font-weight: 500; }
-.board__empty { font-size: var(--fs-xs); color: var(--text-soft); padding: 6px 4px; }
+.board__empty { font-size: var(--fs-xs); color: var(--text-muted); padding: 6px 4px; }
 .board__cards { display: flex; flex-direction: column; gap: 8px; }
 
 .board-card {
@@ -114,7 +114,7 @@
 .board-card__person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-muted); }
 .board-card__person--none { color: var(--warning); font-weight: 500; }
 .board-card__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.board-card__due { flex-shrink: 0; color: var(--text-soft); }
+.board-card__due { flex-shrink: 0; color: var(--text-muted); }
 /* Prazo vencido: so a cor do texto muda, sem faixa nem destaque. */
 .board-card__due--late { color: var(--danger); }
 /* Selo de status no card: so em telas de toque ou estreitas; no desktop, arrasta-se o card. */
@@ -223,8 +223,8 @@
 }
 
 .login__aside {
-  background: var(--nav-bg);
-  color: var(--nav-text-active);
+  background: var(--brand-bg);
+  color: var(--brand-text-strong);
   padding: 48px 44px;
   display: flex;
   flex-direction: column;
@@ -235,7 +235,7 @@
 .login__brand-name { font-size: var(--fs-md); font-weight: 600; }
 .login__headline { font-size: var(--fs-3xl); font-weight: 600; line-height: 1.25; max-width: 15em; letter-spacing: -0.02em; }
 .login__points { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.login__points li { color: var(--nav-text); font-size: var(--fs-md); padding-left: 16px; position: relative; }
+.login__points li { color: var(--brand-text); font-size: var(--fs-md); padding-left: 16px; position: relative; }
 .login__points li::before {
   content: "";
   position: absolute;
@@ -244,7 +244,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--nav-accent);
+  background: var(--brand-accent);
 }
 
 .login__panel {
@@ -261,7 +261,8 @@
 .login__google { margin-top: 16px; }
 .login__google--loading { height: 0; margin: 0; overflow: hidden; visibility: hidden; }
 .login__google[aria-busy='true'] .login__google-button { opacity: 0.6; pointer-events: none; }
-.login__google-button { display: flex; justify-content: center; min-height: 40px; }
+/* O botao do Google e claro e vem numa moldura de outro site: com o tema escuro nela, apareceria um retangulo branco. */
+.login__google-button { color-scheme: light; display: flex; justify-content: center; min-height: 40px; }
 .login__or {
   display: flex;
   align-items: center;

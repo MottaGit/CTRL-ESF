@@ -1,18 +1,20 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { displayName, roleLabel } from '../../utils/format';
+import { THEME_CHOICES, useThemeChoice } from '../../utils/theme';
 import { Avatar } from '../ui/Avatar';
 import { IconChevronDown, IconHelp, IconLogout, IconSettings, IconVolunteers } from '../ui/Icons';
 import { usePopover } from '../ui/usePopover';
 
 /**
- * Foto e nome no topo da tela: clicar abre o menu da conta (perfil de voluntario, dados de acesso, ajuda e sair).
+ * Foto e nome no topo da tela: clicar abre o menu da conta (perfil de voluntario, dados de acesso, ajuda, tema e sair).
  * "Meu perfil" so aparece quando o acesso esta vinculado a um voluntario.
  */
 export function AccountMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { open, setOpen, ref } = usePopover();
+  const [theme, setTheme] = useThemeChoice();
 
   function go(path: string) {
     setOpen(false);
@@ -53,6 +55,27 @@ export function AccountMenu() {
             <IconHelp size={15} />
             Ajuda
           </button>
+          <div className="menu__separator" role="separator" />
+          <div className="account__theme" role="group" aria-labelledby="conta-tema">
+            <span className="account__theme-label" id="conta-tema">
+              Tema
+            </span>
+            <div className="segmented">
+              {THEME_CHOICES.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === option.key}
+                  title={option.hint}
+                  className={`segmented__option${theme === option.key ? ' segmented__option--active' : ''}`}
+                  onClick={() => setTheme(option.key)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="menu__separator" role="separator" />
           <button
             type="button"

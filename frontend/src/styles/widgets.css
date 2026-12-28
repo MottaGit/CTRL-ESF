@@ -97,7 +97,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-muted);
 }
-.contact-icon:hover { background: var(--surface-soft); color: var(--accent-text); text-decoration: none; }
+.contact-icon:hover { background: var(--hover); color: var(--accent-text); text-decoration: none; }
 .contact-icon:focus-visible { outline: none; box-shadow: var(--focus); }
 .contact-icon--whatsapp:hover { color: var(--whatsapp); }
 .contact-phone { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; }
@@ -298,7 +298,7 @@
   cursor: pointer;
 }
 .status-tile:nth-child(4) { border-right: 0; }
-.status-tile:hover { background: var(--surface-soft); }
+.status-tile:hover { background: var(--hover); }
 .status-tile__label { font-size: var(--fs-xs); color: var(--text-muted); }
 .status-tile__value { font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
 .status-tile__hint {
@@ -335,7 +335,7 @@
   text-align: left;
   cursor: pointer;
 }
-.status-result:hover { background: var(--surface-soft); }
+.status-result:hover { background: var(--hover); }
 .status-result__value { font-size: var(--fs-lg); font-weight: 600; line-height: 1.2; color: var(--accent-text); }
 .status-result__when { font-size: var(--fs-2xs); color: var(--text-muted); }
 .indicator__when { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
@@ -491,7 +491,7 @@
   text-align: left;
   cursor: pointer;
 }
-.feed-side__more:hover { background: var(--surface-soft); }
+.feed-side__more:hover { background: var(--hover); }
 .side-list { list-style: none; margin: 0; padding: 4px 0; }
 .side-list__item {
   display: grid;
@@ -499,7 +499,7 @@
   padding: 8px 16px;
   color: var(--text);
 }
-.side-list__item:hover { background: var(--surface-soft); text-decoration: none; }
+.side-list__item:hover { background: var(--hover); text-decoration: none; }
 .side-list__item--person { display: flex; align-items: center; gap: 10px; }
 .side-list__text { display: grid; gap: 1px; min-width: 0; }
 .side-list__title { font-size: var(--fs-md); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -556,7 +556,7 @@
   font-size: var(--fs-md);
   cursor: pointer;
 }
-.rich-editor__btn:hover { background: var(--surface-soft); color: var(--text); }
+.rich-editor__btn:hover { background: var(--hover); color: var(--text); }
 .rich-editor__btn--active { background: var(--accent-soft); color: var(--accent-text); }
 .rich-editor__sep { width: 1px; align-self: stretch; margin: 4px; background: var(--border); }
 .rich-editor__link { display: flex; gap: 6px; padding: 6px; border-bottom: 1px solid var(--border); }
@@ -650,7 +650,7 @@
   z-index: 30;
   min-width: 170px;
   padding: 4px;
-  background: var(--surface);
+  background: var(--surface-pop);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -669,7 +669,7 @@
   text-align: left;
   cursor: pointer;
 }
-.menu__item:hover { background: var(--surface-soft); }
+.menu__item:hover { background: var(--hover); }
 .menu__item--danger { color: var(--danger); }
 
 /* Visualizador de fotos em tela cheia. */
@@ -735,6 +735,8 @@
   background: var(--surface-soft);
   overflow: hidden;
 }
+/* Logo costuma ter fundo transparente e letra escura: a moldura fica branca nos dois temas. */
+.logo-preview:not(.logo-preview--empty) { background: var(--paper); }
 .logo-preview img { max-height: 100%; max-width: 100%; object-fit: contain; }
 .logo-preview--empty { height: 48px; border-style: dashed; background: transparent; }
 

@@ -8,87 +8,72 @@
   min-height: 100vh;
 }
 
+/* Menu lateral no mesmo papel da pagina, separado por um fio: secoes, os projetos da pessoa e, no pe, a administracao. */
 .sidebar {
-  background: var(--nav-bg);
-  color: var(--nav-text);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 16px 12px;
+  gap: 24px;
+  padding-bottom: 12px;
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
 }
 
 .sidebar__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 18px;
+  gap: 12px;
+  height: var(--header-h);
+  flex: 0 0 auto;
+  margin-bottom: -16px;
+  padding: 0 16px;
 }
+/* Nos paineis verdes o globo precisa do quadrado branco; aqui ele fica direto no papel (no escuro, o quadrado volta). */
+.sidebar__brand .sidebar__mark { background: none; width: 24px; height: 24px; }
+:root[data-theme="dark"] .sidebar__brand .sidebar__mark { background: var(--paper); }
 
 /* Globo do logotipo num quadrado branco, como o icone instalado no celular (BrandMark). */
 .sidebar__mark {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--paper);
   display: grid;
   place-items: center;
   flex: 0 0 auto;
 }
 .sidebar__mark img { display: block; width: 22px; height: 22px; }
 
-.sidebar__name {
-  display: block;
-  color: var(--nav-text-active);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  line-height: 1.2;
-}
+.sidebar__name { font-size: var(--fs-md); font-weight: 600; line-height: 1.2; }
+.sidebar__label { padding: 0 16px 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.sidebar__foot { margin-top: auto; }
 
-.sidebar__sub {
-  display: block;
-  font-size: var(--fs-xs);
-  color: var(--nav-text-soft);
-}
-
-.sidebar__group { margin-top: 6px; }
-
-.sidebar__label {
-  font-size: var(--fs-2xs);
-  color: var(--nav-text-soft);
-  padding: 14px 10px 6px;
-}
-
+/* O item vai de ponta a ponta do menu, sem caixa: o aberto fica branco, em negrito e com um traco verde na borda. */
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--nav-text);
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px 0 13px;
+  border-left: 3px solid transparent;
+  color: var(--text);
   font-size: var(--fs-md);
-  border-left: 2px solid transparent;
-  transition: background 120ms ease, color 120ms ease;
 }
-
-.nav-item:hover { background: var(--nav-hover); color: var(--nav-text-active); text-decoration: none; }
-
-.nav-item--active {
-  background: var(--nav-active);
-  color: var(--nav-text-active);
-  border-left-color: var(--nav-accent);
-  font-weight: 500;
-}
-
-.nav-item__icon { width: 16px; height: 16px; flex: 0 0 auto; opacity: 0.9; }
+.nav-item:hover { background: var(--hover); text-decoration: none; }
+.nav-item:focus-visible { outline-offset: -2px; }
+.nav-item--active, .nav-item--active:hover { background: var(--surface); border-left-color: var(--accent); font-weight: 600; }
+.nav-item--more { color: var(--text-muted); font-size: var(--fs-sm); }
+.nav-item__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .main { display: flex; flex-direction: column; min-width: 0; }
 
 .header {
   height: var(--header-h);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -144,7 +129,7 @@
   height: 16px;
   border-radius: 50%;
   background: var(--warning);
-  color: var(--on-dark);
+  color: var(--on-alert);
   font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 16px;
@@ -182,10 +167,15 @@
   text-align: left;
   cursor: pointer;
 }
-.account__trigger:hover, .account__trigger[aria-expanded="true"] { background: var(--surface-soft); }
+.account__trigger:hover, .account__trigger[aria-expanded="true"] { background: var(--hover); }
 .account__who { display: flex; flex-direction: column; }
 .account__chevron { color: var(--text-muted); }
-.account__list { min-width: 190px; }
+.account__list { min-width: 264px; }
+/* Tema: as tres opcoes lado a lado, sem fechar o menu, para a pessoa ver a tela mudar. */
+.account__theme { padding: 8px 12px 12px; }
+.account__theme-label { display: block; margin-bottom: 4px; font-size: var(--fs-xs); color: var(--text-muted); }
+.account__theme .segmented { display: flex; }
+.account__theme .segmented__option { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 .menu__separator { height: 1px; margin: 4px 0; background: var(--border); }
 
 .icon-button {
@@ -198,7 +188,7 @@
   display: grid;
   place-items: center;
 }
-.icon-button:hover { background: var(--surface-soft); color: var(--text); }
+.icon-button:hover { background: var(--hover); color: var(--text); }
 
 .sidebar__toggle { display: none; }
 
@@ -223,6 +213,7 @@
 .page-head__link:hover { color: var(--accent-text); text-decoration-color: currentColor; }
 /* Acoes do cabecalho lado a lado, sem quebrar: o titulo e que encolhe. */
 .page-head__actions { margin-left: auto; display: flex; flex: 0 0 auto; gap: 8px; }
+.page-head__actions--phone { display: none; }
 
 .project-head__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .project-head__deadline {
@@ -260,4 +251,5 @@
 .header__agenda--active:hover { background: var(--accent-soft); color: var(--accent-text); }
 @media (max-width: 760px) {
   .btn.header__new { display: none; }
+  .page-head__actions--phone { display: flex; }
 }

@@ -18,6 +18,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Activity, ActivityStatus } from '../../types/api';
 import { dueDateTitle, formatDate, shortDate } from '../../utils/format';
+import { shortProjectName } from '../../utils/projectName';
 import { ActivityCounters } from '../projects/ActivityCounters';
 import { ActivityStatusSelect, UrgentBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -280,9 +281,11 @@ function BoardCard({ activity, onOpen, onStatusChange, overlay, cardRef, listene
               className="board-card__project"
               to={`/projetos/${activity.projectId}`}
               draggable={false}
+              title={activity.projectName ?? undefined}
               onClick={(event) => event.stopPropagation()}
             >
-              {activity.projectName}
+              {/* So "Sra. Rosangela": com o programa na frente, a coluna estreita cortava justo o nome da pessoa. */}
+              {shortProjectName(activity.projectName ?? '', activity.programName).title}
             </Link>
           ) : null}
         </div>

@@ -47,6 +47,16 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
+        question: 'Como mudo para o modo escuro?',
+        answer: (
+          <p>
+            Na sua foto, no canto de cima, em <strong>Tema</strong>: <strong>Claro</strong>, <strong>Escuro</strong> ou{' '}
+            <strong>Do aparelho</strong>, que acompanha o seu celular ou computador. Vale só para o aparelho em que você
+            escolheu.
+          </p>
+        )
+      },
+      {
         question: 'Dá para usar sem internet?',
         answer: (
           <p>
@@ -95,7 +105,7 @@ const SECTIONS: HelpSection[] = [
         question: 'Posso criar uma tarefa que não é de projeto?',
         answer: (
           <p>
-            Sim. Em <strong>Tarefas</strong>, toque em <strong>Nova tarefa</strong> e deixe o{' '}
+            Sim. Abra <strong>Nova tarefa</strong> e deixe o{' '}
             <strong>Projeto</strong> em <strong>Sem projeto</strong>: a tarefa fica só no <strong>Setor</strong> (a pauta da reunião, o post da Comunicação, a
             prestação de contas). Sem escolher o setor, ela vai para o seu. Só o título é obrigatório. Para ver as tarefas
             de um setor, use <strong>Filtros</strong> › <strong>Setor</strong>. A tarefa pode ganhar ou trocar de projeto
