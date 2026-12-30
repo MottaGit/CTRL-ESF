@@ -48,6 +48,9 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [react(), serviceWorker()],
+  // Celulares antigos (iPhone parado no iOS 14 ou 15, Android sem atualizacao): o padrao do vite 7 em diante so vale
+  // para navegadores de 2023 para ca, e neles a tela ficaria em branco.
+  build: { target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'] },
   server: {
     port: 5173,
     proxy: {
