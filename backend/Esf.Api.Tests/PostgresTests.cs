@@ -1,6 +1,7 @@
 using Esf.Api.Data;
 using Esf.Api.Domain;
 using Esf.Api.Domain.Entities;
+using Esf.Api.Dtos;
 using Esf.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -63,6 +64,7 @@ public class PostgresTests
                 OrganizationId = fixture.A.OrganizationId,
                 ProgramId = fixture.A.ProgramId,
                 Name = "Horta Comunitária São José",
+                District = "Vila Conceição",
                 StartDate = Mapping.Today,
                 Status = ProjectStatus.EmAndamento
             });
@@ -83,6 +85,13 @@ public class PostgresTests
 
             var byText = await search.SearchAsync("mutirao");
             Assert.Single(byText.Updates);
+
+            // A tela Projetos acha do mesmo jeito: pelo nome, pelo bairro e pelo programa; % e texto, nao "qualquer coisa".
+            var projects = new ProjectService(db, new NotificationService(db, fixture.A.Admin));
+            foreach (var text in new[] { "sao jose", "COMUNITÁRIA", "conceicao", "vila conceição" })
+                Assert.Equal("Horta Comunitária São José", Assert.Single(await projects.ListAsync(new ProjectQuery { Search = text })).Name);
+            Assert.Equal(2, (await projects.ListAsync(new ProjectQuery { Search = "banhéiros" })).Count);
+            Assert.Empty(await projects.ListAsync(new ProjectQuery { Search = "horta%jose" }));
         }
 
         // O outro nucleo nao acha nada do A, nem pela busca.

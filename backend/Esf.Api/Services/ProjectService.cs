@@ -60,14 +60,15 @@ public class ProjectService
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var pattern = $"%{q.Search.Trim()}%";
+            // Sem diferenciar maiusculas nem acentos ("agua" acha "Água"), como a busca geral.
+            var pattern = SearchText.ContainsPattern(SearchText.Fold(q.Search.Trim()));
             query = query.Where(p =>
-                EF.Functions.ILike(p.Name, pattern)
-                || (p.Description != null && EF.Functions.ILike(p.Description, pattern))
-                || (p.Beneficiaries != null && EF.Functions.ILike(p.Beneficiaries, pattern))
-                || (p.District != null && EF.Functions.ILike(p.District, pattern))
-                || (p.City != null && EF.Functions.ILike(p.City, pattern))
-                || (p.Program != null && EF.Functions.ILike(p.Program.Name, pattern)));
+                EF.Functions.Like(EsfDbContext.Fold(p.Name), pattern, SearchText.Escape)
+                || (p.Description != null && EF.Functions.Like(EsfDbContext.Fold(p.Description), pattern, SearchText.Escape))
+                || (p.Beneficiaries != null && EF.Functions.Like(EsfDbContext.Fold(p.Beneficiaries), pattern, SearchText.Escape))
+                || (p.District != null && EF.Functions.Like(EsfDbContext.Fold(p.District), pattern, SearchText.Escape))
+                || (p.City != null && EF.Functions.Like(EsfDbContext.Fold(p.City), pattern, SearchText.Escape))
+                || (p.Program != null && EF.Functions.Like(EsfDbContext.Fold(p.Program.Name), pattern, SearchText.Escape)));
         }
 
         query = q.Sort switch
