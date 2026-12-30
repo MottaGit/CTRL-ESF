@@ -317,7 +317,8 @@ escolhida; o site publicado nunca as mostra. As convenções de código e os det
 A hospedagem é o Azure Container Apps (`esf-api` interna e `esf-web` pública), com PostgreSQL Flexible Server e
 Container Registry, todos no grupo `rg-ctrl-esf`. O workflow [`deploy-azure.yml`](.github/workflows/deploy-azure.yml)
 publica sozinho quando o CI da `main` fica verde: constrói as duas imagens no registry (marcadas com o commit) e troca
-a imagem dos dois apps. Também roda a mão em Actions › Deploy Azure.
+a imagem dos dois apps. Também roda a mão em Actions › Deploy Azure. O nginx do `esf-web` entrega as páginas, repassa a
+API e comprime os dois (gzip): a tela de entrada baixa cerca de 130 KB de scripts e estilos, em vez de 500 KB.
 
 Algumas vezes por dia, o workflow [`vigia.yml`](.github/workflows/vigia.yml) abre o site e a rota `/api/health`, que
 responde 503 quando a API não alcança o banco. Se continuar fora do ar depois de alguns minutos de tentativas, a execução falha
