@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Runtime.CompilerServices;
 using Esf.Api.Domain;
 
 namespace Esf.Api.Dtos;
@@ -147,13 +148,14 @@ public class UpdateChecklistItemRequest
     public bool? Done { get; set; }
 }
 
+/// <summary>Tarefa nova.</summary>
 public class SaveActivityRequest
 {
-    /// <summary>Projeto da tarefa; vazio, a tarefa e so do setor. Ao salvar uma tarefa existente, muda o projeto.</summary>
+    /// <summary>Projeto da tarefa; vazio, a tarefa e so do setor.</summary>
     public Guid? ProjectId { get; set; }
 
     /// <summary>
-    /// Setor que cuida da tarefa (vazio: sem setor). So na tarefa nova sem projeto e sem setor vale o de quem cria.
+    /// Setor que cuida da tarefa (vazio: sem setor). Na tarefa sem projeto e sem setor, vale o de quem cria.
     /// </summary>
     public Guid? SectorId { get; set; }
 
@@ -176,8 +178,45 @@ public class SaveActivityRequest
     [StringLength(300, ErrorMessage = "Descreva o bloqueio em até 300 caracteres.")]
     public string? BlockedReason { get; set; }
 
-    /// <summary>Etiquetas do nucleo da tarefa, todas (null: ficam as que estavam).</summary>
+    /// <summary>Etiquetas do nucleo marcadas na tarefa.</summary>
     public List<Guid>? TagIds { get; set; }
+}
+
+/// <summary>
+/// Mudanca numa tarefa que ja existe: so muda o campo que veio no pedido. Vazio (null) limpa o campo; ausente, ele fica
+/// como esta no banco, mesmo que a tela de quem salva esteja com um valor antigo. O status muda pela rota dele.
+/// </summary>
+public class UpdateActivityRequest
+{
+    // O leitor de JSON so chama o "set" do que veio: e assim que "vazio" e "ausente" se separam.
+    private readonly HashSet<string> _sent = new();
+
+    /// <summary>O campo veio no pedido (vazio ou nao).</summary>
+    public bool Has(string property) => _sent.Contains(property);
+
+    private void Set<T>(ref T target, T value, [CallerMemberName] string property = "")
+    {
+        target = value;
+        _sent.Add(property);
+    }
+
+    /// <summary>Projeto da tarefa; vazio, ela passa a ser so do setor.</summary>
+    public Guid? ProjectId { get; set => Set(ref field, value); }
+
+    public Guid? SectorId { get; set => Set(ref field, value); }
+
+    [StringLength(200, MinimumLength = 3, ErrorMessage = "O título deve ter entre 3 e 200 caracteres.")]
+    public string? Title { get; set => Set(ref field, value); }
+
+    public string? Description { get; set => Set(ref field, value); }
+    public Guid? AssignedVolunteerId { get; set => Set(ref field, value); }
+    public ActivityPriority? Priority { get; set => Set(ref field, value); }
+    public DateOnly? DueDate { get; set => Set(ref field, value); }
+
+    /// <summary>Etiquetas marcadas e desmarcadas agora; as outras da tarefa ficam.</summary>
+    public List<Guid>? AddTagIds { get; set; }
+
+    public List<Guid>? RemoveTagIds { get; set; }
 }
 
 public class UpdateActivityStatusRequest

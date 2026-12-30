@@ -7,7 +7,16 @@ import { ActivityFormModal } from '../components/projects/ActivityFormModal';
 import { ArchivedTaskList } from '../components/tasks/ArchivedTaskList';
 import { TaskList } from '../components/tasks/TaskList';
 import type { QuickAction } from '../components/tasks/TaskQuickMenu';
-import { involves, isOverdue, normalize, payloadOf, peopleOf, useJustDone, withStatus } from '../components/tasks/taskUtils';
+import {
+  involves,
+  isOverdue,
+  normalize,
+  peopleOf,
+  undoOf,
+  useJustDone,
+  withStatus,
+  type QuickChanges
+} from '../components/tasks/taskUtils';
 import { useTaskInUrl } from '../components/tasks/useTaskInUrl';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
@@ -16,7 +25,7 @@ import { FilterSheet } from '../components/ui/FilterSheet';
 import { IconBoard, IconClose, IconListBullet, IconPlus, IconSearch } from '../components/ui/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { Activity, ActivityStatus, SaveActivityPayload, Volunteer } from '../types/api';
+import type { Activity, ActivityStatus, Volunteer } from '../types/api';
 import { UNLINKED_MESSAGE, shortDate } from '../utils/format';
 import { labelFromParam, useSectors, useTags } from '../utils/labels';
 import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
@@ -362,9 +371,9 @@ export function TasksPage() {
 
   /**
    * Muda um campo sem abrir a tarefa (menu rapido): a tela muda na hora, o pedido vai depois e
-   * o aviso oferece "Desfazer", que regrava a tarefa como estava (regras R3 e R4).
+   * o aviso oferece "Desfazer", que devolve so esse campo (regras R3 e R4).
    */
-  async function saveChanges(activity: Activity, changes: Partial<SaveActivityPayload>, message: string) {
+  async function saveChanges(activity: Activity, changes: QuickChanges, message: string) {
     const person = changes.assignedVolunteerId !== undefined
       ? volunteers.find((volunteer) => volunteer.id === changes.assignedVolunteerId) ?? null
       : undefined;
@@ -379,13 +388,13 @@ export function TasksPage() {
         : {})
     } as Activity);
     try {
-      const saved = await activitiesApi.update(activity.id, { ...payloadOf(activity), ...changes });
+      const saved = await activitiesApi.update(activity.id, changes);
       replaceActivity(saved);
       notify(message, {
         label: 'Desfazer',
         onClick: () =>
           void activitiesApi
-            .update(activity.id, payloadOf(activity))
+            .update(activity.id, undoOf(activity, changes))
             .then((restored) => {
               replaceActivity(restored);
               notify('Alteração desfeita');

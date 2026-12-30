@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type {
   Activity,
+  ActivityChanges,
   ActivityPriority,
   ActivityStatus,
   ProjectVolunteer,
@@ -17,7 +18,7 @@ import type {
 import { SENSITIVE_DATA_HINT, daysFromToday, emptyToNull, formatDateTime, volunteerStatusLabel } from '../../utils/format';
 import { useSectors, useTags } from '../../utils/labels';
 import { emitTasksChanged } from '../../utils/taskEvents';
-import { payloadOf, taskPath } from '../tasks/taskUtils';
+import { taskPath } from '../tasks/taskUtils';
 import { ActivityStatusSelect } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Field, Select, TextArea, TextInput } from '../ui/Field';
@@ -237,14 +238,14 @@ export function ActivityFormModal({
   }
 
   /**
-   * Edicao no lugar: regrava a tarefa com um campo trocado. Devolve a mensagem de erro (o campo mostra) ou nada.
-   * quiet: o erro fica so no campo, sem o aviso no topo.
+   * Edicao no lugar: grava so o campo trocado (a janela pode estar aberta ha tempo, e outra pessoa ter mudado o
+   * resto). Devolve a mensagem de erro (o campo mostra) ou nada. quiet: o erro fica so no campo, sem o aviso no topo.
    */
-  async function saveField(patch: Partial<SaveActivityPayload>, quiet = false): Promise<string | null> {
+  async function saveField(changes: ActivityChanges, quiet = false): Promise<string | null> {
     if (!current) return null;
     setViewError(null);
     try {
-      const result = await activitiesApi.update(current.id, { ...payloadOf(current), ...patch });
+      const result = await activitiesApi.update(current.id, changes);
       setCurrent(result);
       setSelectedProjectId(result.projectId ?? '');
       setHistoryVersion((version) => version + 1);
@@ -298,7 +299,11 @@ export function ActivityFormModal({
     if (!current) return;
     const before = current.tags;
     setCurrent({ ...current, tags });
-    const problem = await saveField({ tagIds: tags.map((tag) => tag.id) });
+    const missingIn = (list: Tag[]) => (tag: Tag) => !list.some((item) => item.id === tag.id);
+    const problem = await saveField({
+      addTagIds: tags.filter(missingIn(before)).map((tag) => tag.id),
+      removeTagIds: before.filter(missingIn(tags)).map((tag) => tag.id)
+    });
     if (problem) setCurrent((latest) => (latest ? { ...latest, tags: before } : latest));
   }
 

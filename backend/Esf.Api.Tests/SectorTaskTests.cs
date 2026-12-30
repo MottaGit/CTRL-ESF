@@ -77,14 +77,17 @@ public class SectorTaskTests
         Assert.Equal(f.A.ProjectId, inProject.ProjectId);
         Assert.Equal(communication, (await activities.CreateAsync(f.A.ProjectId, Task("Post da obra", sector: communication))).Sector?.Id);
 
-        // Salvar grava o setor enviado; sem setor, a tarefa fica sem.
-        Assert.Equal(finances, (await activities.UpdateAsync(finance.Id, Task("Prestação de contas do trimestre", sector: finances))).Sector?.Id);
-        var cleared = await activities.UpdateAsync(finance.Id, Task("Prestação de contas do trimestre"));
+        // Mudar outro campo mantem o setor; mandar vazio tira.
+        Assert.Equal(finances, (await activities.UpdateAsync(finance.Id,
+            new UpdateActivityRequest { Title = "Prestação de contas do trimestre" })).Sector?.Id);
+        var cleared = await activities.UpdateAsync(finance.Id, new UpdateActivityRequest { SectorId = null });
         Assert.Null(cleared.Sector);
         Assert.Null(cleared.ProjectId);
 
         // Setor de outro nucleo nao vale.
         await Assert.ThrowsAsync<AppException>(() => activities.CreateAsync(Task("Intrusa", sector: f.B.SectorId)));
+        await Assert.ThrowsAsync<AppException>(() =>
+            activities.UpdateAsync(finance.Id, new UpdateActivityRequest { SectorId = f.B.SectorId }));
     }
 
     [Fact]
@@ -180,20 +183,22 @@ public class SectorTaskTests
         await files.UploadToActivityAsync(task.Id, File("orcamento.txt"), null, f.A.AdminUserId);
 
         // Entrou no projeto: o anexo vai para a aba Arquivos dele e o responsavel, para a equipe.
-        var request = Task("Orçamento do material", f.A.ProjectId);
-        request.AssignedVolunteerId = f.A.VolunteerWithoutAccessId;
-        var moved = await activities.UpdateAsync(task.Id, request);
+        var moved = await activities.UpdateAsync(task.Id, new UpdateActivityRequest
+        {
+            ProjectId = f.A.ProjectId, AssignedVolunteerId = f.A.VolunteerWithoutAccessId
+        });
         Assert.Equal(f.A.ProjectId, moved.ProjectId);
         Assert.Contains(await files.ListByProjectAsync(f.A.ProjectId), x => x.ActivityId == task.Id);
         Assert.True(await db.ProjectVolunteers.AnyAsync(pv => pv.ProjectId == f.A.ProjectId && pv.VolunteerId == f.A.VolunteerWithoutAccessId));
 
         // Saiu do projeto: o anexo sai junto.
-        await activities.UpdateAsync(task.Id, Task("Orçamento do material"));
+        await activities.UpdateAsync(task.Id, new UpdateActivityRequest { ProjectId = null });
         Assert.DoesNotContain(await files.ListByProjectAsync(f.A.ProjectId), x => x.ActivityId == task.Id);
         Assert.Single((await activities.GetDetailsAsync(task.Id)).Attachments);
 
         // Projeto de outro nucleo nao vale.
-        await Assert.ThrowsAsync<AppException>(() => activities.UpdateAsync(task.Id, Task("Orçamento do material", f.B.ProjectId)));
+        await Assert.ThrowsAsync<AppException>(() =>
+            activities.UpdateAsync(task.Id, new UpdateActivityRequest { ProjectId = f.B.ProjectId }));
     }
 
     // Apagar o conteudo usa ExecuteDelete, que o banco em memoria nao tem.

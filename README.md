@@ -45,7 +45,8 @@ acesso liberado pelo núcleo.
   arquivada. A aba Tarefas do projeto resume e abre a tela Tarefas filtrada pelo projeto.
   Tarefa aberta: título, descrição, checklist, anexos e atividade à esquerda; à direita, status e "Concluir" no topo
   e as propriedades em linhas (Responsável, Prazo, Projeto, Setor, Etiquetas, Prioridade), cada uma editada no lugar
-  e gravada na hora. Projeto e setor são campos separados: a tarefa pode ter os dois, só um ou nenhum (a nova sem
+  e gravada na hora. Só o campo trocado é gravado, então duas pessoas podem mexer na mesma tarefa sem uma desfazer o
+  que a outra mudou. Projeto e setor são campos separados: a tarefa pode ter os dois, só um ou nenhum (a nova sem
   projeto vai para o setor de quem cria). "Seguir" fica no cabeçalho, ao lado do "⋯".
 - **Etiquetas e setores:** cada núcleo tem a própria lista de etiquetas (nome e cor), e uma tarefa ou um projeto
   pode ter várias. O campo Etiquetas da tarefa e do projeto abre um painel

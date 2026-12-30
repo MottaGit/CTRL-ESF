@@ -311,10 +311,11 @@ export interface SaveProjectPayload {
   tagIds?: string[] | null;
 }
 
+/** Tarefa nova. */
 export interface SaveActivityPayload {
-  /** Vazio: a tarefa e so do setor. Ao salvar uma tarefa existente, muda o projeto (os anexos vao junto). */
+  /** Vazio: a tarefa e so do setor. */
   projectId: string | null;
-  /** Setor que cuida da tarefa (vazio: sem setor; na tarefa nova sem projeto, vale o de quem cria). */
+  /** Setor que cuida da tarefa (vazio: sem setor; na tarefa sem projeto, vale o de quem cria). */
   sectorId: string | null;
   title: string;
   description: string | null;
@@ -323,8 +324,24 @@ export interface SaveActivityPayload {
   priority: ActivityPriority;
   dueDate: string | null;
   blockedReason: string | null;
-  /** Etiquetas da tarefa (todas; ausente: nao mexe). */
+  /** Etiquetas marcadas na tarefa. */
   tagIds?: string[] | null;
+}
+
+/**
+ * Mudanca numa tarefa que ja existe: mande so o que a pessoa trocou (null limpa o campo). O que nao vai no pedido fica
+ * como esta no servidor, onde outra pessoa pode ter mudado. O status muda por activitiesApi.updateStatus.
+ */
+export interface ActivityChanges
+  extends Partial<
+    Pick<
+      SaveActivityPayload,
+      'projectId' | 'sectorId' | 'title' | 'description' | 'assignedVolunteerId' | 'priority' | 'dueDate'
+    >
+  > {
+  /** Etiquetas marcadas e desmarcadas agora; as outras da tarefa ficam. */
+  addTagIds?: string[];
+  removeTagIds?: string[];
 }
 
 export interface SaveVolunteerPayload {

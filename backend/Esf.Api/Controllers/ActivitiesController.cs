@@ -66,8 +66,9 @@ public class ActivitiesController : ControllerBase
     public async Task<ActionResult<ActivityDto>> CreateInProject(Guid projectId, SaveActivityRequest request)
         => Ok(await _activities.CreateAsync(projectId, request));
 
-    [HttpPut("activities/{id:guid}")]
-    public async Task<ActionResult<ActivityDto>> Update(Guid id, SaveActivityRequest request)
+    /// <summary>Muda so os campos que vierem no corpo (null limpa; ausente nao mexe). O status tem rota propria.</summary>
+    [HttpPatch("activities/{id:guid}")]
+    public async Task<ActionResult<ActivityDto>> Update(Guid id, UpdateActivityRequest request)
         => Ok(await _activities.UpdateAsync(id, request));
 
     [HttpPatch("activities/{id:guid}/status")]

@@ -65,11 +65,9 @@ public class NotificationService
 
     /// <summary>
     /// Avisa quem esta na tarefa (o responsavel) e quem segue a tarefa ou o projeto dela
-    /// quando outra pessoa bloqueia, conclui ou reabre a tarefa. except: quem ja recebeu outro aviso agora (acabou de
-    /// entrar na tarefa).
+    /// quando outra pessoa bloqueia, conclui ou reabre a tarefa.
     /// </summary>
-    public async Task ActivityStatusChangedAsync(Activity activity, ActivityStatus previous,
-        IReadOnlyCollection<Guid>? except = null)
+    public async Task ActivityStatusChangedAsync(Activity activity, ActivityStatus previous)
     {
         if (activity.Status == previous) return;
         // Entre "nao iniciada", "em andamento" e o desbloqueio, nao ha aviso; so ao reabrir uma concluida.
@@ -80,7 +78,6 @@ public class NotificationService
         var people = ActivityPeople.Of(activity)
             .Concat(followers)
             .Distinct()
-            .Where(id => except is null || !except.Contains(id))
             .ToList();
         if (people.Count == 0) return;
         var actor = await GetActorAsync();

@@ -85,7 +85,18 @@ public class TagService
             db.ActivityTags.Add(new ActivityTag { Activity = activity, ActivityId = activity.Id, Tag = tag, TagId = tag.Id });
     }
 
-    /// <summary>O mesmo para o projeto.</summary>
+    /// <summary>
+    /// Marca e desmarca na tarefa so as etiquetas pedidas: as que outra pessoa mudou enquanto a tela estava aberta ficam.
+    /// </summary>
+    public static async Task ChangeAsync(EsfDbContext db, Activity activity, IReadOnlyCollection<Guid>? add,
+        IReadOnlyCollection<Guid>? remove)
+    {
+        if (add is null && remove is null) return;
+        var current = await db.ActivityTags.Where(x => x.ActivityId == activity.Id).Select(x => x.TagId).ToListAsync();
+        await ApplyAsync(db, activity, current.Union(add ?? []).Except(remove ?? []).ToList());
+    }
+
+    /// <summary>O mesmo que na tarefa (todas de uma vez) para o projeto.</summary>
     public static async Task ApplyAsync(EsfDbContext db, Project project, IReadOnlyCollection<Guid>? tagIds)
     {
         if (tagIds is null) return;

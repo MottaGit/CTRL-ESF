@@ -144,7 +144,7 @@ public class McpReadTools
     [Description("Uma tarefa com checklist (com os ids dos itens), comentários e nomes dos anexos.")]
     public Task<TarefaDetalhe> VerTarefa([Description("Id da tarefa.")] Guid tarefaId) => McpRun.Do(async () =>
     {
-        var activity = await FindActivityAsync(_activities, tarefaId);
+        var activity = await _activities.GetAsync(tarefaId);
         return TarefaDetalhe.From(activity, await _activities.GetDetailsAsync(tarefaId));
     });
 
@@ -174,7 +174,4 @@ public class McpReadTools
                  "projetos parados e voluntários sem tarefa.")]
     public Task<ResumoView> Resumo() =>
         McpRun.Do(async () => ResumoView.From(await _dashboard.GetAsync(_user.RequireId())));
-
-    /// <summary>A tarefa como a tela mostra.</summary>
-    internal static Task<ActivityDto> FindActivityAsync(ActivityService activities, Guid id) => activities.GetAsync(id);
 }

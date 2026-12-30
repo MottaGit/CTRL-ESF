@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Esf.Api.Common;
 using Esf.Api.Data;
 using Esf.Api.Domain;
@@ -76,6 +77,65 @@ public class TaskFlowTests
         Assert.Null(restored.ArchivedAt);
         Assert.Contains(await activities.ListBoardAsync(), a => a.Id == f.A.ActivityId);
         Assert.Empty(await activities.ListArchivedAsync());
+    }
+
+    [Fact]
+    public async Task ChangingOneFieldKeepsWhatSomeoneElseDidMeanwhile()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        var member = await MemberAsync(f, f.A);
+
+        // Com a tarefa aberta na tela da administracao, outra pessoa conclui, renomeia, marca uma etiqueta e o
+        // responsavel sai da equipe do projeto.
+        await using (var db = f.Context(member))
+        {
+            var others = Activities(db, member);
+            var tag = await new TagService(db).CreateAsync(new SaveTagRequest { Name = "Visita", Color = "blue" });
+            await others.UpdateStatusAsync(f.A.ActivityId, ActivityStatus.Concluida);
+            await others.UpdateAsync(f.A.ActivityId, new UpdateActivityRequest { Title = "Nome novo", AddTagIds = new List<Guid> { tag.Id } });
+            db.ProjectVolunteers.RemoveRange(await db.ProjectVolunteers.Where(pv => pv.ProjectId == f.A.ProjectId).ToListAsync());
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = f.Context(f.A.Admin))
+        {
+            var saved = await Activities(db, f.A.Admin)
+                .UpdateAsync(f.A.ActivityId, new UpdateActivityRequest { DueDate = Mapping.Today.AddDays(9) });
+            Assert.Equal(Mapping.Today.AddDays(9), saved.DueDate);
+            Assert.Equal(ActivityStatus.Concluida, saved.Status);
+            Assert.NotNull(saved.CompletedAt);
+            Assert.Equal("Nome novo", saved.Title);
+            Assert.Equal(new[] { "Obra", "Visita" }, saved.Tags.Select(t => t.Name));
+            Assert.Equal(f.A.VolunteerId, saved.AssignedVolunteerId);
+            Assert.False(await db.ProjectVolunteers.AnyAsync(pv => pv.ProjectId == f.A.ProjectId));
+        }
+    }
+
+    [Fact]
+    public async Task AnEmptyFieldIsClearedAndAnAbsentOneStays()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        await using var db = f.Context(f.A.Admin);
+        var activities = Activities(db, f.A.Admin);
+
+        // Pelo JSON, como chega da tela: so o que esta escrito conta, mesmo vazio.
+        static UpdateActivityRequest Body(string json) =>
+            JsonSerializer.Deserialize<UpdateActivityRequest>(json, JsonSerializerOptions.Web)!;
+
+        var described = await activities.UpdateAsync(f.A.ActivityId, Body("""{"description":"  Levar trena  "}"""));
+        Assert.Equal("Levar trena", described.Description);
+        Assert.NotNull(described.DueDate);
+
+        var cleared = await activities.UpdateAsync(f.A.ActivityId, Body("""{"dueDate":null,"assignedVolunteerId":null}"""));
+        Assert.Null(cleared.DueDate);
+        Assert.Null(cleared.AssignedVolunteerId);
+        Assert.Equal("Levar trena", cleared.Description);
+        Assert.Equal(f.A.ProjectId, cleared.ProjectId);
+
+        // Titulo e prioridade nao ficam vazios.
+        await Assert.ThrowsAsync<AppException>(() => activities.UpdateAsync(f.A.ActivityId, Body("""{"title":null}""")));
+        await Assert.ThrowsAsync<AppException>(() => activities.UpdateAsync(f.A.ActivityId, Body("""{"title":"    "}""")));
+        await Assert.ThrowsAsync<AppException>(() => activities.UpdateAsync(f.A.ActivityId, Body("""{"priority":null}""")));
     }
 
     [Fact]

@@ -52,7 +52,7 @@ public class TagTests
     }
 
     [Fact]
-    public async Task TaskKeepsItsTagsUntilTheyAreSentAgainAndTheTimelineShowsThem()
+    public async Task TaskKeepsTheTagsNobodyTouchedAndTheTimelineShowsThem()
     {
         var f = await TwoNucleos.CreateAsync();
         await using var db = f.AuditedContext(f.A.Admin);
@@ -64,12 +64,23 @@ public class TagTests
         var task = await activities.CreateAsync(Task("Comprar cimento", f.A.ProjectId, new List<Guid> { obra, compra }));
         Assert.Equal(new[] { "Compra", "Obra" }, task.Tags.Select(t => t.Name));
 
-        // Sem TagIds (quem so muda o titulo), ficam as que estavam.
-        var kept = await activities.UpdateAsync(task.Id, Task("Comprar cimento e areia", f.A.ProjectId, null));
+        // Quem so muda o titulo nao mexe nas etiquetas.
+        var kept = await activities.UpdateAsync(task.Id, new UpdateActivityRequest { Title = "Comprar cimento e areia" });
         Assert.Equal(2, kept.Tags.Count);
 
-        var one = await activities.UpdateAsync(task.Id, Task("Comprar cimento e areia", f.A.ProjectId, new List<Guid> { compra }));
+        // Desmarcar tira so aquela; marcar poe so aquela (marcar de novo a que ja esta nao repete).
+        var one = await activities.UpdateAsync(task.Id, new UpdateActivityRequest { RemoveTagIds = new List<Guid> { obra } });
         Assert.Equal("Compra", Assert.Single(one.Tags).Name);
+        var escola = (await tags.CreateAsync(new SaveTagRequest { Name = "Escola", Color = "purple" })).Id;
+        var two = await activities.UpdateAsync(task.Id, new UpdateActivityRequest { AddTagIds = new List<Guid> { escola, compra } });
+        Assert.Equal(new[] { "Compra", "Escola" }, two.Tags.Select(t => t.Name));
+        one = await activities.UpdateAsync(task.Id, new UpdateActivityRequest { RemoveTagIds = new List<Guid> { escola } });
+
+        // Etiqueta de outro nucleo nao entra.
+        await using var other = f.Context(f.B.Admin);
+        var foreign = (await new TagService(other).ListAsync()).Single().Id;
+        await Assert.ThrowsAsync<AppException>(() =>
+            activities.UpdateAsync(task.Id, new UpdateActivityRequest { AddTagIds = new List<Guid> { foreign } }));
         Assert.Equal("amber", one.Tags[0].Color);
 
         var board = await activities.ListBoardAsync();
@@ -78,7 +89,7 @@ public class TagTests
 
         var history = await activities.HistoryAsync(task.Id);
         var tagRows = history.Where(e => e.EntityType == "Etiqueta da tarefa").ToList();
-        Assert.Equal(2, tagRows.Count(e => e.Action == AuditAction.Created));
+        Assert.Equal(3, tagRows.Count(e => e.Action == AuditAction.Created));
         Assert.Contains(tagRows, e => e.Action == AuditAction.Deleted && e.EntityLabel.EndsWith(": Obra"));
     }
 

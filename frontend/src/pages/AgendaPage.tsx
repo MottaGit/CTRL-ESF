@@ -5,7 +5,7 @@ import { activitiesApi, projectsApi, volunteersApi } from '../api/endpoints';
 import { AgendaCalendar, type AgendaProjectDate, type CalendarMode } from '../components/agenda/AgendaCalendar';
 import { agendaOrigin } from '../components/layout/sections';
 import { ActivityFormModal } from '../components/projects/ActivityFormModal';
-import { involves, payloadOf } from '../components/tasks/taskUtils';
+import { involves, undoOf } from '../components/tasks/taskUtils';
 import { useTaskInUrl } from '../components/tasks/useTaskInUrl';
 import { Alert, LoadError, Loading } from '../components/ui/Feedback';
 import { IconChevronLeft } from '../components/ui/Icons';
@@ -132,14 +132,15 @@ export function AgendaPage() {
 
   /** Arrastar para outro dia: a data muda na hora, o pedido vai depois e o aviso oferece "Desfazer" (R3, R4). */
   async function moveTask(activity: Activity, day: string) {
-    replaceActivity({ ...activity, dueDate: day });
+    const changes = { dueDate: day };
+    replaceActivity({ ...activity, ...changes });
     try {
-      replaceActivity(await activitiesApi.update(activity.id, { ...payloadOf(activity), dueDate: day }));
+      replaceActivity(await activitiesApi.update(activity.id, changes));
       notify(`Prazo: ${shortDate(day)}`, {
         label: 'Desfazer',
         onClick: () =>
           void activitiesApi
-            .update(activity.id, payloadOf(activity))
+            .update(activity.id, undoOf(activity, changes))
             .then((restored) => {
               replaceActivity(restored);
               notify('Alteração desfeita');
