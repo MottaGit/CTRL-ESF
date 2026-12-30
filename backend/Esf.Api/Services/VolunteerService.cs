@@ -15,7 +15,6 @@ public class VolunteerService
     };
 
     /// <summary>Caractere de escape do padrao de busca (o mesmo de SearchText.ContainsPattern).</summary>
-    private const string SearchEscape = "\\";
 
     /// <summary>O que aparece no lugar do nome de quem foi anonimizado.</summary>
     private const string RemovedName = "Voluntário removido";
@@ -62,9 +61,9 @@ public class VolunteerService
         {
             var pattern = SearchText.ContainsPattern(SearchText.Fold(search.Trim()));
             query = query.Where(v =>
-                EF.Functions.Like(EsfDbContext.Fold(v.Name), pattern, SearchEscape)
-                || (v.Email != null && EF.Functions.Like(EsfDbContext.Fold(v.Email), pattern, SearchEscape))
-                || (v.Skills != null && EF.Functions.Like(EsfDbContext.Fold(v.Skills), pattern, SearchEscape)));
+                EF.Functions.Like(EsfDbContext.Fold(v.Name), pattern, SearchText.Escape)
+                || (v.Email != null && EF.Functions.Like(EsfDbContext.Fold(v.Email), pattern, SearchText.Escape))
+                || (v.Skills != null && EF.Functions.Like(EsfDbContext.Fold(v.Skills), pattern, SearchText.Escape)));
         }
 
         // As observacoes da coordenacao vao so para ela e, na propria linha, para a pessoa.
@@ -242,6 +241,7 @@ public class VolunteerService
         ValidateBirthday(request);
         if (request.ActiveSince > Mapping.Today)
             throw new AppException("A data de entrada no núcleo não pode ser depois de hoje.");
+        await SectorService.EnsureExistsAsync(_db, request.SectorId);
         var volunteer = new Volunteer();
         Apply(volunteer, request);
         volunteer.CreatedAt = DateTime.UtcNow;
@@ -264,6 +264,7 @@ public class VolunteerService
         EnsureNotAnonymized(volunteer);
         var previousStatus = volunteer.Status;
         var previousEmail = volunteer.Email;
+        await SectorService.EnsureExistsAsync(_db, request.SectorId);
         Apply(volunteer, request);
         await SyncAccessAsync(volunteer, previousEmail);
         // Mudou a situacao pelo cadastro: entra no historico a partir de hoje.
