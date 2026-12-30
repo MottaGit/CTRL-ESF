@@ -20,7 +20,7 @@ export default defineConfig({
   // Com folga para o `npm run dev`, que compila cada tela na primeira vez que ela abre.
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // No CI, o teste que falha roda de novo uma vez, gravando tudo (tela, rede, console) para olhar depois.
+  // No CI, o teste que falha roda de novo uma vez. A falha fica gravada (tela, rede, console) mesmo que a segunda passe.
   retries: inCi ? 1 : 0,
   forbidOnly: inCi,
   reporter: inCi ? [['github'], ['list'], ['html', { open: 'never', outputFolder: './e2e/.relatorio' }]] : 'list',
@@ -31,7 +31,7 @@ export default defineConfig({
     baseURL,
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
-    trace: inCi ? 'on-first-retry' : 'retain-on-failure'
+    trace: 'retain-on-failure'
   },
   projects: [
     { name: 'login', testMatch: /.*\.setup\.ts/ },

@@ -291,8 +291,9 @@ jobs:
         run: npm run e2e
 
       # Baixe em Actions > a execucao > Artifacts e abra com `npx playwright show-report`: tela, rede e console de cada passo.
+      # Sempre: o teste que so passou na segunda tentativa nao reprova, mas a falha dele tambem fica gravada aqui.
       - name: Guardar o que o navegador viu
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: telas

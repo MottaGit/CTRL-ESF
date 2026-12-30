@@ -21,16 +21,23 @@ const findTask = async (page: Page, title: string) => {
   return page.getByRole('region', { name: 'Tarefas' }).getByRole('listitem').filter({ hasText: title });
 };
 
+/**
+ * Faz a acao e espera a API confirmar. A tela mostra o status novo antes de gravar: recarregar nesse intervalo cancela o
+ * pedido, e o teste reprovaria de vez em quando.
+ */
+const savingStatus = (page: Page, action: () => Promise<void>) =>
+  Promise.all([page.waitForResponse((response) => response.url().endsWith('/status') && response.ok()), action()]);
+
 test('criar uma tarefa, concluir, desfazer e concluir de novo', async ({ page }) => {
   const title = uniqueName('Comprar tinta');
   await createTask(page, title);
 
   const row = await findTask(page, title);
-  await row.getByRole('checkbox', { name: `Concluir "${title}"` }).check();
-  await row.getByRole('button', { name: 'Desfazer' }).click();
+  await savingStatus(page, () => row.getByRole('checkbox', { name: `Concluir "${title}"` }).check());
+  await savingStatus(page, () => row.getByRole('button', { name: 'Desfazer' }).click());
   await expect(row.getByRole('checkbox', { name: `Concluir "${title}"` })).not.toBeChecked();
 
-  await row.getByRole('checkbox', { name: `Concluir "${title}"` }).check();
+  await savingStatus(page, () => row.getByRole('checkbox', { name: `Concluir "${title}"` }).check());
   await expect(row.getByRole('button', { name: 'Desfazer' })).toBeVisible();
 
   // Ficou gravado: ao recarregar, sai das tarefas em aberto.
@@ -55,7 +62,7 @@ test('duas pessoas na mesma tarefa: uma não desfaz o que a outra mudou', async 
   await task.getByRole('textbox', { name: 'Título' }).fill(`${title} (feita)`);
   await task.getByRole('textbox', { name: 'Título' }).press('Enter');
   await expect(other.getByRole('dialog', { name: `${title} (feita)` })).toBeVisible();
-  await task.getByRole('button', { name: 'Concluir', exact: true }).click();
+  await savingStatus(other, () => task.getByRole('button', { name: 'Concluir', exact: true }).click());
   await expect(task.getByRole('button', { name: 'Concluir', exact: true })).toBeHidden();
 
   // Na tela antiga, a primeira pessoa marca como urgente pelo menu rapido.
