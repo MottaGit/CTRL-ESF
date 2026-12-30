@@ -211,3 +211,38 @@ jobs:
             done
           done
           curl -s -D - -o /dev/null http://localhost:8081/sw.js | grep -i "^Cache-Control: no-cache"
+
+      # Uma API de mentira responde um JSON e um fluxo como o do /mcp, para conferir tambem o que passa pelo nginx.
+      - name: Compressão do site e da API
+        run: |
+          node -e '
+            require("http").createServer((request, response) => {
+              const stream = request.url === "/mcp";
+              response.setHeader("Content-Type", stream ? "text/event-stream" : "application/json; charset=utf-8");
+              response.end("[" + "\"tarefa\",".repeat(500) + "0]");
+            }).listen(8099, "0.0.0.0");
+          ' &
+          docker run -d --name esf-web-gzip -p 8082:80 --add-host api:host-gateway -e API_UPSTREAM=http://api:8099 esf-web
+          site=http://localhost:8082
+          for i in $(seq 1 20); do
+            if curl -fs -o /dev/null $site/api/tarefas; then break; fi
+            sleep 1
+          done
+          encoding() { curl -fsS -H 'Accept-Encoding: gzip' -D - -o /dev/null "$site$1" | tr -d '\r' | sed -n 's/^content-encoding: //Ip'; }
+          assets=$(curl -fsS $site/ | grep -oE '/assets/[^"]+\.(js|css)')
+          grep -q '\.js$' <<< "$assets"
+          grep -q '\.css$' <<< "$assets"
+          for path in / /sw.js /api/tarefas $assets; do
+            if [ "$(encoding "$path")" != gzip ]; then
+              echo "::error title=Compressão::$path deveria sair comprimido (gzip)."
+              docker logs esf-web-gzip
+              exit 1
+            fi
+            cmp <(curl -fsS "$site$path") <(curl -fsS --compressed "$site$path")
+            echo "$path: $(curl -fsS -o /dev/null -w '%{size_download}' "$site$path") -> $(curl -fsS -H 'Accept-Encoding: gzip' -o /dev/null -w '%{size_download}' "$site$path") bytes"
+          done
+          curl -fsS $site/mcp | grep -q tarefa
+          if [ -n "$(encoding /mcp)" ]; then
+            echo "::error title=Compressão::O fluxo do /mcp não pode sair comprimido."
+            exit 1
+          fi

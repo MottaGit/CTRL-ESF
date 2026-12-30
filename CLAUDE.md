@@ -224,6 +224,8 @@ arquivo): mudou o seed, mude lá.
 - Ícones em `components/ui/Icons.tsx` (SVG); os dos programas são Lucide, em `utils/programs.ts`.
 - Carregado sob demanda (`lazy`): todas as telas menos login e Início (`App.tsx`, com `Suspense` no `AppLayout`), o
   mapa Leaflet, o quadro de tarefas (dnd-kit) e o editor TipTap. Tela nova entra pelo `page(...)` do `App.tsx`.
+- O site publicado é o nginx de `frontend/nginx.conf.template`, que também repassa a API e comprime tudo que é texto. Tipo
+  novo de resposta em texto entra em `gzip_types`; o fluxo do `/mcp` não. O CI confere na imagem do site.
 - Uso sem internet: `frontend/service-worker.js` vira `/sw.js` no build, por um plugin em `vite.config.ts` (só no build
   de produção, não no `npm run dev`); `offline/offline.ts` liga a faixa "Sem internet" pelo cabeçalho `X-Esf-Offline`.
 

@@ -18,6 +18,17 @@ server {
     # A API tambem manda este; sem isto sairia repetido.
     proxy_hide_header X-Content-Type-Options;
 
+    # Compressao das paginas, scripts, estilos e do JSON da API: descem com cerca de um terco do tamanho. Fotos, PDFs e
+    # planilhas ja vem comprimidos, e o fluxo do /mcp (text/event-stream) fica de fora para nao atrasar. Comprimir a API
+    # e seguro porque o login vai num cabecalho, nao em cookie: outro site nao faz pedidos em nome da pessoa.
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    # Vale tambem quando o pedido chega por outro proxy (a entrada do Azure).
+    gzip_proxied any;
+    gzip_types application/javascript text/javascript text/css application/json image/svg+xml;
+
     # SPA: qualquer rota desconhecida cai no index.html
     location / {
         try_files $uri $uri/ /index.html;
