@@ -293,7 +293,7 @@ jobs:
       # Baixe em Actions > a execucao > Artifacts e abra com `npx playwright show-report`: tela, rede e console de cada passo.
       - name: Guardar o que o navegador viu
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: telas
           path: frontend/e2e/.relatorio

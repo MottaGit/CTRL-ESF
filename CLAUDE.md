@@ -204,6 +204,8 @@ arquivo): mudou o seed, mude lá.
 - Permissões na tela: `useAuth()` → `canManage`, `isAdmin`, `isNational`.
 - Tela que busca de novo quando um filtro ou o id muda usa `useLatestRequest` (`utils/useLatestRequest.ts`): só a
   resposta do pedido mais recente vale (senão uma resposta lenta do filtro anterior sobrescreve a nova).
+- Busca da tela na URL (`?busca=`): sempre por `useSearchInUrl` (`utils/useSearchInUrl.ts`). Gravar o endereço por conta
+  própria depois de um tempo desfaz o clique de quem já está indo para outra tela.
 - Janelas: `components/ui/Modal.tsx`. Janela de formulário nova recebe `guardChanges` (clique fora e Esc perguntam
   antes de descartar o que foi digitado). O texto do registro de andamento vira rascunho no aparelho
   (`utils/drafts.ts`, apagado no "Sair"). No celular, a janela que não é estreita ocupa a tela e põe uma entrada no
@@ -274,8 +276,8 @@ arquivo): mudou o seed, mude lá.
   por perfil, e typecheck + build + imagem Docker do frontend. Rota ou tela nova importante: acrescente no script. Migração só conta como testada em
   Postgres depois do CI verde no commit; antes disso, diga que não foi.
 - Testes de tela (`frontend/e2e`, Playwright): percorrem os fluxos principais num navegador de verdade: entrar e sair,
-  criar e concluir tarefa, duas pessoas na mesma tarefa, registrar andamento, gerar o PDF e, no celular, o "voltar" e a
-  largura de cada tela. Usam as contas do `DbSeeder` (`e2e/contas.ts`) e gravam dados, por isso só rodam em localhost.
+  criar e concluir tarefa, duas pessoas na mesma tarefa, registrar andamento, gerar o PDF, trocar de tela com a rede
+  lenta e, no celular, o "voltar" e a largura de cada tela. Usam as contas do `DbSeeder` (`e2e/contas.ts`) e gravam dados, por isso só rodam em localhost.
   No CI (job "Telas"), contra o `docker compose` inteiro; se falhar, o que o navegador viu fica nos Artifacts.
   - São poucos de propósito: regra de negócio se testa no backend. Fluxo novo só entra se parar o trabalho das pessoas
     quando quebrar. Tela nova importante entra na lista de larguras do `celular.spec.ts`.

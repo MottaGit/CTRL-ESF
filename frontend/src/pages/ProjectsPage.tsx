@@ -36,6 +36,7 @@ import { PROJECT_STATUSES, coverageLabel, formatDateTime, formatNumber, projectS
 import { labelFromParam, useTags } from '../utils/labels';
 import { rememberProjectsQuery } from '../utils/listState';
 import { useLatestRequest } from '../utils/useLatestRequest';
+import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 const sortOptions = [
   { value: 'recent', label: 'Atualizados recentemente' },
@@ -133,10 +134,7 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
   const [publicPageProgram, setPublicPageProgram] = useState<Program | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => updateParams({ busca: search.trim() || null }), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, updateParams]);
+  useSearchInUrl(search, debouncedSearch, updateParams);
 
   const startRequest = useLatestRequest();
   const load = useCallback(async () => {
