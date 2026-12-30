@@ -98,6 +98,7 @@ public record ProjectVolunteerDto(
     DateTime JoinedAt,
     string? PhotoUrl);
 
+/// <summary>Voluntario novo.</summary>
 public class SaveVolunteerRequest
 {
     [Required(ErrorMessage = "Informe o nome.")]
@@ -128,10 +129,40 @@ public class SaveVolunteerRequest
     public int? BirthMonth { get; set; }
 
     /// <summary>
-    /// So no cadastro novo: desde quando a pessoa esta no nucleo. O historico de situacao (e as horas de
-    /// voluntariado) comeca nesse dia; vazio, hoje.
+    /// Desde quando a pessoa esta no nucleo. O historico de situacao (e as horas de voluntariado) comeca nesse dia;
+    /// vazio, hoje.
     /// </summary>
     public DateOnly? ActiveSince { get; set; }
+}
+
+/// <summary>Mudanca num voluntario que ja existe: so os campos que vieram.</summary>
+public class UpdateVolunteerRequest : PartialRequest
+{
+    [StringLength(160, MinimumLength = 3, ErrorMessage = "O nome deve ter entre 3 e 160 caracteres.")]
+    public string? Name { get; set => Set(ref field, value); }
+
+    /// <summary>Com acesso a plataforma, o e-mail novo vira o login.</summary>
+    [EmailAddress(ErrorMessage = "E-mail inválido.")]
+    [StringLength(200)]
+    public string? Email { get; set => Set(ref field, value); }
+
+    [StringLength(40)]
+    public string? Phone { get; set => Set(ref field, value); }
+
+    /// <summary>Setor da pessoa (vazio: sem setor).</summary>
+    public Guid? SectorId { get; set => Set(ref field, value); }
+
+    public string? Skills { get; set => Set(ref field, value); }
+    public string? Notes { get; set => Set(ref field, value); }
+    public VolunteerStatus? Status { get; set => Set(ref field, value); }
+
+    // O aniversario sao os dois juntos: a tela manda dia e mes sempre que um deles muda.
+
+    [Range(1, 31, ErrorMessage = "Dia de aniversário inválido.")]
+    public int? BirthDay { get; set => Set(ref field, value); }
+
+    [Range(1, 12, ErrorMessage = "Mês de aniversário inválido.")]
+    public int? BirthMonth { get; set => Set(ref field, value); }
 
     /// <summary>
     /// Saindo do nucleo (Inativo ou Ex-membro): desativa tambem o acesso a plataforma (a pessoa deixa de entrar e de

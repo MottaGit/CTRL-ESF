@@ -15,9 +15,10 @@ import { Modal } from '../components/ui/Modal';
 import { ContactIcons } from '../components/volunteers/ContactLinks';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { SaveVolunteerPayload, Volunteer, VolunteerStatus } from '../types/api';
+import type { Volunteer, VolunteerStatus } from '../types/api';
 import { SectorName } from '../components/tasks/SectorTag';
 import { labelFromParam, useSectors } from '../utils/labels';
+import { changedFields } from '../utils/changedFields';
 import {
   MONTH_NAMES,
   VOLUNTEER_STATUSES,
@@ -403,6 +404,19 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
   const [birthDay, setBirthDay] = useState(volunteer?.birthDay ? String(volunteer.birthDay) : '');
   const [birthMonth, setBirthMonth] = useState(volunteer?.birthMonth ? String(volunteer.birthMonth) : '');
   const [birthdayError, setBirthdayError] = useState<string | null>(null);
+  const fields = {
+    name: name.trim(),
+    email: emptyToNull(email),
+    phone: emptyToNull(phone),
+    sectorId: sector || null,
+    skills: emptyToNull(skills),
+    notes: emptyToNull(notes),
+    status,
+    birthDay: birthDay ? Number(birthDay) : null,
+    birthMonth: birthMonth ? Number(birthMonth) : null
+  };
+  // Como estava ao abrir: ao editar, so vai para a API o que a pessoa trocou em relacao a isto.
+  const [opened] = useState(fields);
   // So no cadastro novo: desde quando esta no nucleo (as horas de voluntariado contam a partir dai).
   const [activeSince, setActiveSince] = useState(todayInputValue());
   const [activeSinceError, setActiveSinceError] = useState<string | null>(null);
@@ -447,24 +461,15 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
     }
     setActiveSinceError(null);
 
-    const payload: SaveVolunteerPayload = {
-      name: name.trim(),
-      email: emptyToNull(email),
-      phone: emptyToNull(phone),
-      sectorId: sector || null,
-      skills: emptyToNull(skills),
-      notes: emptyToNull(notes),
-      status,
-      birthDay: birthDay ? Number(birthDay) : null,
-      birthMonth: birthMonth ? Number(birthMonth) : null,
-      activeSince: volunteer ? null : activeSince || null,
-      deactivateAccess: leaving && canDeactivate && deactivateAccess,
-      releaseTasks: leaving && (openTasks ?? 0) > 0 && releaseTasks
-    };
-
     setSaving(true);
     try {
-      const saved = volunteer ? await volunteersApi.update(volunteer.id, payload) : await volunteersApi.create(payload);
+      const saved = volunteer
+        ? await volunteersApi.update(volunteer.id, {
+            ...changedFields(opened, fields, ['birthDay', 'birthMonth']),
+            deactivateAccess: leaving && canDeactivate && deactivateAccess,
+            releaseTasks: leaving && (openTasks ?? 0) > 0 && releaseTasks
+          })
+        : await volunteersApi.create({ ...fields, activeSince: activeSince || null });
       if (newPhoto) await volunteersApi.uploadPhoto(saved.id, newPhoto.blob);
       else if (photoRemoved && volunteer?.photoUrl) await volunteersApi.removePhoto(saved.id);
       // A foto do voluntario vinculado a conta aparece no topo da tela.

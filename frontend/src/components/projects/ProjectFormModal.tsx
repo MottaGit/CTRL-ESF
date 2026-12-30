@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { organizationApi, programsApi, projectsApi } from '../../api/endpoints';
-import type { Program, ProjectDetail, ProjectStatus, SaveProjectPayload, Tag, Volunteer } from '../../types/api';
+import type { Program, ProjectDetail, ProjectStatus, Tag, Volunteer } from '../../types/api';
+import { changedFields, changedTags } from '../../utils/changedFields';
 import { SENSITIVE_DATA_HINT, emptyToNull, isPastProjectStatus, todayInputValue } from '../../utils/format';
 import { programIconColor, suggestProgramIcon } from '../../utils/programs';
 import { Button } from '../ui/Button';
@@ -46,7 +47,7 @@ interface FormState {
   longitude: string;
   startDate: string;
   endDateForecast: string;
-  /** O status muda so no topo do projeto (com a confirmacao ao concluir ou cancelar); aqui vai o atual. */
+  /** O status muda so no topo do projeto (com a confirmacao ao concluir ou cancelar); aqui, o de quando abriu. */
   status: ProjectStatus;
   /** Projeto encerrado: o dia em que foi concluido ou cancelado (corrigivel; pode ficar vazio nos antigos). */
   closedOn: string;
@@ -80,6 +81,32 @@ function initialState(project: ProjectDetail | null, fallbackProgramId: string):
   };
 }
 
+/** Os campos do formulario como vao para a API. */
+function fieldsOf(form: FormState) {
+  return {
+    name: form.name.trim(),
+    description: emptyToNull(form.description),
+    programId: form.programId || null,
+    ownerVolunteerId: form.ownerVolunteerId || null,
+    objective: emptyToNull(form.objective),
+    beneficiaries: emptyToNull(form.beneficiaries),
+    targetAudience: emptyToNull(form.targetAudience),
+    notes: emptyToNull(form.notes),
+    address: emptyToNull(form.address),
+    district: emptyToNull(form.district),
+    city: emptyToNull(form.city),
+    state: emptyToNull(form.state),
+    latitude: form.latitude ? Number(form.latitude) : null,
+    longitude: form.longitude ? Number(form.longitude) : null,
+    startDate: form.startDate,
+    endDateForecast: form.endDateForecast || null,
+    closedOn: form.closedOn || null,
+    // Ao editar, ficam guardados mesmo com programa (voltam se o projeto sair dele).
+    icon: form.icon || null,
+    color: form.color || null
+  };
+}
+
 /**
  * "Cria 5 tarefas e 2 indicadores." (null: programa sem modelo). Descricao e objetivo vem da ficha do programa
  * sempre, com ou sem o modelo, entao nao entram aqui.
@@ -107,6 +134,8 @@ export function ProjectFormModal({
   // Projeto novo: sem programa, a nao ser que a tela Projetos esteja num programa.
   const [form, setForm] = useState<FormState>(() => initialState(project, initialProgramId ?? ''));
   const [tags, setTags] = useState<Tag[]>(project?.tags ?? []);
+  // Como estava ao abrir: ao editar, so vai para a API o que a pessoa trocou em relacao a isto.
+  const [opened] = useState({ form, tags });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   // Concluido ou cancelado: o formulario mostra o dia em que terminou.
@@ -230,35 +259,23 @@ export function ProjectFormModal({
     setFormError(null);
     if (!validate()) return;
 
-    const payload: SaveProjectPayload = {
-      name: form.name.trim(),
-      description: emptyToNull(form.description),
-      programId: form.programId || null,
-      ownerVolunteerId: form.ownerVolunteerId || null,
-      objective: emptyToNull(form.objective),
-      beneficiaries: emptyToNull(form.beneficiaries),
-      targetAudience: emptyToNull(form.targetAudience),
-      notes: emptyToNull(form.notes),
-      address: emptyToNull(form.address),
-      district: emptyToNull(form.district),
-      city: emptyToNull(form.city),
-      state: emptyToNull(form.state),
-      latitude: form.latitude ? Number(form.latitude) : null,
-      longitude: form.longitude ? Number(form.longitude) : null,
-      startDate: form.startDate,
-      endDateForecast: form.endDateForecast || null,
-      status: form.status,
-      closedOn: closed ? form.closedOn || null : null,
-      // Guardados mesmo com programa ao editar (voltam se o projeto sair dele); no projeto novo, so sem programa.
-      icon: !project && form.programId ? null : form.icon || null,
-      color: !project && form.programId ? null : form.color || null,
-      useTemplate: !project && Boolean(templateParts) && useTemplate,
-      tagIds: tags.map((tag) => tag.id)
-    };
-
     setSaving(true);
     try {
-      const saved = project ? await projectsApi.update(project.id, payload) : await projectsApi.create(payload);
+      const fields = fieldsOf(form);
+      const saved = project
+        ? await projectsApi.update(project.id, {
+            ...changedFields(fieldsOf(opened.form), fields, ['latitude', 'longitude']),
+            ...changedTags(opened.tags, tags)
+          })
+        : await projectsApi.create({
+            ...fields,
+            // No projeto novo, icone e cor proprios so sem programa.
+            icon: form.programId ? null : fields.icon,
+            color: form.programId ? null : fields.color,
+            status: form.status,
+            useTemplate: Boolean(templateParts) && useTemplate,
+            tagIds: tags.map((tag) => tag.id)
+          });
       onSaved(saved);
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Não foi possível salvar o projeto.');

@@ -105,7 +105,7 @@ public class ModuleHooksTests
         {
             using (var scope = services.As(other))
                 await scope.ServiceProvider.GetRequiredService<VolunteerService>().UpdateAsync(f.A.VolunteerId,
-                    new SaveVolunteerRequest
+                    new UpdateVolunteerRequest
                     {
                         Name = "Voluntario a", Email = "voluntario.a@teste.org", Status = VolunteerStatus.ExMembro,
                         DeactivateAccess = deactivateAccess

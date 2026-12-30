@@ -115,11 +115,15 @@ public class TagTests
         // O projeto do TwoNucleos tem a "Obra".
         Assert.Equal("Obra", Assert.Single((await projects.ListAsync(new ProjectQuery())).Single(p => p.Id == f.A.ProjectId).Tags).Name);
 
-        var updated = await projects.UpdateAsync(created.Id, new SaveProjectRequest
-        {
-            Name = "Horta da escola Vila Nova", StartDate = Mapping.Today, Status = ProjectStatus.Planejamento
-        });
+        var updated = await projects.UpdateAsync(created.Id, new UpdateProjectRequest { Name = "Horta da escola Vila Nova" });
         Assert.Equal("Escola", Assert.Single(updated.Tags).Name);
+
+        // Marcar uma nao desmarca a que outra pessoa pos; desmarcar tira so aquela.
+        var visita = (await tags.CreateAsync(new SaveTagRequest { Name = "Visita", Color = "blue" })).Id;
+        updated = await projects.UpdateAsync(created.Id, new UpdateProjectRequest { AddTagIds = [visita] });
+        Assert.Equal(new[] { "Escola", "Visita" }, updated.Tags.Select(t => t.Name));
+        updated = await projects.UpdateAsync(created.Id, new UpdateProjectRequest { RemoveTagIds = [escola] });
+        Assert.Equal("Visita", Assert.Single(updated.Tags).Name);
     }
 
     [Fact]

@@ -238,7 +238,7 @@ public class VolunteerService
 
     public async Task<VolunteerDto> CreateAsync(SaveVolunteerRequest request)
     {
-        ValidateBirthday(request);
+        ValidateBirthday(request.BirthDay, request.BirthMonth);
         if (request.ActiveSince > Mapping.Today)
             throw new AppException("A data de entrada no núcleo não pode ser depois de hoje.");
         await SectorService.EnsureExistsAsync(_db, request.SectorId);
@@ -254,9 +254,12 @@ public class VolunteerService
         return Mapping.ToDto(volunteer, new List<VolunteerProjectDto>(), withPrivate: true);
     }
 
-    public async Task<VolunteerDto> UpdateAsync(Guid id, SaveVolunteerRequest request)
+    /// <summary>
+    /// Muda so os campos que vieram no pedido: a tela de quem salva pode estar aberta ha horas, e o que outra pessoa
+    /// mudou nos outros campos (a situacao, por exemplo) fica.
+    /// </summary>
+    public async Task<VolunteerDto> UpdateAsync(Guid id, UpdateVolunteerRequest request)
     {
-        ValidateBirthday(request);
         var volunteer = await _db.Volunteers
             .Include(v => v.Projects).ThenInclude(pv => pv.Project).ThenInclude(p => p!.Program)
             .FirstOrDefaultAsync(v => v.Id == id) ?? throw AppException.NotFound("Voluntário");
@@ -264,7 +267,11 @@ public class VolunteerService
         EnsureNotAnonymized(volunteer);
         var previousStatus = volunteer.Status;
         var previousEmail = volunteer.Email;
-        await SectorService.EnsureExistsAsync(_db, request.SectorId);
+        if (request.Has(nameof(request.SectorId)))
+        {
+            await SectorService.EnsureExistsAsync(_db, request.SectorId);
+            volunteer.SectorId = request.SectorId;
+        }
         Apply(volunteer, request);
         await SyncAccessAsync(volunteer, previousEmail);
         // Mudou a situacao pelo cadastro: entra no historico a partir de hoje.
@@ -518,26 +525,48 @@ public class VolunteerService
         await _db.SaveChangesAsync();
     }
 
+    /// <summary>Preenche o voluntario novo.</summary>
     private static void Apply(Volunteer volunteer, SaveVolunteerRequest r)
     {
         volunteer.Name = r.Name.Trim();
-        volunteer.Email = string.IsNullOrWhiteSpace(r.Email) ? null : r.Email.Trim().ToLowerInvariant();
-        volunteer.Phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
+        volunteer.Email = CleanEmail(r.Email);
+        volunteer.Phone = Clean(r.Phone);
         volunteer.SectorId = r.SectorId;
-        volunteer.Skills = string.IsNullOrWhiteSpace(r.Skills) ? null : r.Skills.Trim();
-        volunteer.Notes = string.IsNullOrWhiteSpace(r.Notes) ? null : r.Notes.Trim();
+        volunteer.Skills = Clean(r.Skills);
+        volunteer.Notes = Clean(r.Notes);
         volunteer.Status = r.Status!.Value;
         volunteer.BirthDay = r.BirthDay;
         volunteer.BirthMonth = r.BirthMonth;
     }
 
-    /// <summary>Aniversario: dia e mes juntos (ou nenhum), formando uma data que existe (29/02 vale).</summary>
-    private static void ValidateBirthday(SaveVolunteerRequest r)
+    /// <summary>So os campos que vieram (o setor, que precisa do banco, fica no UpdateAsync).</summary>
+    private static void Apply(Volunteer volunteer, UpdateVolunteerRequest r)
     {
-        if (r.BirthDay.HasValue != r.BirthMonth.HasValue)
+        if (r.Has(nameof(r.Name))) volunteer.Name = Clean(r.Name) ?? throw new AppException("Informe o nome.");
+        if (r.Has(nameof(r.Email))) volunteer.Email = CleanEmail(r.Email);
+        if (r.Has(nameof(r.Phone))) volunteer.Phone = Clean(r.Phone);
+        if (r.Has(nameof(r.Skills))) volunteer.Skills = Clean(r.Skills);
+        if (r.Has(nameof(r.Notes))) volunteer.Notes = Clean(r.Notes);
+        if (r.Has(nameof(r.Status))) volunteer.Status = r.Status ?? throw new AppException("Selecione a situação.");
+        if (r.Has(nameof(r.BirthDay)) || r.Has(nameof(r.BirthMonth)))
+        {
+            if (r.Has(nameof(r.BirthDay))) volunteer.BirthDay = r.BirthDay;
+            if (r.Has(nameof(r.BirthMonth))) volunteer.BirthMonth = r.BirthMonth;
+            ValidateBirthday(volunteer.BirthDay, volunteer.BirthMonth);
+        }
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? CleanEmail(string? value) => Clean(value)?.ToLowerInvariant();
+
+    /// <summary>Aniversario: dia e mes juntos (ou nenhum), formando uma data que existe (29/02 vale).</summary>
+    private static void ValidateBirthday(int? day, int? month)
+    {
+        if (day.HasValue != month.HasValue)
             throw new AppException("Informe o dia e o mês do aniversário.");
 
-        if (r.BirthDay.HasValue && r.BirthDay.Value > DateTime.DaysInMonth(2000, r.BirthMonth!.Value))
+        if (day.HasValue && day.Value > DateTime.DaysInMonth(2000, month!.Value))
             throw new AppException("Esse dia não existe no mês escolhido.");
     }
 }

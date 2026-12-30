@@ -1277,8 +1277,6 @@ export interface SaveVolunteerRequest {
   birthDay: number | null;
   birthMonth: number | null;
   activeSince: string | null;
-  deactivateAccess: boolean;
-  releaseTasks: boolean;
 }
 
 export interface SearchActivityDto {
@@ -1483,6 +1481,30 @@ export interface UpdateProgramRequest {
   audience: string | null;
 }
 
+export interface UpdateProjectRequest {
+  name: string | null;
+  description: string | null;
+  programId: string | null;
+  icon: string | null;
+  color: string | null;
+  addTagIds: string[] | null;
+  removeTagIds: string[] | null;
+  ownerVolunteerId: string | null;
+  objective: string | null;
+  beneficiaries: string | null;
+  targetAudience: string | null;
+  notes: string | null;
+  address: string | null;
+  district: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  startDate: string | null;
+  endDateForecast: string | null;
+  closedOn: string | null;
+}
+
 export interface UpdateProjectStatusRequest {
   status: ProjectStatus;
   closedOn: string | null;
@@ -1497,6 +1519,20 @@ export interface UpdateUserRequest {
   isActive: boolean;
   canRecruit: boolean | null;
   volunteerId: string | null;
+}
+
+export interface UpdateVolunteerRequest {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  sectorId: string | null;
+  skills: string | null;
+  notes: string | null;
+  status: VolunteerStatus | null;
+  birthDay: number | null;
+  birthMonth: number | null;
+  deactivateAccess: boolean;
+  releaseTasks: boolean;
 }
 
 export interface UseAccessLinkRequest {

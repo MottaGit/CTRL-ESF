@@ -5667,7 +5667,7 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Projects"
         ],
@@ -5688,7 +5688,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveProjectRequest"
+                    "$ref": "#/components/schemas/UpdateProjectRequest"
                   }
                 ]
               }
@@ -5697,7 +5697,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveProjectRequest"
+                    "$ref": "#/components/schemas/UpdateProjectRequest"
                   }
                 ]
               }
@@ -5706,7 +5706,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveProjectRequest"
+                    "$ref": "#/components/schemas/UpdateProjectRequest"
                   }
                 ]
               }
@@ -7863,7 +7863,7 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Volunteers"
         ],
@@ -7884,7 +7884,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveVolunteerRequest"
+                    "$ref": "#/components/schemas/UpdateVolunteerRequest"
                   }
                 ]
               }
@@ -7893,7 +7893,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveVolunteerRequest"
+                    "$ref": "#/components/schemas/UpdateVolunteerRequest"
                   }
                 ]
               }
@@ -7902,7 +7902,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveVolunteerRequest"
+                    "$ref": "#/components/schemas/UpdateVolunteerRequest"
                   }
                 ]
               }
@@ -13573,12 +13573,6 @@
             "type": "string",
             "format": "date",
             "nullable": true
-          },
-          "deactivateAccess": {
-            "type": "boolean"
-          },
-          "releaseTasks": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -14308,6 +14302,133 @@
         },
         "additionalProperties": false
       },
+      "UpdateProjectRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "programId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "icon": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "addTagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "removeTagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "ownerVolunteerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "objective": {
+            "type": "string",
+            "nullable": true
+          },
+          "beneficiaries": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "targetAudience": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "endDateForecast": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateProjectStatusRequest": {
         "required": [
           "status"
@@ -14365,6 +14486,72 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateVolunteerRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 160,
+            "minLength": 3,
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "phone": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "skills": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolunteerStatus"
+              }
+            ],
+            "nullable": true
+          },
+          "birthDay": {
+            "maximum": 31,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "birthMonth": {
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "deactivateAccess": {
+            "type": "boolean"
+          },
+          "releaseTasks": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

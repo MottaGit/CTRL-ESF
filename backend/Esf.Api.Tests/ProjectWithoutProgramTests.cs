@@ -74,13 +74,13 @@ public class ProjectWithoutProgramTests
 
         await using var db = f.Context(f.A.Admin);
         var service = Projects(db, f.A.Admin);
-        var inProgram = await service.UpdateAsync(id, Request("Projeto avulso", f.A.ProgramId));
+        var inProgram = await service.UpdateAsync(id, new UpdateProjectRequest { ProgramId = f.A.ProgramId });
         Assert.Equal(f.A.ProgramId, inProgram.ProgramId);
 
-        var alone = await service.UpdateAsync(id, Request("Projeto avulso"));
+        var alone = await service.UpdateAsync(id, new UpdateProjectRequest { ProgramId = null });
         Assert.Null(alone.ProgramId);
         // Programa de outro nucleo nao existe aqui.
-        await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(id, Request("Projeto avulso", f.B.ProgramId)));
+        await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(id, new UpdateProjectRequest { ProgramId = f.B.ProgramId }));
     }
 
     [Fact]
@@ -101,15 +101,12 @@ public class ProjectWithoutProgramTests
 
         // No programa vale o icone dele; o proprio fica guardado e volta quando o projeto sai.
         var program = await db.Programs.SingleAsync(p => p.Id == f.A.ProgramId);
-        request.ProgramId = f.A.ProgramId;
-        var inProgram = await service.UpdateAsync(created.Id, request);
+        var inProgram = await service.UpdateAsync(created.Id, new UpdateProjectRequest { ProgramId = f.A.ProgramId });
         Assert.Equal((program.Icon, program.Color), (inProgram.ProgramIcon, inProgram.ProgramColor));
-        request.ProgramId = null;
-        Assert.Equal("horta", (await service.UpdateAsync(created.Id, request)).ProgramIcon);
+        Assert.Equal("horta", (await service.UpdateAsync(created.Id, new UpdateProjectRequest { ProgramId = null })).ProgramIcon);
 
         // Chave desconhecida nao entra: volta o pino cinza.
-        request.Icon = "foguete";
-        var unknown = await service.UpdateAsync(created.Id, request);
+        var unknown = await service.UpdateAsync(created.Id, new UpdateProjectRequest { Icon = "foguete" });
         Assert.Equal((ProgramAppearance.NoProgramIcon, ProgramAppearance.NoProgramColor), (unknown.ProgramIcon, unknown.ProgramColor));
         Assert.Null(unknown.Icon);
     }

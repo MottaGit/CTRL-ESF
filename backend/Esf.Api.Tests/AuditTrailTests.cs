@@ -14,8 +14,8 @@ public class AuditTrailTests
     private static VolunteerService Volunteers(EsfDbContext db, ICurrentUser user) =>
         new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), [], user);
 
-    private static SaveVolunteerRequest Form(string name, string email, Guid? sectorId) =>
-        new() { Name = name, Email = email, Status = VolunteerStatus.Ativo, SectorId = sectorId };
+    private static SaveVolunteerRequest NewPerson(Guid? sectorId) =>
+        new() { Name = "Pessoa nova", Email = "nova@teste.org", Status = VolunteerStatus.Ativo, SectorId = sectorId };
 
     /// <summary>
     /// Os campos sao escritos pelo nome: quando a coluna muda de nome e a lista nao, a mudanca some do historico sem
@@ -41,7 +41,7 @@ public class AuditTrailTests
         await using var db = f.AuditedContext(f.A.Admin);
         var finances = (await new SectorService(db).CreateAsync(new SaveSectorRequest { Name = "Financeiro", Color = "blue" })).Id;
 
-        await Volunteers(db, f.A.Admin).UpdateAsync(f.A.VolunteerId, Form("Voluntario a", "voluntario.a@teste.org", finances));
+        await Volunteers(db, f.A.Admin).UpdateAsync(f.A.VolunteerId, new UpdateVolunteerRequest { SectorId = finances });
 
         var rows = await db.AuditEntries.AsNoTracking()
             .Where(e => e.EntityId == f.A.VolunteerId && e.Action == AuditAction.Updated).ToListAsync();
@@ -58,11 +58,11 @@ public class AuditTrailTests
 
         foreach (var sector in new[] { f.B.SectorId, Guid.NewGuid() })
         {
-            await Assert.ThrowsAsync<AppException>(() => volunteers.CreateAsync(Form("Pessoa nova", "nova@teste.org", sector)));
-            await Assert.ThrowsAsync<AppException>(() => volunteers.UpdateAsync(f.A.VolunteerId, Form("Voluntario a", "voluntario.a@teste.org", sector)));
+            await Assert.ThrowsAsync<AppException>(() => volunteers.CreateAsync(NewPerson(sector)));
+            await Assert.ThrowsAsync<AppException>(() => volunteers.UpdateAsync(f.A.VolunteerId, new UpdateVolunteerRequest { SectorId = sector }));
         }
 
-        Assert.Equal(f.A.SectorId, (await volunteers.CreateAsync(Form("Pessoa nova", "nova@teste.org", f.A.SectorId))).Sector?.Id);
-        Assert.Null((await volunteers.UpdateAsync(f.A.VolunteerId, Form("Voluntario a", "voluntario.a@teste.org", null))).Sector);
+        Assert.Equal(f.A.SectorId, (await volunteers.CreateAsync(NewPerson(f.A.SectorId))).Sector?.Id);
+        Assert.Null((await volunteers.UpdateAsync(f.A.VolunteerId, new UpdateVolunteerRequest { SectorId = null })).Sector);
     }
 }

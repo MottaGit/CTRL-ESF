@@ -15,6 +15,7 @@ import type {
   Volunteer,
   VolunteerLoad
 } from '../../types/api';
+import { changedTags } from '../../utils/changedFields';
 import { SENSITIVE_DATA_HINT, daysFromToday, emptyToNull, formatDateTime, volunteerStatusLabel } from '../../utils/format';
 import { useSectors, useTags } from '../../utils/labels';
 import { emitTasksChanged } from '../../utils/taskEvents';
@@ -299,11 +300,7 @@ export function ActivityFormModal({
     if (!current) return;
     const before = current.tags;
     setCurrent({ ...current, tags });
-    const missingIn = (list: Tag[]) => (tag: Tag) => !list.some((item) => item.id === tag.id);
-    const problem = await saveField({
-      addTagIds: tags.filter(missingIn(before)).map((tag) => tag.id),
-      removeTagIds: before.filter(missingIn(tags)).map((tag) => tag.id)
-    });
+    const problem = await saveField(changedTags(before, tags));
     if (problem) setCurrent((latest) => (latest ? { ...latest, tags: before } : latest));
   }
 

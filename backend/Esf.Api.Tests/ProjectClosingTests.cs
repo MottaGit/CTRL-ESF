@@ -74,17 +74,10 @@ public class ProjectClosingTests
 
         await using var db = f.Context(f.A.Admin);
         var projects = Service(db, f.A.Admin);
-        var detail = await projects.GetDetailAsync(f.A.ProjectId);
-        SaveProjectRequest Request(DateOnly? closedOn) => new()
-        {
-            Name = detail.Name, ProgramId = detail.ProgramId, StartDate = detail.StartDate,
-            Status = ProjectStatus.Concluido, ClosedOn = closedOn
-        };
-
         // Salvar sem mexer no dia nao inventa um; informar corrige.
-        Assert.Null((await projects.UpdateAsync(f.A.ProjectId, Request(null))).ClosedOn);
+        Assert.Null((await projects.UpdateAsync(f.A.ProjectId, new UpdateProjectRequest { Notes = "Entregue." })).ClosedOn);
         var day = Mapping.Today.AddDays(-3);
-        Assert.Equal(day, (await projects.UpdateAsync(f.A.ProjectId, Request(day))).ClosedOn);
-        await Assert.ThrowsAsync<AppException>(() => projects.UpdateAsync(f.A.ProjectId, Request(Mapping.Today.AddDays(1))));
+        Assert.Equal(day, (await projects.UpdateAsync(f.A.ProjectId, new UpdateProjectRequest { ClosedOn = day })).ClosedOn);
+        await Assert.ThrowsAsync<AppException>(() => projects.UpdateAsync(f.A.ProjectId, new UpdateProjectRequest { ClosedOn = Mapping.Today.AddDays(1) }));
     }
 }

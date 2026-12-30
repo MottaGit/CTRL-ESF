@@ -281,6 +281,7 @@ export type OrganizationContact = G.OrganizationContactDto;
 
 /* ---------- payloads de escrita ---------- */
 
+/** Projeto novo. */
 export interface SaveProjectPayload {
   name: string;
   description: string | null;
@@ -305,10 +306,20 @@ export interface SaveProjectPayload {
   /** Icone e cor proprios (chaves de utils/programs.ts), mostrados so enquanto o projeto nao tem programa. */
   icon?: string | null;
   color?: string | null;
-  /** So na criacao: usa o modelo do programa. */
+  /** Usa o modelo do programa. */
   useTemplate?: boolean;
-  /** Etiquetas do projeto (todas; ausente: nao mexe). */
+  /** Etiquetas marcadas no projeto. */
   tagIds?: string[] | null;
+}
+
+/**
+ * Mudanca num projeto que ja existe: mande so o que a pessoa trocou (null limpa o campo). O status muda por
+ * projectsApi.updateStatus.
+ */
+export interface ProjectChanges extends Partial<Omit<SaveProjectPayload, 'status' | 'useTemplate' | 'tagIds'>> {
+  /** Etiquetas marcadas e desmarcadas agora; as outras do projeto ficam. */
+  addTagIds?: string[];
+  removeTagIds?: string[];
 }
 
 /** Tarefa nova. */
@@ -344,6 +355,7 @@ export interface ActivityChanges
   removeTagIds?: string[];
 }
 
+/** Voluntario novo. */
 export interface SaveVolunteerPayload {
   name: string;
   email: string | null;
@@ -355,8 +367,12 @@ export interface SaveVolunteerPayload {
   status: VolunteerStatus;
   birthDay: number | null;
   birthMonth: number | null;
-  /** So no cadastro novo: desde quando esta no nucleo (vazio: hoje). */
+  /** Desde quando esta no nucleo (vazio: hoje). */
   activeSince?: string | null;
+}
+
+/** Mudanca num voluntario que ja existe: mande so o que a pessoa trocou (null limpa o campo). */
+export interface VolunteerChanges extends Partial<Omit<SaveVolunteerPayload, 'activeSince'>> {
   /** Saindo do nucleo (Inativo ou Ex-membro): desativa tambem o acesso. */
   deactivateAccess?: boolean;
   /** Saindo do nucleo (Inativo ou Ex-membro): as tarefas em aberto ficam sem responsavel. */

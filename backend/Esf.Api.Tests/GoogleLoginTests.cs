@@ -187,7 +187,7 @@ public class GoogleLoginTests
 
         await using (var db = f.Context(f.A.Admin))
             await new VolunteerService(db, Storage(db), new NotificationService(db, f.A.Admin), [], f.A.Admin)
-                .UpdateAsync(f.A.VolunteerId, new SaveVolunteerRequest { Name = "Admin a", Email = "novo.a@teste.org", Status = VolunteerStatus.Ativo });
+                .UpdateAsync(f.A.VolunteerId, new UpdateVolunteerRequest { Email = "novo.a@teste.org" });
 
         await RefusedAsync(f, google, "antigo", StatusCodes.Status403Forbidden);
         Assert.Equal(f.A.AdminUserId, (await EnterAsync(f, google, "novo")).User.Id);
@@ -201,7 +201,7 @@ public class GoogleLoginTests
     {
         var f = await TwoNucleos.CreateAsync();
         var coordinator = new TestUser { Id = Guid.NewGuid(), Name = "Coord", Role = UserRole.Coordenador, OrganizationId = f.A.OrganizationId };
-        SaveVolunteerRequest With(string email) => new() { Name = "Admin a", Email = email, Status = VolunteerStatus.Ativo };
+        UpdateVolunteerRequest With(string email) => new() { Name = "Admin a", Email = email, Status = VolunteerStatus.Ativo };
 
         await using (var db = f.Context(coordinator))
         {
