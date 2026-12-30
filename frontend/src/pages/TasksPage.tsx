@@ -29,6 +29,7 @@ import type { Activity, ActivityStatus, Volunteer } from '../types/api';
 import { UNLINKED_MESSAGE, shortDate } from '../utils/format';
 import { labelFromParam, useSectors, useTags } from '../utils/labels';
 import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
+import { useLatestRequest } from '../utils/useLatestRequest';
 import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 // O quadro (e a biblioteca de arrastar e soltar) so e baixado quando alguem abre a visao.
@@ -166,19 +167,22 @@ export function TasksPage() {
   const boardProject = projectParam && projectParam !== NO_PROJECT ? projectParam : undefined;
 
   /** silent: recarrega sem trocar a tela pelo "Carregando" (depois de salvar). */
+  const startRequest = useLatestRequest();
   const load = useCallback(
     async (silent = false) => {
+      const isCurrent = startRequest();
       if (!silent) setLoading(true);
       setError(null);
       try {
-        setActivities(await (archivedView ? activitiesApi.archived() : activitiesApi.board(boardProject)));
+        const list = await (archivedView ? activitiesApi.archived() : activitiesApi.board(boardProject));
+        if (isCurrent()) setActivities(list);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Não foi possível carregar as tarefas.');
+        if (isCurrent()) setError(err instanceof ApiError ? err.message : 'Não foi possível carregar as tarefas.');
       } finally {
-        setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
     },
-    [archivedView, boardProject]
+    [startRequest, archivedView, boardProject]
   );
 
   useEffect(() => {

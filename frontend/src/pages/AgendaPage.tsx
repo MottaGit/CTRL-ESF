@@ -16,6 +16,7 @@ import type { Activity, ProjectListItem, Volunteer } from '../types/api';
 import { UNLINKED_MESSAGE, shortDate, todayInputValue } from '../utils/format';
 import { labelFromParam, useTags } from '../utils/labels';
 import { requestNewTask, useTasksChanged } from '../utils/taskEvents';
+import { useLatestRequest } from '../utils/useLatestRequest';
 
 /** Projetos que entram na agenda: os abertos (concluido e cancelado ja nao tem o que marcar). */
 const OPEN_STATUSES = new Set(['Planejamento', 'EmAndamento', 'Pausado']);
@@ -82,8 +83,10 @@ export function AgendaPage() {
   const hasTag = (item: { tags: Array<{ id: string }> }) => !tagId || item.tags.some((tag) => tag.id === tagId);
 
   /** silent: recarrega sem trocar a tela pelo "Carregando" (depois de salvar). */
+  const startRequest = useLatestRequest();
   const load = useCallback(
     async (silent = false) => {
+      const isCurrent = startRequest();
       if (!silent) setLoading(true);
       setError(null);
       try {
@@ -92,15 +95,16 @@ export function AgendaPage() {
           activitiesApi.board(),
           projectsApi.list({ sort: 'name', memberVolunteerId: mine ? (myVolunteerId ?? undefined) : undefined })
         ]);
+        if (!isCurrent()) return;
         setActivities(tasks);
         setProjects(list);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Não foi possível carregar a agenda.');
+        if (isCurrent()) setError(err instanceof ApiError ? err.message : 'Não foi possível carregar a agenda.');
       } finally {
-        setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
     },
-    [mine, myVolunteerId]
+    [startRequest, mine, myVolunteerId]
   );
 
   useEffect(() => {
