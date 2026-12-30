@@ -209,26 +209,25 @@ public class SaveProgramRequest
     public string? Color { get; set; }
 }
 
-public class UpdateProgramRequest
+/// <summary>Mudanca num programa que ja existe: so os campos que vieram (arquivar manda so a situacao).</summary>
+public class UpdateProgramRequest : PartialRequest
 {
-    [Required(ErrorMessage = "Informe o nome do programa.")]
     [StringLength(120, MinimumLength = 3, ErrorMessage = "O nome deve ter entre 3 e 120 caracteres.")]
-    public string Name { get; set; } = string.Empty;
+    public string? Name { get; set => Set(ref field, value); }
 
-    [Required(ErrorMessage = "Selecione a situação do programa.")]
-    public ProgramStatus? Status { get; set; }
+    public ProgramStatus? Status { get; set => Set(ref field, value); }
 
-    public string? Icon { get; set; }
-    public string? Color { get; set; }
+    public string? Icon { get; set => Set(ref field, value); }
+    public string? Color { get; set => Set(ref field, value); }
 
-    // Ficha do programa (vazio apaga o texto): a tela sempre manda os tres como estao.
+    // Ficha do programa (vazio apaga o texto).
 
     [StringLength(1500, ErrorMessage = "\"O que o programa faz\" deve ter no máximo 1500 caracteres.")]
-    public string? Description { get; set; }
+    public string? Description { get; set => Set(ref field, value); }
 
     [StringLength(1000, ErrorMessage = "O objetivo deve ter no máximo 1000 caracteres.")]
-    public string? Objective { get; set; }
+    public string? Objective { get; set => Set(ref field, value); }
 
     [StringLength(300, ErrorMessage = "\"Para quem\" deve ter no máximo 300 caracteres.")]
-    public string? Audience { get; set; }
+    public string? Audience { get; set => Set(ref field, value); }
 }

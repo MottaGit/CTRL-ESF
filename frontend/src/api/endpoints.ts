@@ -41,6 +41,7 @@ import type {
   ExportSpreadsheetPayload,
   ImportResult,
   Indicator,
+  IndicatorChanges,
   LoginOptions,
   LoginResponse,
   Mentionable,
@@ -54,6 +55,7 @@ import type {
   Organization,
   OrganizationContact,
   Program,
+  ProgramChanges,
   ProgramPartner,
   ProgramPublicPage,
   ProgramTemplate,
@@ -93,7 +95,6 @@ import type {
   ProjectHourEntry,
   SaveHourEntryPayload,
   UnreadNotifications,
-  UpdateProgramPayload,
   User,
   UserRole,
   Volunteer,
@@ -162,9 +163,9 @@ export const programsApi = {
     http.request<ProgramTemplate>(`/api/programs/${id}/template`, { method: 'PUT', body: payload }),
   create: (payload: SaveProgramPayload) =>
     http.request<Program>('/api/programs', { method: 'POST', body: payload }),
-  /** Nome, icone, cor e "Sobre o programa"; arquivar/reativar. */
-  update: (id: string, payload: UpdateProgramPayload) =>
-    http.request<Program>(`/api/programs/${id}`, { method: 'PUT', body: payload }),
+  /** Nome, icone, cor e "Sobre o programa"; arquivar/reativar. Grava so os campos enviados. */
+  update: (id: string, changes: ProgramChanges) =>
+    http.request<Program>(`/api/programs/${id}`, { method: 'PATCH', body: changes }),
   /** So para programa sem projetos. */
   remove: (id: string) => http.request<void>(`/api/programs/${id}`, { method: 'DELETE' }),
   partners: (id: string) => http.request<ProgramPartner[]>(`/api/programs/${id}/partners`),
@@ -339,8 +340,9 @@ export const indicatorsApi = {
   listByProject: (projectId: string) => http.request<Indicator[]>(`/api/projects/${projectId}/indicators`),
   create: (projectId: string, payload: SaveIndicatorPayload) =>
     http.request<Indicator>(`/api/projects/${projectId}/indicators`, { method: 'POST', body: payload }),
-  update: (id: string, payload: SaveIndicatorPayload) =>
-    http.request<Indicator>(`/api/indicators/${id}`, { method: 'PUT', body: payload }),
+  /** Grava so os campos enviados. */
+  update: (id: string, changes: IndicatorChanges) =>
+    http.request<Indicator>(`/api/indicators/${id}`, { method: 'PATCH', body: changes }),
   remove: (id: string) => http.request<void>(`/api/indicators/${id}`, { method: 'DELETE' })
 };
 

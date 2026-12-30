@@ -375,15 +375,15 @@ export interface SaveProgramPayload {
   color: string;
 }
 
-export interface UpdateProgramPayload {
-  name: string;
-  status: ProgramStatus;
-  icon: string;
-  color: string;
-  /** Ficha do programa (null apaga): sempre os tres textos atuais. */
-  description: string | null;
-  objective: string | null;
-  audience: string | null;
+/** Mudanca num programa que ja existe: mande so o que a pessoa trocou (null apaga o texto da ficha). */
+export interface ProgramChanges {
+  name?: string;
+  status?: ProgramStatus;
+  icon?: string;
+  color?: string;
+  description?: string | null;
+  objective?: string | null;
+  audience?: string | null;
 }
 
 export interface SaveIndicatorPayload {
@@ -394,6 +394,9 @@ export interface SaveIndicatorPayload {
   /** Indicador nacional: nome e unidade passam a vir dele. */
   nationalIndicatorId: string | null;
 }
+
+/** Mudanca num indicador que ja existe: mande so o que a pessoa trocou (no nacional, so o valor pode mudar). */
+export type IndicatorChanges = Partial<Pick<SaveIndicatorPayload, 'name' | 'unit' | 'value'>>;
 
 /** Edicao de um acesso: nome e e-mail vem do cadastro do voluntario. */
 export interface SaveUserPayload {

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { indicatorsApi } from '../../api/endpoints';
-import type { Indicator, SaveIndicatorPayload } from '../../types/api';
+import type { Indicator } from '../../types/api';
+import { changedFields } from '../../utils/changedFields';
 import { emptyToNull } from '../../utils/format';
 import { useNationalIndicators } from '../indicators/NationalIndicatorField';
 import { Button } from '../ui/Button';
@@ -17,6 +18,9 @@ export function parseIndicatorValue(text: string): number | null | undefined {
   const value = Number(text);
   return Number.isNaN(value) || value < 0 ? undefined : value;
 }
+
+/** O que o formulario mostra ao abrir. */
+const shownValues = (indicator: Indicator) => ({ name: indicator.name, unit: indicator.unit, value: indicator.value });
 
 /** "Como contar" do indicador nacional, quando a gestao nacional escreveu. */
 function useHowToCount(indicator: Indicator | null) {
@@ -60,14 +64,13 @@ export function IndicatorFormModal({ projectId, indicator, onClose, onSaved }: I
     setErrors(found);
     if (Object.keys(found).length > 0 || parsed === undefined) return;
 
-    const payload: SaveIndicatorPayload = isNational
-      ? { name: indicator!.name, unit: indicator!.unit, value: parsed, nationalIndicatorId: indicator!.nationalIndicatorId }
-      : { name: name.trim(), unit: emptyToNull(unit), value: parsed, nationalIndicatorId: null };
+    // No nacional, nome e unidade nem aparecem no formulario: ficam iguais e nao vao no pedido.
+    const typed = { name: name.trim(), unit: emptyToNull(unit), value: parsed };
 
     setSaving(true);
     try {
-      if (indicator) await indicatorsApi.update(indicator.id, payload);
-      else await indicatorsApi.create(projectId, payload);
+      if (indicator) await indicatorsApi.update(indicator.id, changedFields(shownValues(indicator), typed));
+      else await indicatorsApi.create(projectId, { ...typed, nationalIndicatorId: null });
       onSaved();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Não foi possível salvar o indicador.');
@@ -172,12 +175,7 @@ export function IndicatorValueModal({ indicator, onClose, onSaved }: IndicatorVa
 
     setSaving(true);
     try {
-      await indicatorsApi.update(indicator.id, {
-        name: indicator.name,
-        unit: indicator.unit,
-        value: parsed,
-        nationalIndicatorId: indicator.nationalIndicatorId
-      });
+      await indicatorsApi.update(indicator.id, changedFields({ value: indicator.value }, { value: parsed }));
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível salvar o valor.');

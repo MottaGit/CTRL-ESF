@@ -130,20 +130,24 @@ public class ProgramService
     /// Editar programa › Sobre: nome, icone, cor e a ficha (o que faz, objetivo, para quem); tambem arquiva/reativa.
     /// Arquivado, o programa some das opcoes de novos projetos.
     /// </summary>
+    /// <summary>Muda so os campos que vieram: arquivar nao desfaz a ficha que outra pessoa acabou de escrever.</summary>
     public async Task<ProgramDto> UpdateAsync(Guid id, UpdateProgramRequest request)
     {
         var program = await _db.Programs.FirstOrDefaultAsync(p => p.Id == id) ?? throw AppException.NotFound("Programa");
 
-        var name = request.Name.Trim();
-        await EnsureNameAvailableAsync(name, id);
-
-        program.Name = name;
-        program.Status = request.Status!.Value;
-        program.Icon = ProgramAppearance.IconOrDefault(request.Icon ?? program.Icon);
-        program.Color = ProgramAppearance.ColorOrDefault(request.Color ?? program.Color);
-        program.Description = Clean(request.Description);
-        program.Objective = Clean(request.Objective);
-        program.Audience = Clean(request.Audience);
+        if (request.Has(nameof(request.Name)))
+        {
+            var name = Clean(request.Name) ?? throw new AppException("Informe o nome do programa.");
+            await EnsureNameAvailableAsync(name, id);
+            program.Name = name;
+        }
+        if (request.Has(nameof(request.Status)))
+            program.Status = request.Status ?? throw new AppException("Selecione a situação do programa.");
+        if (request.Has(nameof(request.Icon))) program.Icon = ProgramAppearance.IconOrDefault(request.Icon ?? program.Icon);
+        if (request.Has(nameof(request.Color))) program.Color = ProgramAppearance.ColorOrDefault(request.Color ?? program.Color);
+        if (request.Has(nameof(request.Description))) program.Description = Clean(request.Description);
+        if (request.Has(nameof(request.Objective))) program.Objective = Clean(request.Objective);
+        if (request.Has(nameof(request.Audience))) program.Audience = Clean(request.Audience);
         await _db.SaveChangesAsync();
 
         return await GetAsync(id);
@@ -308,7 +312,7 @@ public class ProgramService
 
     private async Task EnsureNameAvailableAsync(string name, Guid? exceptId)
     {
-        if (await _db.Programs.AnyAsync(p => p.Id != exceptId && EF.Functions.ILike(p.Name, name)))
+        if (await _db.Programs.AnyAsync(p => p.Id != exceptId && p.Name.ToLower() == name.ToLower()))
             throw AppException.Conflict("Já existe um programa com este nome.");
     }
 }

@@ -14,7 +14,8 @@ import { Modal } from '../components/ui/Modal';
 import { ScrollTabs } from '../components/ui/ScrollTabs';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { Program } from '../types/api';
+import type { Program, ProgramChanges } from '../types/api';
+import { changedFields } from '../utils/changedFields';
 import { emptyToNull } from '../utils/format';
 import { programIconLabel } from '../utils/programs';
 import { useLatestRequest } from '../utils/useLatestRequest';
@@ -251,15 +252,27 @@ function ProgramSheetModal({
     setError(null);
     try {
       onSaved(
-        await programsApi.update(program.id, {
-          name: name.trim(),
-          status: program.status,
-          icon,
-          color,
-          description: emptyToNull(sheet.description),
-          objective: emptyToNull(sheet.objective),
-          audience: emptyToNull(sheet.audience)
-        })
+        await programsApi.update(
+          program.id,
+          changedFields<ProgramChanges>(
+            {
+              name: program.name,
+              icon: program.icon,
+              color: program.color,
+              description: program.description,
+              objective: program.objective,
+              audience: program.audience
+            },
+            {
+              name: name.trim(),
+              icon,
+              color,
+              description: emptyToNull(sheet.description),
+              objective: emptyToNull(sheet.objective),
+              audience: emptyToNull(sheet.audience)
+            }
+          )
+        )
       );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível salvar o programa.');

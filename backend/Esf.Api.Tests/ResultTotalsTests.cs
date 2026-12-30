@@ -95,11 +95,11 @@ public class ResultTotalsTests
         // Criado sem valor: nunca informado. Com valor: agora.
         var blank = await indicators.CreateAsync(f.A.ProjectId, new SaveIndicatorRequest { Name = "Canteiros", Unit = "un." });
         Assert.Null(blank.ValueUpdatedAt);
-        var updated = await indicators.UpdateAsync(blank.Id, new SaveIndicatorRequest { Name = "Canteiros", Unit = "un.", Value = 5 });
+        var updated = await indicators.UpdateAsync(blank.Id, new UpdateIndicatorRequest { Value = 5 });
         Assert.NotNull(updated.ValueUpdatedAt);
 
         // Mudar so o nome nao muda a data do valor.
-        var renamed = await indicators.UpdateAsync(blank.Id, new SaveIndicatorRequest { Name = "Canteiros elevados", Unit = "un.", Value = 5 });
+        var renamed = await indicators.UpdateAsync(blank.Id, new UpdateIndicatorRequest { Name = "Canteiros elevados" });
         Assert.Equal(updated.ValueUpdatedAt, renamed.ValueUpdatedAt);
     }
 
