@@ -19,8 +19,11 @@ export function parseIndicatorValue(text: string): number | null | undefined {
   return Number.isNaN(value) || value < 0 ? undefined : value;
 }
 
-/** O que o formulario mostra ao abrir. */
+/** O que a janela mostra ao abrir. */
 const shownValues = (indicator: Indicator) => ({ name: indicator.name, unit: indicator.unit, value: indicator.value });
+
+/** So o valor, e so se a pessoa mudou o que a janela mostrava. */
+const changedValue = (indicator: Indicator, value: number | null) => changedFields({ value: indicator.value }, { value });
 
 /** "Como contar" do indicador nacional, quando a gestao nacional escreveu. */
 function useHowToCount(indicator: Indicator | null) {
@@ -64,13 +67,14 @@ export function IndicatorFormModal({ projectId, indicator, onClose, onSaved }: I
     setErrors(found);
     if (Object.keys(found).length > 0 || parsed === undefined) return;
 
-    // No nacional, nome e unidade nem aparecem no formulario: ficam iguais e nao vao no pedido.
     const typed = { name: name.trim(), unit: emptyToNull(unit), value: parsed };
 
     setSaving(true);
     try {
-      if (indicator) await indicatorsApi.update(indicator.id, changedFields(shownValues(indicator), typed));
-      else await indicatorsApi.create(projectId, { ...typed, nationalIndicatorId: null });
+      if (!indicator) await indicatorsApi.create(projectId, { ...typed, nationalIndicatorId: null });
+      // No nacional so o valor vai: a API recusa nome e unidade, que sao da gestao nacional.
+      else if (isNational) await indicatorsApi.update(indicator.id, changedValue(indicator, parsed));
+      else await indicatorsApi.update(indicator.id, changedFields(shownValues(indicator), typed));
       onSaved();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Não foi possível salvar o indicador.');
@@ -175,7 +179,7 @@ export function IndicatorValueModal({ indicator, onClose, onSaved }: IndicatorVa
 
     setSaving(true);
     try {
-      await indicatorsApi.update(indicator.id, changedFields({ value: indicator.value }, { value: parsed }));
+      await indicatorsApi.update(indicator.id, changedValue(indicator, parsed));
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível salvar o valor.');
