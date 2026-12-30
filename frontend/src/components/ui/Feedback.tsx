@@ -16,8 +16,13 @@ interface AlertProps {
   children: ReactNode;
 }
 
+/** O de erro e lido em voz alta pelo leitor de tela assim que aparece. */
 export function Alert({ kind = 'info', children }: AlertProps) {
-  return <div className={`alert alert--${kind}`}>{children}</div>;
+  return (
+    <div className={`alert alert--${kind}`} role={kind === 'error' ? 'alert' : undefined}>
+      {children}
+    </div>
+  );
 }
 
 /**

@@ -148,7 +148,7 @@ export function PhotoCropper({ file, onCancel, onConfirm }: PhotoCropperProps) {
   if (error) {
     return (
       <div className="cropper">
-        <p className="field__error">{error}</p>
+        <p className="field__error" role="alert">{error}</p>
         <Button small onClick={onCancel}>
           Voltar
         </Button>

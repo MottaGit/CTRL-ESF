@@ -607,6 +607,7 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
                 id="volunteer-birth-day"
                 aria-label="Dia do aniversário"
                 value={birthDay}
+                invalid={Boolean(birthdayError)}
                 className="birthday-day"
                 onChange={(event) => setBirthDay(event.target.value)}
               >
@@ -620,6 +621,7 @@ export function VolunteerFormModal({ volunteer, onClose, onSaved }: VolunteerFor
               <Select
                 aria-label="Mês do aniversário"
                 value={birthMonth}
+                invalid={Boolean(birthdayError)}
                 onChange={(event) => setBirthMonth(event.target.value)}
               >
                 <option value="">Mês</option>

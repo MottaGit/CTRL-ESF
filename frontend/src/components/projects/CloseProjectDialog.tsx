@@ -201,7 +201,9 @@ export function CloseProjectDialog({ project, status, onCancel, onClosed, onOpen
                   onChange={(event) => setValues((current) => ({ ...current, [indicator.id]: event.target.value }))}
                 />
                 {fieldErrors[indicator.id] ? (
-                  <span className="field__error close-project__result-error">{fieldErrors[indicator.id]}</span>
+                  <span className="field__error close-project__result-error" role="alert">
+                    {fieldErrors[indicator.id]}
+                  </span>
                 ) : null}
               </div>
             ))}
@@ -218,6 +220,7 @@ export function CloseProjectDialog({ project, status, onCancel, onClosed, onOpen
             id="close-project-note"
             rows={4}
             value={note}
+            invalid={Boolean(fieldErrors.note)}
             placeholder={
               concluding ? 'O que foi entregue, para quem e quando.' : 'Ex.: a família mudou de endereço antes da obra.'
             }

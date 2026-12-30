@@ -107,6 +107,7 @@ export function InlineText({
         <textarea
           ref={fieldRef}
           className={`textarea inline-edit__field${error ? ' textarea--invalid' : ''}`}
+          aria-invalid={Boolean(error)}
           aria-label={label}
           value={draft}
           rows={4}
@@ -120,6 +121,7 @@ export function InlineText({
         <input
           ref={fieldRef}
           className={`input inline-edit__field${error ? ' input--invalid' : ''}`}
+          aria-invalid={Boolean(error)}
           aria-label={label}
           value={draft}
           onChange={(event) => {
@@ -129,7 +131,7 @@ export function InlineText({
           onKeyDown={handleKey}
         />
       )}
-      {error ? <span className="field__error">{error}</span> : null}
+      {error ? <span className="field__error" role="alert">{error}</span> : null}
       <div className="inline-edit__actions">
         <Button small variant="primary" icon={<IconCheck size={14} />} loading={saving} onClick={() => void save()}>
           Salvar

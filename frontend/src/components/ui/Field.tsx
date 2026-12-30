@@ -19,7 +19,13 @@ export function Field({ label, htmlFor, required, hint, error, span, children }:
         {required ? <span className="field__required">*</span> : null}
       </label>
       {children}
-      {error ? <span className="field__error">{error}</span> : hint ? <span className="field__hint">{hint}</span> : null}
+      {error ? (
+        <span className="field__error" role="alert" id={htmlFor ? errorId(htmlFor) : undefined}>
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="field__hint">{hint}</span>
+      ) : null}
     </div>
   );
 }
@@ -28,8 +34,14 @@ interface WithError {
   invalid?: boolean;
 }
 
+const errorId = (fieldId: string) => `${fieldId}-erro`;
+
+/** Leitor de tela: diz que o campo esta errado e le a mensagem do Field quando a pessoa volta a ele. */
+const errorProps = (invalid?: boolean, id?: string) =>
+  invalid ? { 'aria-invalid': true, 'aria-describedby': id ? errorId(id) : undefined } : {};
+
 export function TextInput({ invalid, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & WithError) {
-  return <input className={`input${invalid ? ' input--invalid' : ''} ${className ?? ''}`.trim()} {...rest} />;
+  return <input className={`input${invalid ? ' input--invalid' : ''} ${className ?? ''}`.trim()} {...errorProps(invalid, rest.id)} {...rest} />;
 }
 
 /**
@@ -46,6 +58,7 @@ export function PasswordInput({ invalid, className, ...rest }: Omit<InputHTMLAtt
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
+        {...errorProps(invalid, rest.id)}
         {...rest}
       />
       <button
@@ -64,12 +77,12 @@ export function PasswordInput({ invalid, className, ...rest }: Omit<InputHTMLAtt
 
 export function Select({ invalid, className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & WithError) {
   return (
-    <select className={`select${invalid ? ' select--invalid' : ''} ${className ?? ''}`.trim()} {...rest}>
+    <select className={`select${invalid ? ' select--invalid' : ''} ${className ?? ''}`.trim()} {...errorProps(invalid, rest.id)} {...rest}>
       {children}
     </select>
   );
 }
 
 export function TextArea({ invalid, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & WithError) {
-  return <textarea className={`textarea${invalid ? ' textarea--invalid' : ''} ${className ?? ''}`.trim()} {...rest} />;
+  return <textarea className={`textarea${invalid ? ' textarea--invalid' : ''} ${className ?? ''}`.trim()} {...errorProps(invalid, rest.id)} {...rest} />;
 }

@@ -381,7 +381,11 @@ export function ReportsPage() {
           </div>
         </FilterSheet>
       </div>
-      {periodError ? <p className="field__error report-toolbar__error">{periodError}</p> : null}
+      {periodError ? (
+        <p className="field__error report-toolbar__error" role="alert">
+          {periodError}
+        </p>
+      ) : null}
 
       <div className="report-layout">
         <div className="report-layout__main">

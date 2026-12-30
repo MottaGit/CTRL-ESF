@@ -537,7 +537,7 @@ export function ApplyPage() {
           </div>
 
           {error ? (
-            <div className="apply-error" role="alert" ref={errorRef}>
+            <div className="apply-error" ref={errorRef}>
               <Alert kind="error">{error}</Alert>
             </div>
           ) : null}

@@ -80,7 +80,7 @@ export function PanelSection() {
               setOpenEnded(nextTo === null);
             }}
           />
-          {periodError ? <span className="field__error">{periodError}</span> : null}
+          {periodError ? <span className="field__error" role="alert">{periodError}</span> : null}
         </div>
         <p className="field__hint measure-narrow">
           O período vale para horas, tarefas concluídas e registros. Projetos, voluntários e indicadores mostram a
