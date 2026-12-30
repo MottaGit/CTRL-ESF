@@ -11,6 +11,9 @@ public static class SearchText
     public const string Accented = "ÁÀÂÃÄÅáàâãäåÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ";
     public const string Plain = "AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn";
 
+    /// <summary>Caractere de escape do LIKE com o ContainsPattern.</summary>
+    public const string Escape = "\\";
+
     public static string Fold(string value)
     {
         var builder = new StringBuilder(value.Length);

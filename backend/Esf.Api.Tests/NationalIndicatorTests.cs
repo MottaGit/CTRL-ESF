@@ -42,10 +42,7 @@ public class NationalIndicatorTests
     private static async Task<IndicatorDto> SetValueAsync(TwoNucleos f, Nucleo nucleo, Indicator linked, decimal? value)
     {
         await using var db = f.Context(nucleo.Admin);
-        return await new IndicatorService(db).UpdateAsync(linked.Id, new SaveIndicatorRequest
-        {
-            Name = linked.Name, Unit = linked.Unit, Value = value, NationalIndicatorId = linked.NationalIndicatorId
-        });
+        return await new IndicatorService(db).UpdateAsync(linked.Id, new UpdateIndicatorRequest { Value = value });
     }
 
     [Fact]
@@ -104,11 +101,11 @@ public class NationalIndicatorTests
         {
             var service = new IndicatorService(db);
             await Assert.ThrowsAsync<AppException>(() => service.DeleteAsync(linked.Id));
-            // Nem vira especifico (sairia da soma nacional)...
-            await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(linked.Id, new SaveIndicatorRequest
-            {
-                Name = "Outro nome", Value = 3, NationalIndicatorId = null
-            }));
+            // Nem muda de nome ou de unidade (somaria coisas diferentes)...
+            await Assert.ThrowsAsync<AppException>(() =>
+                service.UpdateAsync(linked.Id, new UpdateIndicatorRequest { Name = "Outro nome", Value = 3 }));
+            await Assert.ThrowsAsync<AppException>(() =>
+                service.UpdateAsync(linked.Id, new UpdateIndicatorRequest { Unit = "familias" }));
             // ...nem entra de novo no mesmo projeto (a soma contaria em dobro).
             await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(f.A.ProjectId, new SaveIndicatorRequest
             {

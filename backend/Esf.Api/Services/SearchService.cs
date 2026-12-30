@@ -13,7 +13,7 @@ namespace Esf.Api.Services;
 public class SearchService
 {
     private const int PerType = 5;
-    private const string Escape = "\\";
+    private const string Escape = SearchText.Escape;
 
     private readonly EsfDbContext _db;
 

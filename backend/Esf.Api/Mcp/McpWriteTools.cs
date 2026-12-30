@@ -175,17 +175,7 @@ public class McpWriteTools
         [Description("Valor novo (vazio: não informado).")] decimal? valor) => McpRun.Do(async () =>
     {
         _access.RequireWrite();
-        var current = await _db.Indicators.Where(i => i.Id == indicadorId)
-                          .Select(i => new { i.Name, i.Unit, i.NationalIndicatorId })
-                          .FirstOrDefaultAsync()
-                      ?? throw AppException.NotFound("Indicador");
-        var request = McpRun.Valid(new SaveIndicatorRequest
-        {
-            Name = current.Name,
-            Unit = current.Unit,
-            Value = valor,
-            NationalIndicatorId = current.NationalIndicatorId
-        });
+        var request = McpRun.Valid(new UpdateIndicatorRequest { Value = valor });
         return IndicadorView.From(await _indicators.UpdateAsync(indicadorId, request));
     });
 }

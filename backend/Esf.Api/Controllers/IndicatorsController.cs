@@ -22,8 +22,9 @@ public class IndicatorsController : ControllerBase
     public async Task<ActionResult<IndicatorDto>> Create(Guid projectId, SaveIndicatorRequest request)
         => Ok(await _indicators.CreateAsync(projectId, request));
 
-    [HttpPut("indicators/{id:guid}")]
-    public async Task<ActionResult<IndicatorDto>> Update(Guid id, SaveIndicatorRequest request)
+    /// <summary>Muda so os campos que vierem no corpo (null limpa; ausente nao mexe).</summary>
+    [HttpPatch("indicators/{id:guid}")]
+    public async Task<ActionResult<IndicatorDto>> Update(Guid id, UpdateIndicatorRequest request)
         => Ok(await _indicators.UpdateAsync(id, request));
 
     [HttpDelete("indicators/{id:guid}")]

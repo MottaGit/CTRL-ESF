@@ -3145,7 +3145,7 @@
       }
     },
     "/api/indicators/{id}": {
-      "put": {
+      "patch": {
         "tags": [
           "Indicators"
         ],
@@ -3166,7 +3166,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveIndicatorRequest"
+                    "$ref": "#/components/schemas/UpdateIndicatorRequest"
                   }
                 ]
               }
@@ -3175,7 +3175,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveIndicatorRequest"
+                    "$ref": "#/components/schemas/UpdateIndicatorRequest"
                   }
                 ]
               }
@@ -3184,7 +3184,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveIndicatorRequest"
+                    "$ref": "#/components/schemas/UpdateIndicatorRequest"
                   }
                 ]
               }
@@ -4808,7 +4808,7 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Programs"
         ],
@@ -14237,24 +14237,47 @@
         },
         "additionalProperties": false
       },
+      "UpdateIndicatorRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "maximum": 999999999,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateProgramRequest": {
-        "required": [
-          "name",
-          "status"
-        ],
         "type": "object",
         "properties": {
           "name": {
             "maxLength": 120,
             "minLength": 3,
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "status": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/ProgramStatus"
               }
-            ]
+            ],
+            "nullable": true
           },
           "icon": {
             "type": "string",

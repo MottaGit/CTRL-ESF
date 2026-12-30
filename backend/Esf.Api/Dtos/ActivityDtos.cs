@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Runtime.CompilerServices;
 using Esf.Api.Domain;
 
 namespace Esf.Api.Dtos;
@@ -182,24 +181,9 @@ public class SaveActivityRequest
     public List<Guid>? TagIds { get; set; }
 }
 
-/// <summary>
-/// Mudanca numa tarefa que ja existe: so muda o campo que veio no pedido. Vazio (null) limpa o campo; ausente, ele fica
-/// como esta no banco, mesmo que a tela de quem salva esteja com um valor antigo. O status muda pela rota dele.
-/// </summary>
-public class UpdateActivityRequest
+/// <summary>Mudanca numa tarefa que ja existe: so os campos que vieram. O status muda pela rota dele.</summary>
+public class UpdateActivityRequest : PartialRequest
 {
-    // O leitor de JSON so chama o "set" do que veio: e assim que "vazio" e "ausente" se separam.
-    private readonly HashSet<string> _sent = new();
-
-    /// <summary>O campo veio no pedido (vazio ou nao).</summary>
-    public bool Has(string property) => _sent.Contains(property);
-
-    private void Set<T>(ref T target, T value, [CallerMemberName] string property = "")
-    {
-        target = value;
-        _sent.Add(property);
-    }
-
     /// <summary>Projeto da tarefa; vazio, ela passa a ser so do setor.</summary>
     public Guid? ProjectId { get; set => Set(ref field, value); }
 

@@ -110,7 +110,7 @@ arquivo): mudou o seed, mude lá.
 - **Histórico de alterações:** o `AuditInterceptor` (em `Services/AuditTrail.cs`) grava `AuditEntries` no mesmo
   `SaveChanges`, só quando há pessoa logada. Só entram as entidades e campos listados em `AuditTrail.Fields`; dados
   pessoais ficam em `MaskedFields` (registra que mudou, sem o valor). Campo novo que deve aparecer no histórico precisa
-  entrar nesse dicionário.
+  entrar nesse dicionário, e o que mudar de nome muda lá também (`AuditTrailTests` reprova nome que não existe).
 - **Histórico dos indicadores:** à parte do de alterações, o `SaveChanges` do `EsfDbContext` grava uma
   `IndicatorValueChange` sempre que o valor de um indicador muda (data = `ValueUpdatedAt`). O relatório em PDF lê dele o
   valor no fim do período e a mudança no período (`Services/IndicatorHistory.cs`); quem grava valor não precisa fazer nada.
@@ -127,9 +127,11 @@ arquivo): mudou o seed, mude lá.
   Nada do Drive volta para a plataforma, e excluir projeto ou programa não apaga nada lá. O Google fica atrás de
   `IDriveClient` (`Drive/`; `GoogleDriveClient` com a chave `GoogleDrive:ServiceAccountJson`); nos testes,
   `FakeDriveClient`. Termos e autorizações de imagem nunca vão para o Drive.
-- **Gravação da tarefa:** `PATCH /api/activities/{id}` (`UpdateActivityRequest`) muda só os campos que vieram no JSON:
-  vazio limpa, ausente não mexe (`Has`), e as etiquetas vão como marcadas e desmarcadas. Nunca regrave a tarefa inteira
-  com o que está na tela: ela pode estar aberta há horas e desfaria o que outra pessoa mudou. O status tem rota própria.
+- **Gravação parcial (tarefa, programa e indicador):** o `PATCH` recebe um `PartialRequest` (`Dtos/PartialRequest.cs`) e
+  muda só os campos que vieram no JSON: vazio limpa, ausente não mexe (`Has`). Nunca regrave o registro inteiro com o que
+  está na tela: ela pode estar aberta há horas e desfaria o que outra pessoa mudou. No formulário, `changedFields`
+  (`utils/changedFields.ts`) separa o que a pessoa trocou. Na tarefa, as etiquetas vão como marcadas e desmarcadas e o
+  status tem rota própria; no indicador nacional só o valor muda.
 - **Tarefa arquivada:** `Activity.ArchivedAt` preenchido. O filtro global da `Activity` esconde a arquivada (e, pela
   navegação, o checklist, os comentários, os seguidores e as contas dela) de toda consulta; só quem liga
   `IncludeArchivedActivities` a vê (lista "Arquivadas", abrir e restaurar). Excluir de vez só vale para a arquivada.

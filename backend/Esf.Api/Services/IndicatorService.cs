@@ -34,7 +34,7 @@ public class IndicatorService
             throw AppException.NotFound("Projeto");
 
         var indicator = new Indicator { ProjectId = projectId, CreatedAt = DateTime.UtcNow };
-        await ApplyAsync(indicator, request);
+        await FillNewAsync(indicator, request);
 
         _db.Indicators.Add(indicator);
         await _db.SaveChangesAsync();
@@ -42,13 +42,17 @@ public class IndicatorService
         return Mapping.ToDto(indicator);
     }
 
-    public async Task<IndicatorDto> UpdateAsync(Guid id, SaveIndicatorRequest request)
+    /// <summary>Muda so os campos que vieram: corrigir o nome nao devolve o valor antigo que estava na tela, e vice-versa.</summary>
+    public async Task<IndicatorDto> UpdateAsync(Guid id, UpdateIndicatorRequest request)
     {
         var indicator = await _db.Indicators.FirstOrDefaultAsync(i => i.Id == id) ?? throw AppException.NotFound("Indicador");
-        if (request.NationalIndicatorId != indicator.NationalIndicatorId && await IsMandatoryAsync(indicator))
-            throw new AppException("Indicador nacional é obrigatório em todo projeto: só o valor pode mudar.");
+        if (indicator.NationalIndicatorId.HasValue && (request.Has(nameof(request.Name)) || request.Has(nameof(request.Unit))))
+            throw new AppException("O nome e a unidade do indicador nacional vêm da gestão nacional: só o valor pode mudar.");
 
-        await ApplyAsync(indicator, request);
+        if (request.Has(nameof(request.Name)))
+            indicator.Name = TextOrNull(request.Name) ?? throw new AppException("Informe o nome do indicador.");
+        if (request.Has(nameof(request.Unit))) indicator.Unit = TextOrNull(request.Unit);
+        if (request.Has(nameof(request.Value))) SetValue(indicator, request.Value);
         await _db.SaveChangesAsync();
 
         return Mapping.ToDto(indicator);
@@ -72,20 +76,17 @@ public class IndicatorService
             : Task.FromResult(false);
 
     /// <summary>
-    /// Indicador nacional escolhido: nome e unidade vem dele, e cada projeto o tem uma vez so (senao a soma nacional
+    /// Indicador novo. Nacional escolhido: nome e unidade vem dele, e cada projeto o tem uma vez so (senao a soma nacional
     /// contaria duas vezes). Sem nacional: indicador especifico do projeto, com o nome e a unidade informados.
     /// </summary>
-    private async Task ApplyAsync(Indicator indicator, SaveIndicatorRequest r)
+    private async Task FillNewAsync(Indicator indicator, SaveIndicatorRequest r)
     {
-        // So muda a data quando o numero muda (corrigir o nome nao "atualiza" o resultado).
-        if (indicator.Value != r.Value) indicator.ValueUpdatedAt = DateTime.UtcNow;
-        indicator.Value = r.Value;
+        SetValue(indicator, r.Value);
 
         if (r.NationalIndicatorId.HasValue)
         {
-            var national = await NationalIndicatorService.FindForUseAsync(_db, r.NationalIndicatorId.Value, indicator.NationalIndicatorId);
-            if (await _db.Indicators.AnyAsync(i =>
-                    i.ProjectId == indicator.ProjectId && i.NationalIndicatorId == national.Id && i.Id != indicator.Id))
+            var national = await NationalIndicatorService.FindForUseAsync(_db, r.NationalIndicatorId.Value, currentlyLinked: null);
+            if (await _db.Indicators.AnyAsync(i => i.ProjectId == indicator.ProjectId && i.NationalIndicatorId == national.Id))
                 throw AppException.Conflict("Este projeto já tem este indicador nacional.");
 
             indicator.NationalIndicatorId = national.Id;
@@ -94,8 +95,16 @@ public class IndicatorService
             return;
         }
 
-        indicator.NationalIndicatorId = null;
         indicator.Name = r.Name.Trim();
-        indicator.Unit = string.IsNullOrWhiteSpace(r.Unit) ? null : r.Unit.Trim();
+        indicator.Unit = TextOrNull(r.Unit);
     }
+
+    /// <summary>So muda a data quando o numero muda (corrigir o nome nao "atualiza" o resultado).</summary>
+    private static void SetValue(Indicator indicator, decimal? value)
+    {
+        if (indicator.Value != value) indicator.ValueUpdatedAt = DateTime.UtcNow;
+        indicator.Value = value;
+    }
+
+    private static string? TextOrNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

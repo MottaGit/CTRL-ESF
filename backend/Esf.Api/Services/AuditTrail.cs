@@ -44,7 +44,7 @@ public static class AuditTrail
     private const string Hidden = "(dado pessoal)";
 
     /// <summary>Campos acompanhados em cada tipo e o nome exibido. Fora desta lista, a mudanca nao entra.</summary>
-    private static readonly Dictionary<Type, Dictionary<string, string>> Fields = new()
+    public static readonly Dictionary<Type, Dictionary<string, string>> Fields = new()
     {
         [typeof(Project)] = new()
         {
@@ -62,7 +62,7 @@ public static class AuditTrail
         },
         [typeof(Volunteer)] = new()
         {
-            ["Name"] = "Nome", ["Email"] = "E-mail", ["Phone"] = "Telefone", ["Sector"] = "Setor",
+            ["Name"] = "Nome", ["Email"] = "E-mail", ["Phone"] = "Telefone", ["SectorId"] = "Setor",
             ["Skills"] = "Competências", ["Notes"] = "Observações", ["Status"] = "Situação",
             ["BirthDay"] = "Aniversário (dia)", ["BirthMonth"] = "Aniversário (mês)", ["PhotoStoredName"] = "Foto",
             ["HomeDistrict"] = "Bairro onde mora", ["HomeCity"] = "Cidade onde mora", ["Transport"] = "Deslocamento",
@@ -122,7 +122,7 @@ public static class AuditTrail
     };
 
     /// <summary>Campos cujo valor nunca vai para o historico (so o fato de terem mudado).</summary>
-    private static readonly Dictionary<Type, HashSet<string>> MaskedFields = new()
+    public static readonly Dictionary<Type, HashSet<string>> MaskedFields = new()
     {
         [typeof(Volunteer)] = new()
         {

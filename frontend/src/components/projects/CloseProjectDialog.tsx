@@ -75,12 +75,7 @@ export function CloseProjectDialog({ project, status, onCancel, onClosed, onOpen
       const text = values[indicator.id] ?? '';
       if (text.trim() === asText(indicator)) continue;
       try {
-        await indicatorsApi.update(indicator.id, {
-          name: indicator.name,
-          unit: indicator.unit,
-          value: parseIndicatorValue(text) ?? null,
-          nationalIndicatorId: indicator.nationalIndicatorId
-        });
+        await indicatorsApi.update(indicator.id, { value: parseIndicatorValue(text) ?? null });
       } catch (err) {
         setError(
           `Não foi possível salvar "${indicator.name}": ${err instanceof ApiError ? err.message : 'tente de novo.'}`

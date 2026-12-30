@@ -239,15 +239,7 @@ function ProjectList({ searchParams, updateParams }: ProjectListProps) {
   async function toggleProgramArchived(program: Program) {
     const archive = program.status === 'Ativo';
     try {
-      await programsApi.update(program.id, {
-        name: program.name,
-        status: archive ? 'Arquivado' : 'Ativo',
-        icon: program.icon,
-        color: program.color,
-        description: program.description,
-        objective: program.objective,
-        audience: program.audience
-      });
+      await programsApi.update(program.id, { status: archive ? 'Arquivado' : 'Ativo' });
       notify(archive ? 'Programa arquivado.' : 'Programa reativado.');
       loadPrograms();
     } catch (err) {

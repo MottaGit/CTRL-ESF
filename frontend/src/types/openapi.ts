@@ -1467,9 +1467,15 @@ export interface UpdateChecklistItemRequest {
   done: boolean | null;
 }
 
+export interface UpdateIndicatorRequest {
+  name: string | null;
+  unit: string | null;
+  value: number | null;
+}
+
 export interface UpdateProgramRequest {
-  name: string;
-  status: ProgramStatus;
+  name: string | null;
+  status: ProgramStatus | null;
   icon: string | null;
   color: string | null;
   description: string | null;

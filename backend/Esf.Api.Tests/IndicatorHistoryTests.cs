@@ -23,9 +23,9 @@ public class IndicatorHistoryTests
         var service = new IndicatorService(db);
 
         var created = await service.CreateAsync(f.A.ProjectId, new SaveIndicatorRequest { Name = "Canteiros", Unit = "un.", Value = 10 });
-        await service.UpdateAsync(created.Id, new SaveIndicatorRequest { Name = "Canteiros prontos", Unit = "un.", Value = 10 });
-        await service.UpdateAsync(created.Id, new SaveIndicatorRequest { Name = "Canteiros prontos", Unit = "un.", Value = 15 });
-        await service.UpdateAsync(created.Id, new SaveIndicatorRequest { Name = "Canteiros prontos", Unit = "un.", Value = null });
+        await service.UpdateAsync(created.Id, new UpdateIndicatorRequest { Name = "Canteiros prontos" });
+        await service.UpdateAsync(created.Id, new UpdateIndicatorRequest { Value = 15 });
+        await service.UpdateAsync(created.Id, new UpdateIndicatorRequest { Value = null });
 
         var history = await db.IndicatorValueChanges
             .Where(c => c.IndicatorId == created.Id)

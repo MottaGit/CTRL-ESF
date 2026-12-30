@@ -31,3 +31,20 @@ public class SaveIndicatorRequest
     /// <summary>Indicador nacional escolhido: nome e unidade passam a vir dele (o que vier em Name e Unit e ignorado).</summary>
     public Guid? NationalIndicatorId { get; set; }
 }
+
+/// <summary>
+/// Mudanca num indicador que ja existe: so os campos que vieram (no dia a dia, so o valor). A ligacao com o nacional nao
+/// muda, e nele nome e unidade sao da gestao nacional.
+/// </summary>
+public class UpdateIndicatorRequest : PartialRequest
+{
+    [StringLength(200, MinimumLength = 2, ErrorMessage = "O nome deve ter entre 2 e 200 caracteres.")]
+    public string? Name { get; set => Set(ref field, value); }
+
+    [StringLength(60, ErrorMessage = "A unidade deve ter no máximo 60 caracteres.")]
+    public string? Unit { get; set => Set(ref field, value); }
+
+    /// <summary>Vazio: volta a "nao informado".</summary>
+    [Range(0, 999999999, ErrorMessage = "Valor inválido.")]
+    public decimal? Value { get; set => Set(ref field, value); }
+}

@@ -57,8 +57,11 @@ public class ProgramsController : ControllerBase
     public async Task<ActionResult<ProgramDto>> Create(SaveProgramRequest request)
         => Ok(await _programs.CreateAsync(request));
 
-    /// <summary>Nome, icone, cor e a ficha (o que faz, objetivo, para quem); arquivar/reativar.</summary>
-    [HttpPut("{id:guid}")]
+    /// <summary>
+    /// Nome, icone, cor e a ficha (o que faz, objetivo, para quem); arquivar/reativar. Muda so os campos que vierem no
+    /// corpo (null limpa; ausente nao mexe).
+    /// </summary>
+    [HttpPatch("{id:guid}")]
     [Authorize(Policy = Policies.ManageProjects)]
     public async Task<ActionResult<ProgramDto>> Update(Guid id, UpdateProgramRequest request)
         => Ok(await _programs.UpdateAsync(id, request));

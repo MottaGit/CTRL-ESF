@@ -16,6 +16,9 @@ dist/
 .env.local
 .DS_Store
 
+# copias de trabalho do Claude Code
+.claude/worktrees/
+
 # testes de tela (Playwright): sessoes das contas de demonstracao e resultados
 frontend/e2e/.sessoes/
 frontend/e2e/.resultados/
