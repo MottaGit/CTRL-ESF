@@ -30,6 +30,7 @@ import type {
 } from '../types/api';
 import { PROJECT_STATUSES, projectStatusLabel, todayInputValue } from '../utils/format';
 import { defaultPeriod, legacyPeriod, periodName, periodShortcuts } from '../utils/periods';
+import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 /** Acima de quantos projetos marcados o formato sugerido (sem escolha na URL) e o Resumo. */
 const SUMMARY_FROM = 10;
@@ -125,10 +126,7 @@ export function ReportsPage() {
   const format = FORMATS.find((item) => item.slug === formatSlug)?.value ?? suggestedFormat;
   const photosIncluded = format === 'Completo' && options.includePhotos;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => updateParams({ busca: search.trim() || null }), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, updateParams]);
+  useSearchInUrl(search, debouncedSearch, updateParams);
 
   useEffect(() => {
     setLoading(true);

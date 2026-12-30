@@ -20,6 +20,7 @@ import {
 } from '../utils/applications';
 import { formatDate } from '../utils/format';
 import { useLatestRequest } from '../utils/useLatestRequest';
+import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 /** Abas da lista: "em andamento" junta as tres etapas em que a equipe ainda precisa agir. */
 const TABS: Array<{ key: string; label: string; stages: ApplicationStage[] }> = [
@@ -163,10 +164,7 @@ export function ApplicationsPage() {
     [setParams]
   );
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => updateParams({ busca: search.trim() || null }), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, updateParams]);
+  useSearchInUrl(search, debounced, updateParams);
 
   const startRequest = useLatestRequest();
   const load = useCallback(async () => {

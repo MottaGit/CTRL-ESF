@@ -29,6 +29,7 @@ import {
   volunteerStatusLabel
 } from '../utils/format';
 import { useLatestRequest } from '../utils/useLatestRequest';
+import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 /** Ativos e afastados precisam do termo de adesao assinado (Lei 9.608/98). */
 function needsTerm(volunteer: Volunteer) {
@@ -105,10 +106,7 @@ export function VolunteersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => updateParams({ busca: search.trim() || null }), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, updateParams]);
+  useSearchInUrl(search, debounced, updateParams);
 
   const startRequest = useLatestRequest();
   const load = useCallback(async () => {

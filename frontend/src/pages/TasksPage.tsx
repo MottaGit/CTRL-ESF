@@ -29,6 +29,7 @@ import type { Activity, ActivityStatus, Volunteer } from '../types/api';
 import { UNLINKED_MESSAGE, shortDate } from '../utils/format';
 import { labelFromParam, useSectors, useTags } from '../utils/labels';
 import { type NewTaskRequest, useNewTaskHandler, useTasksChanged } from '../utils/taskEvents';
+import { useSearchInUrl } from '../utils/useSearchInUrl';
 
 // O quadro (e a biblioteca de arrastar e soltar) so e baixado quando alguem abre a visao.
 const TaskBoard = lazy(() => import('../components/tasks/TaskBoard').then((module) => ({ default: module.TaskBoard })));
@@ -138,10 +139,7 @@ export function TasksPage() {
   const query = searchParams.get('busca') ?? '';
 
   const [search, setSearch] = useState(query);
-  useEffect(() => {
-    const timer = window.setTimeout(() => updateParams({ busca: search.trim() || null }), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, updateParams]);
+  useSearchInUrl(search, query, updateParams);
 
   // Links antigos: o atalho "Sem responsavel" virou a opcao do filtro Responsavel.
   useEffect(() => {

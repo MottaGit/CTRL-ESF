@@ -297,6 +297,11 @@ as últimas respostas, e uma faixa avisa que os dados são de uma cópia. Custo:
 segunda rodada pega o que a memória não confere: migrações, chaves, tamanhos e SQL. Depois a imagem Docker sobe num banco
 vazio e um script chama as rotas principais. O deploy automático só acontece com tudo verde.
 
+**Poucos testes de tela, só nos fluxos que param o trabalho.** Um navegador entra, cria e conclui uma tarefa, muda a mesma
+tarefa com duas pessoas, registra andamento, gera o PDF e confere as telas no celular, com banco, API e site de verdade.
+Regra de negócio continua testada no backend, que é mais rápido e não quebra quando um botão muda de lugar. Custo: mudar
+o texto de um desses botões pede ajustar o teste.
+
 ## Desenvolvimento
 
 Requisitos: .NET SDK 10, Node.js 24+ e um PostgreSQL acessível.
@@ -305,6 +310,7 @@ Requisitos: .NET SDK 10, Node.js 24+ e um PostgreSQL acessível.
 cd backend/Esf.Api && dotnet run              # API em http://localhost:5080
 cd frontend && npm install && npm run dev     # site em http://localhost:5173
 cd backend && dotnet test                     # testes
+cd frontend && npm run e2e                    # testes de tela, com a plataforma no ar (Edge no Windows, Chrome no resto)
 ```
 
 Ao iniciar, a API aplica as migrações do banco. Com o banco vazio, cria dados de demonstração (desligue com

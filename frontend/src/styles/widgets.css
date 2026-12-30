@@ -449,6 +449,13 @@
 }
 /* Cartao no celular: caixinha e nome na primeira linha; status e andamento embaixo, alinhados ao nome. */
 @media (max-width: 760px) {
+  /* Titulo e contagem numa linha, "So marcados", "Marcar todos" e "Limpar" na de baixo: numa so, passavam da tela. */
+  .report-layout__main { grid-template-columns: minmax(0, 1fr); }
+  .report-layout__main .panel__head { flex-wrap: wrap; }
+  .report-layout__main .panel__actions { margin-left: 0; }
+  .report-layout__main .chip { white-space: nowrap; }
+  .table--cards.report-list td.cell--check { width: auto; }
+  .table--cards.report-list .check-input { display: block; margin: 0; }
   .table--cards.report-list td.cell--check + td.cell--main { flex: 1 1 calc(100% - 44px); }
   .table--cards.report-list td.report-list__status { margin-left: 29px; }
 }

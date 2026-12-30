@@ -29,12 +29,14 @@ cd backend/Esf.Api && dotnet run                                       # API em 
 cd backend/Esf.Api && dotnet ef migrations add NomeDaMigration         # nova migração (dotnet-ef 10 global)
 ```
 
-Frontend (não há ESLint, Prettier nem testes de frontend; a validação é typecheck + build + navegador):
+Frontend (não há ESLint, Prettier nem testes de componente; a validação é typecheck + build + testes de tela + navegador):
 
 ```bash
-cd frontend && npm run typecheck   # tsc --noEmit (strict, noUnusedLocals/Parameters)
+cd frontend && npm run typecheck   # tsc --noEmit (strict, noUnusedLocals/Parameters), das telas e dos testes de tela
 cd frontend && npm run build       # tsc + vite build (gera também o /sw.js)
 cd frontend && npm run dev         # :5173, proxy de /api e /uploads para :5080
+cd frontend && npm run e2e         # testes de tela (Playwright, Edge ou Chrome da máquina) com a plataforma no ar em :5173
+cd frontend && npm run e2e -- tarefas --headed   # um arquivo só, vendo o navegador
 cd frontend && npm run types       # src/types/openapi.ts a partir de openapi.json (depois do teste do contrato)
 ```
 
@@ -202,6 +204,8 @@ arquivo): mudou o seed, mude lá.
 - Permissões na tela: `useAuth()` → `canManage`, `isAdmin`, `isNational`.
 - Tela que busca de novo quando um filtro ou o id muda usa `useLatestRequest` (`utils/useLatestRequest.ts`): só a
   resposta do pedido mais recente vale (senão uma resposta lenta do filtro anterior sobrescreve a nova).
+- Busca da tela na URL (`?busca=`): sempre por `useSearchInUrl` (`utils/useSearchInUrl.ts`). Gravar o endereço por conta
+  própria depois de um tempo desfaz o clique de quem já está indo para outra tela.
 - Janelas: `components/ui/Modal.tsx`. Janela de formulário nova recebe `guardChanges` (clique fora e Esc perguntam
   antes de descartar o que foi digitado). O texto do registro de andamento vira rascunho no aparelho
   (`utils/drafts.ts`, apagado no "Sair"). No celular, a janela que não é estreita ocupa a tela e põe uma entrada no
@@ -271,7 +275,15 @@ arquivo): mudou o seed, mude lá.
   no deploy (banco vazio, migrações + demonstração) com `.github/scripts/smoke-api.sh` chamando as rotas principais
   por perfil, e typecheck + build + imagem Docker do frontend. Rota ou tela nova importante: acrescente no script. Migração só conta como testada em
   Postgres depois do CI verde no commit; antes disso, diga que não foi.
-- Frontend: typecheck, build e conferência no navegador em largura de computador e de celular.
+- Testes de tela (`frontend/e2e`, Playwright): percorrem os fluxos principais num navegador de verdade: entrar e sair,
+  criar e concluir tarefa, duas pessoas na mesma tarefa, registrar andamento, gerar o PDF, trocar de tela com a rede
+  lenta e, no celular, o "voltar" e a largura de cada tela. Usam as contas do `DbSeeder` (`e2e/contas.ts`) e gravam dados, por isso só rodam em localhost.
+  No CI (job "Telas"), contra o `docker compose` inteiro; se falhar, o que o navegador viu fica nos Artifacts.
+  - São poucos de propósito: regra de negócio se testa no backend. Fluxo novo só entra se parar o trabalho das pessoas
+    quando quebrar. Tela nova importante entra na lista de larguras do `celular.spec.ts`.
+  - Ache os elementos pelo que a pessoa vê (papel, rótulo, texto), nunca por classe CSS. O que o teste cria leva
+    `uniqueName`, porque o banco é o mesmo entre as rodadas. Ao escrever um, quebre a tela de propósito e veja reprovar.
+- Frontend: typecheck, build, testes de tela e conferência no navegador em largura de computador e de celular.
 
 ## Convenções
 
