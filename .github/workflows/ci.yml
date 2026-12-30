@@ -1,7 +1,8 @@
 # Conferencia automatica a cada push (aba Actions do GitHub; o commit ganha um check verde ou vermelho).
 # Backend: testes no banco em memoria e de novo num PostgreSQL 16 de verdade (migracoes do zero, restricoes,
 # SQL), depois a imagem Docker da API sobe como no deploy e o smoke-api.sh chama as rotas principais. Frontend:
-# typecheck, build e a imagem Docker do site.
+# typecheck, build e a imagem Docker do site. Telas: a plataforma inteira no ar e um navegador percorrendo os fluxos
+# principais (frontend/e2e).
 # Para rodar a mao: Actions > CI > Run workflow.
 name: CI
 
@@ -246,3 +247,60 @@ jobs:
             echo "::error title=Compressão::O fluxo do /mcp não pode sair comprimido."
             exit 1
           fi
+
+  # Banco, API e site pelo docker-compose.yml, o mesmo da maquina: banco vazio, migracoes, demonstracao e o nginx de
+  # verdade na frente da API.
+  telas:
+    name: Telas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      POSTGRES_PASSWORD: esf-ci
+      JWT_KEY: chave-usada-so-no-ci-com-mais-de-32-caracteres
+      SEED_DEMO_PASSWORD: Esf@2026
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Subir a plataforma inteira (docker compose)
+        run: |
+          docker compose up --build --detach
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:5173/api/health > /dev/null 2>&1; then
+              echo "Plataforma no ar em ${i} s."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error title=A plataforma não subiu::Sem resposta em http://localhost:5173/api/health depois de 90 s."
+          exit 1
+
+      - name: Instalar dependências
+        working-directory: frontend
+        run: npm ci
+
+      - name: Percorrer os fluxos principais no navegador
+        working-directory: frontend
+        run: npm run e2e
+
+      # Baixe em Actions > a execucao > Artifacts e abra com `npx playwright show-report`: tela, rede e console de cada passo.
+      - name: Guardar o que o navegador viu
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: telas
+          path: frontend/e2e/.relatorio
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Logs da plataforma
+        if: failure()
+        run: docker compose logs --no-color --tail 200
