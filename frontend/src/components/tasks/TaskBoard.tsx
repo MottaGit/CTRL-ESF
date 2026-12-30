@@ -176,6 +176,7 @@ function QuickAdd({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
     <form className="board__add-form" onSubmit={(event) => void submit(event)}>
       <input
         className={`input${error ? ' input--invalid' : ''}`}
+        aria-invalid={Boolean(error)}
         autoFocus
         aria-label="Título da nova tarefa"
         placeholder="Título da tarefa"
@@ -189,7 +190,7 @@ function QuickAdd({ onAdd }: { onAdd: (title: string) => Promise<boolean> }) {
           if (event.key === 'Escape') cancel();
         }}
       />
-      {error ? <span className="field__error">{error}</span> : null}
+      {error ? <span className="field__error" role="alert">{error}</span> : null}
       <div className="board__add-actions">
         <Button type="submit" small variant="primary" loading={busy}>
           Adicionar

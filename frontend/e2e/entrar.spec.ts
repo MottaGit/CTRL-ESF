@@ -7,7 +7,8 @@ test('entrar: senha errada avisa, senha certa abre a tela pedida e sair pede o l
   await expect(page.getByRole('heading', { name: 'Entrar na plataforma' })).toBeVisible();
 
   await signIn(page, ACCOUNTS.volunteer.email, 'senha-errada');
-  await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
+  // "alert": o leitor de tela le a mensagem em voz alta assim que ela aparece.
+  await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.');
   await expect(page.getByRole('heading', { name: 'Entrar na plataforma' })).toBeVisible();
 
   await signIn(page, ACCOUNTS.volunteer.email);

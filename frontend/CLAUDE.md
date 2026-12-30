@@ -203,6 +203,8 @@ Só os tokens `--fs-*` do `base.css`. Na tela do app, use estes papéis:
 - **FO6** Dica embaixo do campo só onde a pessoa costuma errar, com no máximo uma linha e sem repetir o rótulo. — ADS (texto de ajuda); Linear (menos ruído)
 - **FO7** O erro aparece no lugar da dica, embaixo do campo, com a borda vermelha, e some quando a pessoa corrige. Nunca
   desabilite o botão de enviar: deixe clicar e diga o que falta. — ADS
+  - O `Field`, o `Alert kind="error"` e o `notifyError` já são lidos em voz alta por leitor de tela (`role="alert"`).
+    Erro desenhado à mão leva o `role` também. — casa (WCAG 4.1.3)
 - **FO8** O foco vai para o primeiro campo quando a janela ou a página abre. — ADS
 - **FO9** Em criação repetitiva, a caixa "Criar outra em seguida" mantém a janela aberta. — Jira, Linear
 - **FO10** O que foi digitado não se perde: fechar com texto pergunta antes (`guardChanges`) e texto longo vira rascunho

@@ -55,7 +55,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toast-stack">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast${toast.kind === 'error' ? ' toast--error' : ''}`} role="status">
+          <div
+            key={toast.id}
+            className={`toast${toast.kind === 'error' ? ' toast--error' : ''}`}
+            role={toast.kind === 'error' ? 'alert' : 'status'}
+          >
             <span>{toast.message}</span>
             {toast.action ? (
               <button

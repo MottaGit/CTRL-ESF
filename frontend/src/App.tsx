@@ -54,7 +54,9 @@ function NationalRoute() {
 
 export function App() {
   return (
-    <BrowserRouter>
+    // useTransitions={false}: com ele ligado (o padrao do 7), a tela antiga fica parada enquanto a proxima baixa, sem o
+    // "Carregando…", e com a rede fraca parece que o clique nao funcionou.
+    <BrowserRouter useTransitions={false}>
       <AuthProvider>
         <ToastProvider>
           {/* As telas de dentro do app tem o proprio Suspense (no AppLayout), que mantem o menu na tela. */}
