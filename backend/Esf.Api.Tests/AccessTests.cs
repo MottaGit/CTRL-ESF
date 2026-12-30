@@ -13,7 +13,7 @@ public class AccessTests
 {
     private static FileStorageService Storage(EsfDbContext db) => new(db, Options.Create(new StorageOptions()));
 
-    private static SaveVolunteerRequest Request(string name, string? email) => new()
+    private static UpdateVolunteerRequest Request(string name, string? email) => new()
     {
         Name = name,
         Email = email,

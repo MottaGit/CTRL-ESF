@@ -96,6 +96,15 @@ public class TagService
         await ApplyAsync(db, activity, current.Union(add ?? []).Except(remove ?? []).ToList());
     }
 
+    /// <summary>O mesmo que na tarefa: so as etiquetas marcadas e desmarcadas agora.</summary>
+    public static async Task ChangeAsync(EsfDbContext db, Project project, IReadOnlyCollection<Guid>? add,
+        IReadOnlyCollection<Guid>? remove)
+    {
+        if (add is null && remove is null) return;
+        var current = await db.ProjectTags.Where(x => x.ProjectId == project.Id).Select(x => x.TagId).ToListAsync();
+        await ApplyAsync(db, project, current.Union(add ?? []).Except(remove ?? []).ToList());
+    }
+
     /// <summary>O mesmo que na tarefa (todas de uma vez) para o projeto.</summary>
     public static async Task ApplyAsync(EsfDbContext db, Project project, IReadOnlyCollection<Guid>? tagIds)
     {

@@ -28,6 +28,8 @@ acesso liberado pelo núcleo.
 - **Projetos:** status, prazo, responsável, equipe, localização e mapa. Cada projeto tem registros de andamento (texto
   e fotos), tarefas, indicadores, horas lançadas e arquivos. A busca da tela, como a geral, não diferencia acento nem
   maiúscula ("agua" acha "Água").
+- **Duas pessoas no mesmo cadastro:** ao editar projeto, tarefa, voluntário, programa ou indicador, só o que a pessoa
+  mudou é gravado. Quem salva por último não desfaz o que a outra escreveu em outro campo.
 - **Agenda:** ícone de calendário no topo de toda tela (também no celular). Mês ou semana com os prazos das
   tarefas e o início e a previsão de término dos projetos abertos (atrasado em vermelho); "Minhas" mostra só as tarefas
   e os projetos da pessoa, e uma etiqueta filtra as duas coisas. Arrastar uma tarefa para outro dia muda o prazo (com
@@ -37,8 +39,6 @@ acesso liberado pelo núcleo.
   `/tarefas?visao=calendario` leva para lá.
 - **Programas:** agrupam projetos parecidos (ex.: banheiros, hortas comunitárias), com modelo de projeto, parceiros,
   metas e resultados somados. O programa é opcional; o projeto sem programa escolhe o próprio ícone e cor.
-  Na ficha do programa e nos indicadores do projeto, só o que a pessoa mudou é gravado: arquivar um programa ou anotar
-  um número não desfaz o que outra pessoa escreveu.
 - **Tarefas:** dos projetos e dos setores do núcleo, em lista ou quadro (kanban, com criação rápida no fim da
   coluna), com responsável, prazo, etiquetas, checklist (cada item com responsável e prazo, e "Virar tarefa"), anexos,
   comentários com menção e linha do tempo do que mudou. Filtros na URL: `?setor` e `?etiqueta` (pelo id; o
@@ -159,7 +159,7 @@ sequenceDiagram
     participant D as EsfDbContext
     participant B as PostgreSQL
 
-    T->>C: PUT /api/projects/{id} com o JWT
+    T->>C: PATCH /api/projects/{id} com o JWT e só o que mudou
     C->>C: confere o token, o perfil e os campos
     C->>S: UpdateAsync
     S->>D: busca o projeto

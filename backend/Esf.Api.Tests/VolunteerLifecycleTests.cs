@@ -14,11 +14,11 @@ public class VolunteerLifecycleTests
     private static VolunteerService Service(EsfDbContext db, TestUser user) =>
         new(db, new FileStorageService(db, Options.Create(new StorageOptions())), new NotificationService(db, user), [], user);
 
-    private static SaveVolunteerRequest Request(string name, VolunteerStatus status = VolunteerStatus.Ativo) => new()
+    private static SaveVolunteerRequest Request(string name) => new()
     {
         Name = name,
         Email = $"{name.Replace(' ', '.').ToLowerInvariant()}@teste.org",
-        Status = status
+        Status = VolunteerStatus.Ativo
     };
 
     [Fact]
@@ -92,14 +92,14 @@ public class VolunteerLifecycleTests
         var volunteers = Service(db, coordinator);
 
         // Afastado nao mexe em nada, mesmo com as caixinhas marcadas.
-        var away = Request("Sem acesso a", VolunteerStatus.Afastado);
+        var away = new UpdateVolunteerRequest { Status = VolunteerStatus.Afastado };
         away.DeactivateAccess = true;
         away.ReleaseTasks = true;
         await volunteers.UpdateAsync(f.A.VolunteerWithoutAccessId, away);
         Assert.True((await db.Users.SingleAsync(u => u.Id == userId)).IsActive);
 
         // Ex-membro: acesso desativado e a tarefa sem responsavel.
-        var leaving = Request("Sem acesso a", VolunteerStatus.ExMembro);
+        var leaving = new UpdateVolunteerRequest { Status = VolunteerStatus.ExMembro };
         leaving.DeactivateAccess = true;
         leaving.ReleaseTasks = true;
         await volunteers.UpdateAsync(f.A.VolunteerWithoutAccessId, leaving);
@@ -108,7 +108,7 @@ public class VolunteerLifecycleTests
         Assert.Single(await db.Activities.Where(a => a.Title == "Comprar material" && a.AssignedVolunteerId == null).ToListAsync());
 
         // O acesso de um administrador, o coordenador nao desativa.
-        var admin = Request("Voluntario a", VolunteerStatus.Inativo);
+        var admin = new UpdateVolunteerRequest { Status = VolunteerStatus.Inativo };
         admin.DeactivateAccess = true;
         await Assert.ThrowsAsync<AppException>(() => volunteers.UpdateAsync(f.A.VolunteerId, admin));
     }

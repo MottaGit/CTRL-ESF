@@ -60,6 +60,7 @@ import type {
   ProgramPublicPage,
   ProgramTemplate,
   PublicProgram,
+  ProjectChanges,
   ProjectDetail,
   ProjectFile,
   ProjectFilters,
@@ -99,6 +100,7 @@ import type {
   UserRole,
   Volunteer,
   VolunteerAvailability,
+  VolunteerChanges,
   VolunteerHours,
   VolunteerLoad
 } from '../types/api';
@@ -144,8 +146,8 @@ export const projectsApi = {
   get: (id: string) => http.request<ProjectDetail>(`/api/projects/${id}`),
   create: (payload: SaveProjectPayload) =>
     http.request<ProjectDetail>('/api/projects', { method: 'POST', body: payload }),
-  update: (id: string, payload: SaveProjectPayload) =>
-    http.request<ProjectDetail>(`/api/projects/${id}`, { method: 'PUT', body: payload }),
+  update: (id: string, changes: ProjectChanges) =>
+    http.request<ProjectDetail>(`/api/projects/${id}`, { method: 'PATCH', body: changes }),
   /** closedOn: ao concluir ou cancelar, o dia em que isso aconteceu (vazio: hoje). */
   updateStatus: (id: string, status: string, closedOn: string | null = null) =>
     http.request<ProjectDetail>(`/api/projects/${id}/status`, { method: 'PATCH', body: { status, closedOn } }),
@@ -296,8 +298,8 @@ export const volunteersApi = {
   load: () => http.request<VolunteerLoad[]>('/api/volunteers/load'),
   create: (payload: SaveVolunteerPayload) =>
     http.request<Volunteer>('/api/volunteers', { method: 'POST', body: payload }),
-  update: (id: string, payload: SaveVolunteerPayload) =>
-    http.request<Volunteer>(`/api/volunteers/${id}`, { method: 'PUT', body: payload }),
+  update: (id: string, changes: VolunteerChanges) =>
+    http.request<Volunteer>(`/api/volunteers/${id}`, { method: 'PATCH', body: changes }),
   remove: (id: string) => http.request<void>(`/api/volunteers/${id}`, { method: 'DELETE' }),
   /** LGPD: apaga os dados pessoais e mantem o historico (a tela usa no lugar da exclusao). */
   anonymize: (id: string) => http.request<Volunteer>(`/api/volunteers/${id}/anonymize`, { method: 'POST' }),

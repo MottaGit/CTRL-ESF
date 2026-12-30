@@ -37,9 +37,10 @@ public class VolunteersController : ControllerBase
     public async Task<ActionResult<VolunteerDto>> Create(SaveVolunteerRequest request)
         => Ok(await _volunteers.CreateAsync(request));
 
-    [HttpPut("volunteers/{id:guid}")]
+    /// <summary>Muda so o que veio no pedido (vazio limpa o campo).</summary>
+    [HttpPatch("volunteers/{id:guid}")]
     [Authorize(Policy = Policies.ManageProjects)]
-    public async Task<ActionResult<VolunteerDto>> Update(Guid id, SaveVolunteerRequest request)
+    public async Task<ActionResult<VolunteerDto>> Update(Guid id, UpdateVolunteerRequest request)
         => Ok(await _volunteers.UpdateAsync(id, request));
 
     /// <summary>

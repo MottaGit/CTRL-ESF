@@ -92,6 +92,7 @@ public record ProjectDetailDto(
         Status, Activities.Count, Activities.Count(a => a.Status == ActivityStatus.Concluida));
 }
 
+/// <summary>Projeto novo.</summary>
 public class SaveProjectRequest
 {
     [Required(ErrorMessage = "Informe o nome do projeto.")]
@@ -111,7 +112,7 @@ public class SaveProjectRequest
     [StringLength(20)]
     public string? Color { get; set; }
 
-    /// <summary>Etiquetas do nucleo do projeto, todas (null: ficam as que estavam).</summary>
+    /// <summary>Etiquetas do nucleo marcadas no projeto.</summary>
     public List<Guid>? TagIds { get; set; }
 
     public Guid? OwnerVolunteerId { get; set; }
@@ -156,10 +157,74 @@ public class SaveProjectRequest
     public DateOnly? ClosedOn { get; set; }
 
     /// <summary>
-    /// So na criacao: usa o modelo do programa (cria as tarefas e os indicadores padrao). Descricao e objetivo vazios
-    /// recebem os do programa sempre, com ou sem o modelo.
+    /// Usa o modelo do programa (cria as tarefas e os indicadores padrao). Descricao e objetivo vazios recebem os do
+    /// programa sempre, com ou sem o modelo.
     /// </summary>
     public bool UseTemplate { get; set; }
+}
+
+/// <summary>
+/// Mudanca num projeto que ja existe: so os campos que vieram (o status muda por UpdateProjectStatusRequest).
+/// </summary>
+public class UpdateProjectRequest : PartialRequest
+{
+    [StringLength(200, MinimumLength = 3, ErrorMessage = "O nome deve ter entre 3 e 200 caracteres.")]
+    public string? Name { get; set => Set(ref field, value); }
+
+    public string? Description { get; set => Set(ref field, value); }
+
+    /// <summary>Vazio: o projeto sai do programa.</summary>
+    public Guid? ProgramId { get; set => Set(ref field, value); }
+
+    /// <summary>Icone e cor proprios (chaves de ProgramAppearance), mostrados so enquanto o projeto nao tem programa.</summary>
+    [StringLength(20)]
+    public string? Icon { get; set => Set(ref field, value); }
+
+    [StringLength(20)]
+    public string? Color { get; set => Set(ref field, value); }
+
+    /// <summary>Etiquetas marcadas e desmarcadas agora; as outras do projeto ficam.</summary>
+    public List<Guid>? AddTagIds { get; set; }
+
+    public List<Guid>? RemoveTagIds { get; set; }
+
+    public Guid? OwnerVolunteerId { get; set => Set(ref field, value); }
+
+    public string? Objective { get; set => Set(ref field, value); }
+
+    [StringLength(300)]
+    public string? Beneficiaries { get; set => Set(ref field, value); }
+
+    [StringLength(300)]
+    public string? TargetAudience { get; set => Set(ref field, value); }
+
+    public string? Notes { get; set => Set(ref field, value); }
+
+    [StringLength(300)]
+    public string? Address { get; set => Set(ref field, value); }
+
+    [StringLength(120)]
+    public string? District { get; set => Set(ref field, value); }
+
+    [StringLength(120)]
+    public string? City { get; set => Set(ref field, value); }
+
+    [StringLength(60)]
+    public string? State { get; set => Set(ref field, value); }
+
+    // O ponto no mapa sao os dois juntos: a tela manda latitude e longitude sempre que um deles muda.
+
+    [Range(-90, 90, ErrorMessage = "Latitude deve estar entre -90 e 90.")]
+    public double? Latitude { get; set => Set(ref field, value); }
+
+    [Range(-180, 180, ErrorMessage = "Longitude deve estar entre -180 e 180.")]
+    public double? Longitude { get; set => Set(ref field, value); }
+
+    public DateOnly? StartDate { get; set => Set(ref field, value); }
+    public DateOnly? EndDateForecast { get; set => Set(ref field, value); }
+
+    /// <summary>Projeto encerrado: corrige o dia em que foi concluido ou cancelado (vazio: sem dia).</summary>
+    public DateOnly? ClosedOn { get; set => Set(ref field, value); }
 }
 
 public class UpdateProjectStatusRequest

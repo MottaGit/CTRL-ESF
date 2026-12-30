@@ -160,7 +160,7 @@ public class ProjectService
 
     public async Task<ProjectDetailDto> CreateAsync(SaveProjectRequest request)
     {
-        Validate(request);
+        EnsureForecastAfterStart(request.StartDate, request.EndDateForecast);
         await EnsureProgramExistsAsync(request.ProgramId);
         await EnsureOwnerExistsAsync(request.OwnerVolunteerId);
 
@@ -193,23 +193,71 @@ public class ProjectService
         return await GetDetailAsync(project.Id);
     }
 
-    public async Task<ProjectDetailDto> UpdateAsync(Guid id, SaveProjectRequest request)
+    /// <summary>
+    /// Muda so os campos que vieram no pedido: a tela de quem salva pode estar aberta ha horas, e o que outra pessoa
+    /// mudou nos outros campos fica. O status muda por UpdateStatusAsync.
+    /// </summary>
+    public async Task<ProjectDetailDto> UpdateAsync(Guid id, UpdateProjectRequest request)
     {
-        Validate(request);
-        await EnsureProgramExistsAsync(request.ProgramId);
-        await EnsureOwnerExistsAsync(request.OwnerVolunteerId);
-
         var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == id) ?? throw AppException.NotFound("Projeto");
-        var previousOwner = project.OwnerVolunteerId;
-        Apply(project, request);
-        project.UpdatedAt = DateTime.UtcNow;
-        await TagService.ApplyAsync(_db, project, request.TagIds);
 
-        await ProjectTeam.EnsureMemberAsync(_db, project.Id, project.OwnerVolunteerId);
-        if (project.OwnerVolunteerId.HasValue && project.OwnerVolunteerId != previousOwner)
-            await _notifications.ProjectOwnerAsync(project.OwnerVolunteerId.Value, project.Id, project.Name);
+        if (request.Has(nameof(request.Name)))
+            project.Name = Clean(request.Name) ?? throw new AppException("Informe o nome do projeto.");
+        if (request.Has(nameof(request.Description))) project.Description = Clean(request.Description);
+        if (request.Has(nameof(request.Objective))) project.Objective = Clean(request.Objective);
+        if (request.Has(nameof(request.Beneficiaries))) project.Beneficiaries = Clean(request.Beneficiaries);
+        if (request.Has(nameof(request.TargetAudience))) project.TargetAudience = Clean(request.TargetAudience);
+        if (request.Has(nameof(request.Notes))) project.Notes = Clean(request.Notes);
+        if (request.Has(nameof(request.Address))) project.Address = Clean(request.Address);
+        if (request.Has(nameof(request.District))) project.District = Clean(request.District);
+        if (request.Has(nameof(request.City))) project.City = Clean(request.City);
+        if (request.Has(nameof(request.State))) project.State = Clean(request.State);
+        if (request.Has(nameof(request.Latitude))) project.Latitude = request.Latitude;
+        if (request.Has(nameof(request.Longitude))) project.Longitude = request.Longitude;
+        if (request.Has(nameof(request.ProgramId)))
+        {
+            await EnsureProgramExistsAsync(request.ProgramId);
+            project.ProgramId = request.ProgramId;
+        }
+        if (request.Has(nameof(request.Icon)) || request.Has(nameof(request.Color)))
+            SetLook(project, request.Has(nameof(request.Icon)) ? request.Icon : project.Icon,
+                request.Has(nameof(request.Color)) ? request.Color : project.Color);
+        ApplyDates(project, request);
+        await TagService.ChangeAsync(_db, project, request.AddTagIds, request.RemoveTagIds);
+        if (request.Has(nameof(request.OwnerVolunteerId)) && request.OwnerVolunteerId != project.OwnerVolunteerId)
+        {
+            await EnsureOwnerExistsAsync(request.OwnerVolunteerId);
+            project.OwnerVolunteerId = request.OwnerVolunteerId;
+            await ProjectTeam.EnsureMemberAsync(_db, project.Id, project.OwnerVolunteerId);
+            if (project.OwnerVolunteerId.HasValue)
+                await _notifications.ProjectOwnerAsync(project.OwnerVolunteerId.Value, project.Id, project.Name);
+        }
+
+        project.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return await GetDetailAsync(id);
+    }
+
+    /// <summary>
+    /// As datas que vieram, conferidas com as que ficam no projeto: a outra pode ter mudado depois que a tela abriu.
+    /// </summary>
+    private static void ApplyDates(Project project, UpdateProjectRequest request)
+    {
+        var newStart = request.Has(nameof(request.StartDate));
+        var newForecast = request.Has(nameof(request.EndDateForecast));
+        var newClosing = request.Has(nameof(request.ClosedOn));
+
+        if (newStart) project.StartDate = request.StartDate ?? throw new AppException("Informe a data de início.");
+        if (newForecast) project.EndDateForecast = request.EndDateForecast;
+        if (newStart || newForecast) EnsureForecastAfterStart(project.StartDate, project.EndDateForecast);
+
+        if (newClosing)
+        {
+            if (request.ClosedOn.HasValue && !IsClosed(project.Status))
+                throw new AppException("O projeto não está mais encerrado: recarregue a tela para ver a situação atual.");
+            project.ClosedOn = request.ClosedOn;
+        }
+        if ((newStart || newClosing) && project.ClosedOn is { } day) project.ClosedOn = ValidClosedOn(project, day);
     }
 
     /// <summary>
@@ -323,10 +371,9 @@ public class ProjectService
         return day;
     }
 
-    private static void Validate(SaveProjectRequest request)
+    private static void EnsureForecastAfterStart(DateOnly? start, DateOnly? forecast)
     {
-        if (request.EndDateForecast.HasValue && request.StartDate.HasValue
-            && request.EndDateForecast.Value < request.StartDate.Value)
+        if (forecast < start)
             throw new AppException("A previsão de término não pode ser anterior à data de início.");
     }
 
@@ -343,14 +390,13 @@ public class ProjectService
             throw new AppException("O responsável informado não existe.");
     }
 
+    /// <summary>Preenche o projeto novo.</summary>
     private static void Apply(Project project, SaveProjectRequest r)
     {
         project.Name = r.Name.Trim();
         project.Description = Clean(r.Description);
         project.ProgramId = r.ProgramId;
-        // Guardados mesmo com programa (a tela so os mostra sem): se o projeto sair do programa, voltam.
-        project.Icon = ProgramAppearance.KnownIcon(r.Icon);
-        project.Color = project.Icon is null ? null : ProgramAppearance.KnownColor(r.Color) ?? ProgramAppearance.NoProgramColor;
+        SetLook(project, r.Icon, r.Color);
         project.OwnerVolunteerId = r.OwnerVolunteerId;
         project.Objective = Clean(r.Objective);
         project.Beneficiaries = Clean(r.Beneficiaries);
@@ -364,16 +410,19 @@ public class ProjectService
         project.Longitude = r.Longitude;
         project.StartDate = r.StartDate!.Value;
         project.EndDateForecast = r.EndDateForecast;
-        // Em Editar projeto, o dia do encerramento pode ser corrigido (ou ficar vazio nos encerrados antes de o campo
-        // existir); mudar para encerrado por aqui grava hoje quando nao vem o dia.
-        var changed = project.Status != r.Status!.Value;
         project.Status = r.Status!.Value;
-        if (!IsClosed(project.Status))
-            project.ClosedOn = null;
-        else if (r.ClosedOn.HasValue)
-            project.ClosedOn = ValidClosedOn(project, r.ClosedOn.Value);
-        else
-            project.ClosedOn = changed ? Mapping.Today : null;
+        // Projeto que ja nasce encerrado: o dia informado ou hoje.
+        if (IsClosed(project.Status))
+            project.ClosedOn = r.ClosedOn is { } day ? ValidClosedOn(project, day) : Mapping.Today;
+    }
+
+    /// <summary>
+    /// Icone e cor proprios. Guardados mesmo com programa (a tela so os mostra sem): se o projeto sair dele, voltam.
+    /// </summary>
+    private static void SetLook(Project project, string? icon, string? color)
+    {
+        project.Icon = ProgramAppearance.KnownIcon(icon);
+        project.Color = project.Icon is null ? null : ProgramAppearance.KnownColor(color) ?? ProgramAppearance.NoProgramColor;
     }
 
     private static string? Clean(string? value) =>

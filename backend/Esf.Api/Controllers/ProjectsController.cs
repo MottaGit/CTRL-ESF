@@ -36,9 +36,10 @@ public class ProjectsController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
-    [HttpPut("{id:guid}")]
+    /// <summary>Muda so o que veio no pedido (vazio limpa o campo). O status tem rota propria.</summary>
+    [HttpPatch("{id:guid}")]
     [Authorize(Policy = Policies.ManageProjects)]
-    public async Task<ActionResult<ProjectDetailDto>> Update(Guid id, SaveProjectRequest request)
+    public async Task<ActionResult<ProjectDetailDto>> Update(Guid id, UpdateProjectRequest request)
         => Ok(await _projects.UpdateAsync(id, request));
 
     /// <summary>Alterar status e permitido a qualquer usuario autenticado (execucao do projeto).</summary>

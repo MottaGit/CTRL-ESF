@@ -127,11 +127,14 @@ arquivo): mudou o seed, mude lá.
   Nada do Drive volta para a plataforma, e excluir projeto ou programa não apaga nada lá. O Google fica atrás de
   `IDriveClient` (`Drive/`; `GoogleDriveClient` com a chave `GoogleDrive:ServiceAccountJson`); nos testes,
   `FakeDriveClient`. Termos e autorizações de imagem nunca vão para o Drive.
-- **Gravação parcial (tarefa, programa e indicador):** o `PATCH` recebe um `PartialRequest` (`Dtos/PartialRequest.cs`) e
-  muda só os campos que vieram no JSON: vazio limpa, ausente não mexe (`Has`). Nunca regrave o registro inteiro com o que
-  está na tela: ela pode estar aberta há horas e desfaria o que outra pessoa mudou. No formulário, `changedFields`
-  (`utils/changedFields.ts`) separa o que a pessoa trocou. Na tarefa, as etiquetas vão como marcadas e desmarcadas e o
-  status tem rota própria; no indicador nacional só o valor muda.
+- **Gravação parcial (projeto, tarefa, voluntário, programa e indicador):** o `PATCH` recebe um `PartialRequest`
+  (`Dtos/PartialRequest.cs`) e muda só os campos que vieram no JSON: vazio limpa, ausente não mexe (`Has`). Nunca regrave
+  o registro inteiro com o que está na tela: ela pode estar aberta há horas e desfaria o que outra pessoa mudou. No
+  formulário, `changedFields` (`utils/changedFields.ts`) separa o que a pessoa trocou desde que abriu; campos que formam
+  um valor só (dia e mês do aniversário, latitude e longitude) vão juntos. Conferência que envolve dois campos (início e
+  previsão) usa o que fica no banco, não só o que veio. No projeto e na tarefa, as etiquetas vão como marcadas e
+  desmarcadas (`changedTags`) e o status tem rota própria; no indicador nacional só o valor muda. O `Save...Request`
+  deles é só para criar.
 - **Tarefa arquivada:** `Activity.ArchivedAt` preenchido. O filtro global da `Activity` esconde a arquivada (e, pela
   navegação, o checklist, os comentários, os seguidores e as contas dela) de toda consulta; só quem liga
   `IncludeArchivedActivities` a vê (lista "Arquivadas", abrir e restaurar). Excluir de vez só vale para a arquivada.
@@ -140,8 +143,8 @@ arquivo): mudou o seed, mude lá.
   deixa os dois sem setor), com `AutoInclude` para o nome e a cor virem sempre junto; núcleo novo recebe
   `SectorDefaults`. Na tarefa nova sem projeto e sem setor, vale o setor de quem cria. `Tag` (`TagService`,
   `/api/tags`): várias por tarefa (`ActivityTags`) e por projeto (`ProjectTags`), gravadas por `TagService.ApplyAsync`
-  a partir de `TagIds` (no projeto, ausente: não mexe; na tarefa que já existe, `ChangeAsync` com o que foi marcado e
-  desmarcado). Qualquer pessoa cria, renomeia, troca a cor e exclui etiqueta (painel da tarefa, como no Trello); tudo nos setores pede `ManageProjects`. Não há mais tipo "visita": é uma tarefa com a etiqueta "Visita" (a migração
+  a partir de `TagIds` ao criar; na tarefa e no projeto que já existem, por `ChangeAsync`, com o que foi marcado e
+  desmarcado. Qualquer pessoa cria, renomeia, troca a cor e exclui etiqueta (painel da tarefa, como no Trello); tudo nos setores pede `ManageProjects`. Não há mais tipo "visita": é uma tarefa com a etiqueta "Visita" (a migração
   `VisitaViraEtiqueta` converteu as antigas).
 - **Avisos (sininho, sem e-mail):** vão para voluntários (`NotificationService`). Quem segue fica em
   `ActivityFollowers`/`ProjectFollowers` (`Services/Following.cs`, `FollowService`): quem cria, comenta ou é
