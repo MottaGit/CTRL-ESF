@@ -1435,6 +1435,18 @@ export interface UnreadNotificationsDto {
   count: number;
 }
 
+export interface UpdateActivityRequest {
+  projectId: string | null;
+  sectorId: string | null;
+  title: string | null;
+  description: string | null;
+  assignedVolunteerId: string | null;
+  priority: ActivityPriority | null;
+  dueDate: string | null;
+  addTagIds: string[] | null;
+  removeTagIds: string[] | null;
+}
+
 export interface UpdateActivityStatusRequest {
   status: ActivityStatus;
   blockedReason: string | null;

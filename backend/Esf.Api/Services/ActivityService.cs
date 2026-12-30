@@ -161,19 +161,35 @@ public class ActivityService
     }
 
     /// <summary>
-    /// Salva a tarefa inteira, inclusive o projeto (ProjectId vazio: tarefa so do setor). Mudar de projeto leva os
-    /// anexos junto (eles ficam na aba Arquivos do projeto da tarefa). O setor e o enviado (vazio: sem setor).
+    /// Muda so os campos que vieram no pedido: a tela de quem salva pode estar aberta ha horas, e o que outra pessoa
+    /// mudou nos outros campos fica. O status muda por UpdateStatusAsync. Mudar de projeto leva os anexos junto (eles
+    /// ficam na aba Arquivos do projeto da tarefa).
     /// </summary>
-    public async Task<ActivityDto> UpdateAsync(Guid id, SaveActivityRequest request)
+    public async Task<ActivityDto> UpdateAsync(Guid id, UpdateActivityRequest request)
     {
         var activity = await _db.Activities.FirstOrDefaultAsync(a => a.Id == id) ?? throw await ArchivedOrMissingAsync(id);
-        await EnsureAssigneeExistsAsync(request.AssignedVolunteerId);
-        await SectorService.EnsureExistsAsync(_db, request.SectorId);
-
         var previousPeople = ActivityPeople.Of(activity);
-        var previousStatus = activity.Status;
 
-        if (request.ProjectId != activity.ProjectId)
+        if (request.Has(nameof(request.Title)))
+        {
+            if (string.IsNullOrWhiteSpace(request.Title)) throw new AppException("Informe o título da tarefa.");
+            activity.Title = request.Title.Trim();
+        }
+        if (request.Has(nameof(request.Description))) activity.Description = TextOrNull(request.Description);
+        if (request.Has(nameof(request.DueDate))) activity.DueDate = request.DueDate;
+        if (request.Has(nameof(request.Priority)))
+            activity.Priority = request.Priority ?? throw new AppException("Selecione a prioridade.");
+        if (request.Has(nameof(request.SectorId)))
+        {
+            await SectorService.EnsureExistsAsync(_db, request.SectorId);
+            activity.SectorId = request.SectorId;
+        }
+        if (request.Has(nameof(request.AssignedVolunteerId)))
+        {
+            await EnsureAssigneeExistsAsync(request.AssignedVolunteerId);
+            activity.AssignedVolunteerId = request.AssignedVolunteerId;
+        }
+        if (request.Has(nameof(request.ProjectId)) && request.ProjectId != activity.ProjectId)
         {
             await EnsureProjectExistsAsync(request.ProjectId);
             await TouchProjectAsync(activity.ProjectId);
@@ -182,15 +198,12 @@ public class ActivityService
                 attachment.ProjectId = request.ProjectId;
         }
 
-        activity.SectorId = request.SectorId;
-        Apply(activity, request);
-        await TagService.ApplyAsync(_db, activity, request.TagIds);
-        await JoinTeamAsync(activity);
+        await TagService.ChangeAsync(_db, activity, request.AddTagIds, request.RemoveTagIds);
+        // So quando muda o projeto ou o responsavel: trocar o prazo nao traz de volta quem ja saiu da equipe.
+        if (request.Has(nameof(request.ProjectId)) || request.Has(nameof(request.AssignedVolunteerId)))
+            await JoinTeamAsync(activity);
 
-        // Quem entrou na tarefa recebe o aviso de atribuicao (ja basta); quem continua, o da mudanca de status.
-        var newcomers = ActivityPeople.Of(activity).Except(previousPeople).ToList();
-        await _notifications.ActivityAssignedAsync(activity, newcomers);
-        await _notifications.ActivityStatusChangedAsync(activity, previousStatus, except: newcomers);
+        await _notifications.ActivityAssignedAsync(activity, ActivityPeople.Of(activity).Except(previousPeople).ToList());
         await TouchProjectAsync(activity.ProjectId);
         await _db.SaveChangesAsync();
 
@@ -564,7 +577,7 @@ public class ActivityService
     private static void Apply(Activity activity, SaveActivityRequest r)
     {
         activity.Title = r.Title.Trim();
-        activity.Description = string.IsNullOrWhiteSpace(r.Description) ? null : r.Description.Trim();
+        activity.Description = TextOrNull(r.Description);
         activity.AssignedVolunteerId = r.AssignedVolunteerId;
         activity.Status = r.Status!.Value;
         activity.Priority = r.Priority!.Value;
@@ -577,7 +590,9 @@ public class ActivityService
             activity.CompletedAt = null;
     }
 
+    private static string? TextOrNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     /// <summary>O motivo do bloqueio so existe enquanto a atividade esta bloqueada.</summary>
     private static string? BlockedReasonFor(ActivityStatus status, string? reason) =>
-        status == ActivityStatus.Bloqueada && !string.IsNullOrWhiteSpace(reason) ? reason.Trim() : null;
+        status == ActivityStatus.Bloqueada ? TextOrNull(reason) : null;
 }

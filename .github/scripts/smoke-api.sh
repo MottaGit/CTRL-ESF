@@ -196,6 +196,14 @@ if [[ -n $loose ]]; then
   call "$admin" GET "/api/activities/$loose"
   call "$admin" GET /api/activities/board
   expect "any(.[]; .id == \"$loose\")" 'A tarefa sem projeto não apareceu no quadro de tarefas.'
+  # Mudar so o prazo: o status que outra pessoa mudou e as etiquetas ficam; desmarcar uma etiqueta deixa a outra.
+  call "$admin" PATCH "/api/activities/$loose/status" "${JSON[@]}" -d '{"status":"EmAndamento"}'
+  call "$admin" PATCH "/api/activities/$loose" "${JSON[@]}" -d '{"dueDate":"2030-01-15"}'
+  expect '.dueDate == "2030-01-15" and .status == "EmAndamento" and .title == "Post do CI" and (.tags | length == 2)' \
+    'Mudar o prazo da tarefa mexeu em outro campo.'
+  call "$admin" PATCH "/api/activities/$loose" "${JSON[@]}" -d "{\"dueDate\":null,\"removeTagIds\":[\"$ci_tag\"]}"
+  expect '.dueDate == null and .status == "EmAndamento" and (.tags | length == 1)' \
+    'Tirar o prazo e uma etiqueta não deixou o resto da tarefa como estava.'
   # Linha do tempo, seguir, arquivar e restaurar (quem cria ja segue).
   call "$admin" GET "/api/activities/$loose/history"
   expect 'any(.[]; .entityType == "Tarefa")' 'A linha do tempo da tarefa veio sem a criação.'

@@ -83,20 +83,15 @@ public class McpWriteTools
         string? setor = null) => McpRun.Do(async () =>
     {
         _access.RequireWrite();
-        var current = await McpReadTools.FindActivityAsync(_activities, tarefaId);
-        var request = McpRun.Valid(new SaveActivityRequest
-        {
-            Title = titulo?.Trim() ?? current.Title,
-            Description = descricao ?? current.Description,
-            AssignedVolunteerId = semResponsavel ? null : responsavelId ?? current.AssignedVolunteerId,
-            Status = current.Status,
-            Priority = urgente is { } urgent ? (urgent ? ActivityPriority.Alta : ActivityPriority.Media) : current.Priority,
-            DueDate = semPrazo ? null : prazo ?? current.DueDate,
-            BlockedReason = current.BlockedReason,
-            ProjectId = current.ProjectId,
-            SectorId = setor is null ? current.Sector?.Id : await McpReadTools.SectorIdAsync(_db, setor)
-        });
-        return TarefaView.From(await _activities.UpdateAsync(tarefaId, request));
+        // So o que veio entra no pedido: o resto da tarefa nao e tocado (UpdateActivityRequest.Has).
+        var request = new UpdateActivityRequest();
+        if (titulo is not null) request.Title = titulo.Trim();
+        if (descricao is not null) request.Description = descricao;
+        if (semResponsavel || responsavelId is not null) request.AssignedVolunteerId = semResponsavel ? null : responsavelId;
+        if (semPrazo || prazo is not null) request.DueDate = semPrazo ? null : prazo;
+        if (urgente is { } urgent) request.Priority = urgent ? ActivityPriority.Alta : ActivityPriority.Media;
+        if (setor is not null) request.SectorId = await McpReadTools.SectorIdAsync(_db, setor);
+        return TarefaView.From(await _activities.UpdateAsync(tarefaId, McpRun.Valid(request)));
     });
 
     [McpServerTool(Name = "mudar_situacao_da_tarefa", Title = "Mudar situação da tarefa", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]

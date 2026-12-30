@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { Activity, ActivityPriority, ActivityStatus, SaveActivityPayload } from '../../types/api';
+import type { Activity, ActivityChanges, ActivityPriority, ActivityStatus } from '../../types/api';
 import { daysFromToday, dueDateLabel } from '../../utils/format';
 
 /** A pessoa esta na tarefa (e a responsavel). */
@@ -85,20 +85,16 @@ export function normalize(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** O que a API recebe para regravar a tarefa como esta, antes de trocar um campo (edicao no lugar, menu rapido). */
-export function payloadOf(activity: Activity): SaveActivityPayload {
-  return {
-    projectId: activity.projectId ?? null,
-    sectorId: activity.sector?.id ?? null,
-    title: activity.title,
-    description: activity.description ?? null,
-    assignedVolunteerId: activity.assignedVolunteerId ?? null,
-    status: activity.status,
-    priority: activity.priority,
-    dueDate: activity.dueDate?.slice(0, 10) ?? null,
-    blockedReason: activity.blockedReason ?? null,
-    tagIds: activity.tags.map((tag) => tag.id)
-  };
+/** O que o menu rapido e a Agenda trocam sem abrir a tarefa. */
+export type QuickChanges = Pick<ActivityChanges, 'assignedVolunteerId' | 'priority' | 'dueDate'>;
+
+/** Os valores de antes so dos campos trocados: o "Desfazer" devolve esses e nao mexe no resto da tarefa. */
+export function undoOf(activity: Activity, changes: QuickChanges): QuickChanges {
+  const undo: QuickChanges = {};
+  if (changes.assignedVolunteerId !== undefined) undo.assignedVolunteerId = activity.assignedVolunteerId ?? null;
+  if (changes.priority !== undefined) undo.priority = activity.priority;
+  if (changes.dueDate !== undefined) undo.dueDate = activity.dueDate?.slice(0, 10) ?? null;
+  return undo;
 }
 
 /**

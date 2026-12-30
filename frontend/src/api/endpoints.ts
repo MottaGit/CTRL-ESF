@@ -25,6 +25,7 @@ import type {
   AccessLinkInfo,
   BackgroundJob,
   Activity,
+  ActivityChanges,
   ActivityComment,
   ActivityDetails,
   AuditFilters,
@@ -241,8 +242,9 @@ export const activitiesApi = {
   get: (id: string) => http.request<Activity>(`/api/activities/${id}`),
   /** O projeto vai no payload (vazio: tarefa so do setor). */
   create: (payload: SaveActivityPayload) => http.request<Activity>('/api/activities', { method: 'POST', body: payload }),
-  update: (id: string, payload: SaveActivityPayload) =>
-    http.request<Activity>(`/api/activities/${id}`, { method: 'PUT', body: payload }),
+  /** So os campos trocados: o resto da tarefa fica como esta no servidor. */
+  update: (id: string, changes: ActivityChanges) =>
+    http.request<Activity>(`/api/activities/${id}`, { method: 'PATCH', body: changes }),
   /** blockedReason so vale (e so e guardado) quando o status e Bloqueada. */
   updateStatus: (id: string, status: string, blockedReason: string | null = null) =>
     http.request<Activity>(`/api/activities/${id}/status`, { method: 'PATCH', body: { status, blockedReason } }),

@@ -593,7 +593,7 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Activities"
         ],
@@ -614,7 +614,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveActivityRequest"
+                    "$ref": "#/components/schemas/UpdateActivityRequest"
                   }
                 ]
               }
@@ -623,7 +623,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveActivityRequest"
+                    "$ref": "#/components/schemas/UpdateActivityRequest"
                   }
                 ]
               }
@@ -632,7 +632,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/SaveActivityRequest"
+                    "$ref": "#/components/schemas/UpdateActivityRequest"
                   }
                 ]
               }
@@ -14099,6 +14099,66 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateActivityRequest": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignedVolunteerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityPriority"
+              }
+            ],
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "addTagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "removeTagIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
