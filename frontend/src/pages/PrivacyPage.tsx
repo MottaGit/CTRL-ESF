@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { organizationApi } from '../api/endpoints';
 import { useAuth } from '../context/AuthContext';
 import type { OrganizationContact } from '../types/api';
+import { useLatestRequest } from '../utils/useLatestRequest';
 
 /**
  * Versao do texto abaixo. Ao mudar o conteudo, atualize tambem PrivacyTerms.CurrentVersion na API: todos
@@ -15,12 +16,19 @@ export function PrivacyPage() {
   const { user } = useAuth();
   const [nucleos, setNucleos] = useState<OrganizationContact[]>([]);
   const ownNucleo = Boolean(user?.organizationId);
+  const startRequest = useLatestRequest();
 
-  // Quem entrou ve o proprio nucleo; sem login (ou na conta so nacional), o contato de todos.
+  // Quem entrou ve o proprio nucleo; sem login (ou na conta so nacional), o contato de todos. A sessao chega depois do
+  // primeiro desenho: a tela pede os dois, e so o ultimo pedido vale.
   useEffect(() => {
+    const isCurrent = startRequest();
     const load = ownNucleo ? organizationApi.get().then((own) => [own]) : organizationApi.contacts();
-    load.then(setNucleos).catch(() => undefined);
-  }, [ownNucleo]);
+    load
+      .then((list) => {
+        if (isCurrent()) setNucleos(list);
+      })
+      .catch(() => undefined);
+  }, [ownNucleo, startRequest]);
 
   return (
     <div className="legal">
