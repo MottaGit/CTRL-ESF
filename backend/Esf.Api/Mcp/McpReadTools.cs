@@ -26,10 +26,14 @@ public class McpReadTools
     private readonly ProjectHoursService _hours;
     private readonly DashboardService _dashboard;
     private readonly SearchService _search;
+    private readonly VolunteerService _volunteers;
+    private readonly TagService _tags;
+    private readonly NotificationService _notifications;
 
     public McpReadTools(EsfDbContext db, ICurrentUser user, McpAccess access, ProjectService projects,
         ActivityService activities, ProjectUpdateService updates, IndicatorService indicators, ProjectHoursService hours,
-        DashboardService dashboard, SearchService search)
+        DashboardService dashboard, SearchService search, VolunteerService volunteers, TagService tags,
+        NotificationService notifications)
     {
         _db = db;
         _user = user;
@@ -41,6 +45,9 @@ public class McpReadTools
         _hours = hours;
         _dashboard = dashboard;
         _search = search;
+        _volunteers = volunteers;
+        _tags = tags;
+        _notifications = notifications;
     }
 
     [McpServerTool(Name = "quem_sou_eu", Title = "Quem sou eu", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -106,19 +113,21 @@ public class McpReadTools
 
     [McpServerTool(Name = "listar_tarefas", Title = "Tarefas do núcleo", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Tarefas que estão valendo, como a tela Tarefas: as só de um setor (sem projeto) e as dos projetos em " +
-                 "planejamento ou em andamento. Por padrão, só as em aberto; as concluídas vêm só dos últimos 30 dias.")]
+                 "planejamento ou em andamento. Por padrão, só as em aberto; as concluídas vêm só dos últimos 30 dias. Com " +
+                 "soArquivadas, vêm as arquivadas no lugar.")]
     public Task<List<TarefaView>> ListarTarefas(
         [Description("Só as deste setor, pelo nome (como em Configurações › Setores do núcleo; sem diferença de acento).")]
         string? setor = null,
         [Description("Só as sem projeto (true) ou só as de projeto (false).")] bool? semProjeto = null,
-        [Description("Incluir as concluídas nos últimos 30 dias.")] bool incluirConcluidas = false) =>
+        [Description("Incluir as concluídas nos últimos 30 dias.")] bool incluirConcluidas = false,
+        [Description("Só as arquivadas (de qualquer situação).")] bool soArquivadas = false) =>
         McpRun.Do(async () =>
         {
             var sectorId = await SectorIdAsync(_db, setor);
-            return (await _activities.ListBoardAsync())
+            return (soArquivadas ? await _activities.ListArchivedAsync() : await _activities.ListBoardAsync())
                 .Where(a => sectorId is null || a.Sector?.Id == sectorId)
                 .Where(a => semProjeto is null || (a.ProjectId is null) == semProjeto)
-                .Where(a => incluirConcluidas || a.Status != ActivityStatus.Concluida)
+                .Where(a => incluirConcluidas || soArquivadas || a.Status != ActivityStatus.Concluida)
                 .OrderBy(a => a.DueDate ?? DateOnly.MaxValue).ThenByDescending(a => a.Priority).ThenBy(a => a.Title)
                 .Select(TarefaView.From).ToList();
         });
@@ -133,6 +142,37 @@ public class McpReadTools
             ? "O núcleo não tem setores."
             : $"Setor “{setor.Trim()}” não existe. Os setores do núcleo: {string.Join(", ", names)}.");
     }
+
+    [McpServerTool(Name = "listar_voluntarios", Title = "Voluntários do núcleo", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Voluntários ativos do núcleo, para escolher o responsável por uma tarefa: id, nome, setor e quantas tarefas " +
+                 "cada um tem em aberto e atrasadas. Não traz contato nem outros dados pessoais.")]
+    public Task<List<VoluntarioView>> ListarVoluntarios(
+        [Description("Só os deste setor, pelo nome (como em Configurações › Setores do núcleo; sem diferença de acento).")]
+        string? setor = null) => McpRun.Do(async () =>
+    {
+        var people = await _volunteers.ListAsync(search: null, onlyActive: true, await SectorIdAsync(_db, setor));
+        var load = (await _volunteers.LoadAsync()).ToDictionary(l => l.VolunteerId);
+        return people.Select(v => new VoluntarioView(v.Id, v.Name, v.Sector?.Name,
+            load.GetValueOrDefault(v.Id)?.OpenActivities ?? 0, load.GetValueOrDefault(v.Id)?.LateActivities ?? 0)).ToList();
+    });
+
+    [McpServerTool(Name = "listar_setores_e_etiquetas", Title = "Setores e etiquetas", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Nomes dos setores e das etiquetas do núcleo, para usar ao criar ou atualizar tarefas.")]
+    public Task<SetoresEEtiquetasView> ListarSetoresEEtiquetas() => McpRun.Do(async () =>
+        new SetoresEEtiquetasView(await SectorService.NamesAsync(_db), (await _tags.ListAsync()).Select(t => t.Name).ToList()));
+
+    [McpServerTool(Name = "meus_avisos", Title = "Meus avisos", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Avisos do sininho de quem está conectado, do mais novo para o mais antigo: tarefas recebidas, prazos " +
+                 "chegando ou vencidos, comentários e menções. Consultar não marca como lido.")]
+    public Task<AvisosView> MeusAvisos(
+        [Description("Trazer também os já lidos mais recentes.")] bool incluirLidos = false) => McpRun.Do(async () =>
+    {
+        var notifications = await _notifications.ListAsync();
+        if (!notifications.Linked)
+            throw new AppException("Este acesso não está ligado a um voluntário, então não recebe avisos.");
+        return new AvisosView(notifications.UnreadCount,
+            notifications.Items.Where(n => incluirLidos || !n.Read).Select(AvisoView.From).ToList());
+    });
 
     [McpServerTool(Name = "minhas_proximas_tarefas", Title = "Minhas próximas tarefas", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Tarefas em aberto de quem está conectado, o prazo mais próximo primeiro.")]
@@ -170,7 +210,7 @@ public class McpReadTools
         McpRun.Do(async () => HorasView.From(await _hours.ListAsync(projetoId)));
 
     [McpServerTool(Name = "resumo", Title = "Resumo (Início)", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("O que a tela Início mostra: minhas tarefas e projetos, tarefas atrasadas e bloqueadas do núcleo, " +
+    [Description("O que a tela Início mostra: minhas tarefas, itens de checklist e projetos, tarefas atrasadas e bloqueadas do núcleo, " +
                  "projetos parados e voluntários sem tarefa.")]
     public Task<ResumoView> Resumo() =>
         McpRun.Do(async () => ResumoView.From(await _dashboard.GetAsync(_user.RequireId())));

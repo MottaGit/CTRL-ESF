@@ -112,7 +112,7 @@ export function AuthorizePage() {
                   <input type="radio" name="ai-scope" checked={scope === 'Leitura'} onChange={() => setScope('Leitura')} />
                   <span>
                     <strong>Só consultar</strong>
-                    <span className="text-muted">Projetos, tarefas, andamento, indicadores e horas.</span>
+                    <span className="text-muted">Projetos, tarefas, andamento, indicadores, horas, voluntários (nome e setor) e seus avisos.</span>
                   </span>
                 </label>
                 <label className="checkbox ai-scope__option">
@@ -125,8 +125,8 @@ export function AuthorizePage() {
                   <span>
                     <strong>Consultar e gravar</strong>
                     <span className="text-muted">
-                      Também criar e atualizar tarefas, comentar, registrar andamento, lançar horas e atualizar
-                      indicadores. Nunca excluir.
+                      Também criar, atualizar e arquivar tarefas, comentar, registrar andamento, lançar horas e
+                      atualizar indicadores. Nunca excluir.
                     </span>
                   </span>
                 </label>

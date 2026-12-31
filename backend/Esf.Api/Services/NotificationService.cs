@@ -160,6 +160,23 @@ public class NotificationService
             await ContextOfAsync(activity));
     }
 
+    /// <summary>Itens passados de uma vez: um aviso por pessoa, mesmo que ela tenha recebido varios.</summary>
+    public async Task ChecklistItemsAssignedAsync(Activity activity, IReadOnlyCollection<ActivityChecklistItem> items)
+    {
+        foreach (var person in items.Where(i => i.AssignedVolunteerId.HasValue).GroupBy(i => i.AssignedVolunteerId!.Value))
+        {
+            if (person.Count() == 1)
+            {
+                await ChecklistItemAssignedAsync(activity, person.First().Text, person.Key);
+                continue;
+            }
+            var actor = await GetActorAsync();
+            await AddAsync(person.Key, NotificationType.ChecklistItemAssigned,
+                $"{actor.Name} passou para você {person.Count()} itens em \"{activity.Title}\"", activity.ProjectId, activity.Id,
+                await ContextOfAsync(activity));
+        }
+    }
+
     /// <summary>Quem esta logado passa a seguir a tarefa (quem cria ou comenta); grava no proximo SaveChanges.</summary>
     public async Task ActorFollowsAsync(Guid activityId)
     {

@@ -70,6 +70,8 @@ public class McpHttpTests
         services.AddScoped<ProjectHoursService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<SearchService>();
+        services.AddScoped<VolunteerService>();
+        services.AddScoped<TagService>();
         services.AddScoped<OAuthService>();
 
         services.AddAuthentication()
@@ -268,12 +270,18 @@ public class McpHttpTests
         var created = await client.CallToolAsync("criar_tarefa", new Dictionary<string, object?>
         {
             ["projetoId"] = f.A.ProjectId,
-            ["titulo"] = "Tarefa pela IA"
+            ["titulo"] = "Tarefa pela IA",
+            // Como a IA manda: lista de objetos em JSON, com os campos opcionais de fora.
+            ["checklist"] = new object[] { new { texto = "Primeiro" }, new { texto = "Segundo", prazo = "2030-01-15" } },
+            ["etiquetas"] = new[] { "obra" }
         });
         Assert.NotEqual(true, created.IsError);
         var taskId = Guid.Parse(JsonDocument.Parse(Text(created)).RootElement.GetProperty("id").GetString()!);
 
         await using var db = f.SystemContext();
+        var items = await db.ActivityChecklistItems.Where(i => i.ActivityId == taskId).OrderBy(i => i.Position).ToListAsync();
+        Assert.Equal(new[] { "Primeiro", "Segundo" }, items.Select(i => i.Text));
+        Assert.Equal(new DateOnly(2030, 1, 15), items[1].DueDate);
         var entry = await db.AuditEntries.FirstAsync(e => e.EntityId == taskId);
         Assert.Equal(f.A.AdminUserId, entry.UserId);
         Assert.Equal("Claude de teste", entry.Via);

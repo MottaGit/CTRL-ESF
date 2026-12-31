@@ -134,9 +134,9 @@ public class ActivityService
 
     /// <summary>
     /// Tarefa nova, com ou sem projeto (ProjectId). Sem projeto e sem setor, vale o de quem cria. Quem cria passa a seguir a
-    /// tarefa, e quem segue o projeto e avisado.
+    /// tarefa, e quem segue o projeto e avisado. O checklist, se vier, entra no mesmo SaveChanges: ou vai tudo, ou nada.
     /// </summary>
-    public async Task<ActivityDto> CreateAsync(SaveActivityRequest request)
+    public async Task<ActivityDto> CreateAsync(SaveActivityRequest request, IReadOnlyList<SaveChecklistItemRequest>? checklist = null)
     {
         var projectId = request.ProjectId;
         await EnsureProjectExistsAsync(projectId);
@@ -153,6 +153,13 @@ public class ActivityService
         await JoinTeamAsync(activity);
         await _notifications.ActivityAssignedAsync(activity, ActivityPeople.Of(activity));
         await _notifications.ActivityCreatedAsync(activity);
+        if (checklist is { Count: > 0 })
+        {
+            var items = await NewChecklistItemsAsync(activity, checklist, firstPosition: 0);
+            // O responsavel ja recebe o aviso da tarefa inteira: nao precisa de outro pelos itens dele.
+            await _notifications.ChecklistItemsAssignedAsync(activity,
+                items.Where(i => i.AssignedVolunteerId != activity.AssignedVolunteerId).ToList());
+        }
         await _notifications.ActorFollowsAsync(activity.Id);
         await TouchProjectAsync(projectId);
         await _db.SaveChangesAsync();
@@ -367,29 +374,48 @@ public class ActivityService
         return await new AuditService(_db).ToDtosAsync(rows);
     });
 
-    public async Task<ChecklistItemDto> AddChecklistItemAsync(Guid activityId, SaveChecklistItemRequest request)
+    public async Task<ChecklistItemDto> AddChecklistItemAsync(Guid activityId, SaveChecklistItemRequest request) =>
+        (await AddChecklistItemsAsync(activityId, new[] { request }))[0];
+
+    /// <summary>Varios itens no fim do checklist, na ordem em que vieram: entram todos ou nenhum. Devolve so os novos.</summary>
+    public async Task<List<ChecklistItemDto>> AddChecklistItemsAsync(Guid activityId, IReadOnlyList<SaveChecklistItemRequest> requests)
     {
         var activity = await _db.Activities.FirstOrDefaultAsync(a => a.Id == activityId) ?? throw await ArchivedOrMissingAsync(activityId);
-        await EnsureAssigneeExistsAsync(request.AssignedVolunteerId);
-
-        var position = await _db.ActivityChecklistItems
+        var last = await _db.ActivityChecklistItems
             .Where(i => i.ActivityId == activityId)
             .MaxAsync(i => (int?)i.Position) ?? -1;
 
-        var item = new ActivityChecklistItem
+        var items = await NewChecklistItemsAsync(activity, requests, last + 1);
+        await _notifications.ChecklistItemsAssignedAsync(activity, items);
+        await TouchProjectAsync(activity.ProjectId);
+        await _db.SaveChangesAsync();
+
+        var ids = items.Select(i => i.Id).ToList();
+        var saved = await _db.ActivityChecklistItems.AsNoTracking()
+            .Include(i => i.AssignedVolunteer)
+            .Where(i => ids.Contains(i.Id))
+            .OrderBy(i => i.Position)
+            .ToListAsync();
+        return saved.Select(Mapping.ToDto).ToList();
+    }
+
+    /// <summary>Itens prontos para gravar, a partir da posicao dada; quem chama avisa as pessoas e salva.</summary>
+    private async Task<List<ActivityChecklistItem>> NewChecklistItemsAsync(Activity activity,
+        IReadOnlyList<SaveChecklistItemRequest> requests, int firstPosition)
+    {
+        foreach (var volunteerId in requests.Select(r => r.AssignedVolunteerId).Distinct())
+            await EnsureAssigneeExistsAsync(volunteerId);
+
+        var items = requests.Select((request, index) => new ActivityChecklistItem
         {
             ActivityId = activity.Id,
             Text = request.Text.Trim(),
-            Position = position + 1,
+            Position = firstPosition + index,
             AssignedVolunteerId = request.AssignedVolunteerId,
             DueDate = request.DueDate
-        };
-        _db.ActivityChecklistItems.Add(item);
-        if (item.AssignedVolunteerId is { } assignee)
-            await _notifications.ChecklistItemAssignedAsync(activity, item.Text, assignee);
-        await TouchProjectAsync(activity.ProjectId);
-        await _db.SaveChangesAsync();
-        return await ChecklistItemAsync(item.Id);
+        }).ToList();
+        _db.ActivityChecklistItems.AddRange(items);
+        return items;
     }
 
     public async Task<ChecklistItemDto> UpdateChecklistItemAsync(Guid itemId, UpdateChecklistItemRequest request)

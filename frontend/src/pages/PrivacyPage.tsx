@@ -156,8 +156,9 @@ function PrivacyContent({ nucleos }: { nucleos: OrganizationContact[] }) {
       </p>
       <p>
         Quem decide conectar uma IA (como o Claude ou o ChatGPT) à própria conta, em Conectar uma IA, escolhe enviar ao
-        serviço dessa IA o que pedir a ela: projetos, tarefas, registros e horas, com os nomes de quem participa. Contatos,
-        documentos e outros dados pessoais de voluntários não são enviados. A conexão pode ser desfeita a qualquer
+        serviço dessa IA o que pedir a ela: projetos, tarefas, registros, horas e os próprios avisos, com os nomes de quem
+        participa e, dos voluntários ativos, o setor e a quantidade de tarefas. Contatos, documentos e outros dados
+        pessoais de voluntários não são enviados. A conexão pode ser desfeita a qualquer
         momento, revogando a chave.
       </p>
 

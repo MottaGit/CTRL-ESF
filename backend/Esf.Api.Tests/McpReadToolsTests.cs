@@ -4,6 +4,7 @@ using Esf.Api.Data;
 using Esf.Api.Domain;
 using Esf.Api.Mcp;
 using Esf.Api.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 
@@ -23,7 +24,9 @@ public class McpReadToolsTests
         return new McpReadTools(db, user, new McpAccess { CanWrite = canWrite, KeyName = "Claude de teste" },
             new ProjectService(db, notifications), new ActivityService(db, notifications, comments, new FileStorageService(db, Options.Create(new StorageOptions()))),
             new ProjectUpdateService(db, new FileStorageService(db, Options.Create(new StorageOptions())), user),
-            new IndicatorService(db), new ProjectHoursService(db, user), new DashboardService(db), new SearchService(db));
+            new IndicatorService(db), new ProjectHoursService(db, user), new DashboardService(db), new SearchService(db),
+            new VolunteerService(db, new FileStorageService(db, Options.Create(new StorageOptions())), notifications, [], user),
+            new TagService(db), notifications);
     }
 
     [Fact]
@@ -93,6 +96,60 @@ public class McpReadToolsTests
         Assert.Equal(1, (await tools.Resumo()).TarefasAtrasadasNoNucleo);
         Assert.Equal(1m, Assert.Single(await tools.VerIndicadores(f.A.ProjectId)).Valor);
         Assert.Equal(0m, (await tools.VerHorasDoProjeto(f.A.ProjectId)).Total);
+    }
+
+    [Fact]
+    public async Task VolunteersComeWithSectorAndLoadButNoPersonalData()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        await using var db = f.Context(f.A.Admin);
+        var tools = ReadTools(db, f.A.Admin);
+
+        var all = await tools.ListarVoluntarios();
+        Assert.Equal(new[] { "Sem acesso a", "Voluntario a" }, all.Select(v => v.Nome));
+        Assert.Equal(new VoluntarioView(f.A.VolunteerId, "Voluntario a", "Projetos", 1, 1), all[1]);
+        Assert.DoesNotContain("@teste.org", JsonSerializer.Serialize(all));
+
+        Assert.Equal(f.A.VolunteerId, Assert.Single(await tools.ListarVoluntarios("projetos")).VoluntarioId);
+        await Assert.ThrowsAsync<McpException>(() => tools.ListarVoluntarios("Inventado"));
+
+        // Quem saiu nao aparece para receber tarefa.
+        (await db.Volunteers.FirstAsync(v => v.Id == f.A.VolunteerWithoutAccessId)).Status = VolunteerStatus.ExMembro;
+        await db.SaveChangesAsync();
+        Assert.Equal("Voluntario a", Assert.Single(await tools.ListarVoluntarios()).Nome);
+
+        var names = await tools.ListarSetoresEEtiquetas();
+        Assert.Equal("Projetos", Assert.Single(names.Setores));
+        Assert.Equal("Obra", Assert.Single(names.Etiquetas));
+    }
+
+    [Fact]
+    public async Task SummaryBringsMyChecklistItems()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        await using var db = f.Context(f.A.Admin);
+        (await db.ActivityChecklistItems.FirstAsync(i => i.ActivityId == f.A.ActivityId)).AssignedVolunteerId = f.A.VolunteerId;
+        await db.SaveChangesAsync();
+
+        var item = Assert.Single((await ReadTools(db, f.A.Admin).Resumo()).MeusItensDeChecklist);
+        Assert.Equal(("Item a", "Tarefa a", f.A.ActivityId), (item.Texto, item.Tarefa, item.TarefaId));
+    }
+
+    /// <summary>So no Postgres: a lista de avisos apaga os vencidos com ExecuteDelete, que o banco em memoria nao tem.</summary>
+    [PostgresFact]
+    public async Task NoticesAreMineAndStayUnreadUntilMarked()
+    {
+        var f = await TwoNucleos.CreateAsync();
+        await using var db = f.Context(f.A.Admin);
+        var read = ReadTools(db, f.A.Admin);
+
+        var notices = await read.MeusAvisos();
+        Assert.Equal("Aviso a", Assert.Single(notices.Avisos).Texto);
+        Assert.Equal(1, (await read.MeusAvisos()).NaoLidos);
+
+        await McpWriteToolsTests.WriteTools(db, f.A.Admin).MarcarAvisoComoLido(notices.Avisos[0].Id);
+        Assert.Empty((await read.MeusAvisos()).Avisos);
+        Assert.True(Assert.Single((await read.MeusAvisos(incluirLidos: true)).Avisos).Lido);
     }
 
     [PostgresFact]
