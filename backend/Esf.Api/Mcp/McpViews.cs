@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Esf.Api.Common;
 using Esf.Api.Domain;
 using Esf.Api.Dtos;
@@ -6,7 +7,8 @@ using Esf.Api.Services;
 namespace Esf.Api.Mcp;
 
 // O que as ferramentas do MCP devolvem: um resumo dos DTOs da tela, com nomes em portugues e sem dado pessoal (de
-// voluntario so o nome; nada de e-mail, telefone, foto, documentos). Cores, icones e URLs da tela ficam de fora.
+// voluntario so o nome e, na lista de quem pode receber tarefa, o setor e a carga; nada de e-mail, telefone, foto,
+// documentos). Cores, icones e URLs da tela ficam de fora.
 
 public record PessoaView(Guid VoluntarioId, string Nome, string? Funcao);
 
@@ -90,25 +92,51 @@ public record TarefaView(
     int ChecklistTotal,
     int ChecklistFeitos,
     int Comentarios,
-    DateTime? ConcluidaEm)
+    DateTime? ConcluidaEm,
+    // Arquivada: fora das listas e das contagens, ate restaurar.
+    bool Arquivada)
 {
     public static TarefaView From(ActivityDto a) => new(a.Id, a.Sector?.Name, a.ProjectId, a.ProjectName, a.Title, a.Description, a.Status,
         a.Priority == ActivityPriority.Alta, a.AssignedVolunteerId, a.AssignedVolunteerName, a.DueDate, a.IsLate,
         a.BlockedReason, a.Tags.Select(t => t.Name).ToList(), a.ChecklistTotal, a.ChecklistDone,
-        a.CommentsCount, a.CompletedAt);
+        a.CommentsCount, a.CompletedAt, a.ArchivedAt is not null);
 }
 
-public record ChecklistView(Guid Id, string Texto, bool Feito);
+public record ChecklistView(Guid Id, string Texto, bool Feito, Guid? ResponsavelId, string? Responsavel, DateOnly? Prazo)
+{
+    public static ChecklistView From(ChecklistItemDto c) => new(c.Id, c.Text, c.Done, c.AssignedVolunteerId, c.AssignedVolunteerName, c.DueDate);
+}
 
 public record ComentarioView(string Autor, string Texto, DateTime Em);
 
 public record TarefaDetalhe(TarefaView Tarefa, List<ChecklistView> Checklist, List<ComentarioView> Comentarios, List<string> Anexos)
 {
     public static TarefaDetalhe From(ActivityDto a, ActivityDetailsDto d) => new(TarefaView.From(a),
-        d.Checklist.Select(c => new ChecklistView(c.Id, c.Text, c.Done)).ToList(),
+        d.Checklist.Select(ChecklistView.From).ToList(),
         d.Comments.Select(c => new ComentarioView(c.AuthorName, c.Text, c.CreatedAt)).ToList(),
         d.Attachments.Select(f => f.FileName).ToList());
 }
+
+/// <summary>Passo de checklist que a IA envia ao criar a tarefa ou acrescentar itens.</summary>
+public record ItemNovo(
+    [property: Description("O que fazer (até 300 letras).")] string Texto,
+    [property: Description("Id do voluntário que cuida do passo (vazio: ninguém em especial).")] Guid? ResponsavelId = null,
+    [property: Description("Prazo do passo (AAAA-MM-DD).")] DateOnly? Prazo = null);
+
+// Passo de checklist da pessoa conectada, em qualquer tarefa ("Seus itens" do Inicio).
+public record MeuItemView(Guid Id, string Texto, DateOnly? Prazo, Guid TarefaId, string Tarefa, string? Projeto);
+
+// Quem pode receber tarefa: so nome, setor e carga (nada de contato, observacao ou disponibilidade).
+public record VoluntarioView(Guid VoluntarioId, string Nome, string? Setor, int TarefasEmAberto, int TarefasAtrasadas);
+
+public record SetoresEEtiquetasView(List<string> Setores, List<string> Etiquetas);
+
+public record AvisoView(Guid Id, string Texto, string? Contexto, Guid? ProjetoId, Guid? TarefaId, DateTime Em, bool Lido)
+{
+    public static AvisoView From(NotificationDto n) => new(n.Id, n.Message, n.Context, n.ProjectId, n.ActivityId, n.CreatedAt, n.Read);
+}
+
+public record AvisosView(int NaoLidos, List<AvisoView> Avisos);
 
 public record RegistroView(Guid Id, DateOnly Dia, string? Tipo, string? Autor, string Texto, int Anexos, DateTime PublicadoEm)
 {
@@ -149,6 +177,7 @@ public record ResumoView(
     // Null: o acesso nao esta ligado a um voluntario.
     MyActivitiesDto? MinhasTarefas,
     List<TarefaView> MinhasProximasTarefas,
+    List<MeuItemView> MeusItensDeChecklist,
     List<MeuProjetoView> MeusProjetos,
     int TarefasAtrasadasNoNucleo,
     int TarefasBloqueadasNoNucleo,
@@ -158,6 +187,7 @@ public record ResumoView(
     List<string> VoluntariosSemTarefa)
 {
     public static ResumoView From(DashboardDto d) => new(d.Mine, d.MyTasks.Select(TarefaView.From).ToList(),
+        d.MyChecklistItems.Select(i => new MeuItemView(i.Id, i.Text, i.DueDate, i.ActivityId, i.ActivityTitle, i.ProjectName)).ToList(),
         d.MyProjects.Select(p => new MeuProjetoView(p.Id, p.Name, p.Status, p.Progress, p.Tasks, p.LastUpdateAt)).ToList(),
         d.Org.LateTasks, d.Org.BlockedTasks, d.Org.StaleProjects, d.Idle.Select(v => v.Name).ToList());
 }

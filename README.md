@@ -99,6 +99,11 @@ acesso liberado pelo núcleo.
 - **Planilhas:** exportação e importação de projetos e voluntários em Excel.
 - **Google Drive:** cópia automática dos arquivos e registros para o Drive compartilhado do núcleo.
 - **Conexão com IA:** Claude ou ChatGPT podem consultar e atualizar a plataforma, com as permissões de quem conectou.
+  Nas tarefas, a IA faz quase tudo o que a tela faz: cria já com checklist (cada passo com responsável e prazo) e
+  etiquetas, muda situação, prazo, responsável, setor e projeto, comenta mencionando pessoas, arquiva e restaura. Para
+  escolher o responsável, vê os voluntários ativos com o setor e a quantidade de tarefas, sem contato nem outro dado
+  pessoal; e lê os avisos do sininho de quem conectou. Também registra andamento, lança horas e atualiza indicadores.
+  Não exclui nada, não mexe no cadastro de projetos e pessoas e não envia fotos.
 - **Avisos:** no sininho, sem e-mail. Cada pessoa segue tarefas e projetos (quem cria, comenta ou é responsável segue
   a tarefa sozinho; o responsável pelo projeto segue o projeto) e recebe os comentários, conclusões, bloqueios e
   tarefas novas deles. Uma rotina do servidor, de hora em hora, cria os lembretes de prazo (hoje e amanhã) e o aviso

@@ -420,6 +420,18 @@ if [[ -n $ai_key ]]; then
   # Dado pessoal nao sai pelo MCP: de voluntario, so o nome.
   expect '((.result.isError // false) | not) and (.result.content[0].text | test("@esf\\.org\\.br") | not)' \
     'ver_projeto pelo /mcp veio com erro ou com e-mail de voluntário.'
+  # Tarefa com checklist e aviso do sininho: o caminho do agente que cuida das tarefas.
+  mcp "$ai_key" '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"criar_tarefa","arguments":{"titulo":"Tarefa do smoke pela IA","setor":"Projetos","checklist":[{"texto":"Primeiro"},{"texto":"Segundo","prazo":"2030-01-15"}]}}}' criar_tarefa
+  expect '((.result.isError // false) | not) and (.result.content[0].text | fromjson | .checklistTotal == 2)' \
+    'criar_tarefa pelo /mcp não criou a tarefa com o checklist.'
+  ai_task=$(field '.result.content[0].text | fromjson | .id')
+  mcp "$ai_key" "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"arquivar_tarefa\",\"arguments\":{\"tarefaId\":\"$ai_task\"}}}" arquivar_tarefa
+  expect '((.result.isError // false) | not) and (.result.content[0].text | fromjson | .arquivada)' 'arquivar_tarefa pelo /mcp não arquivou.'
+  mcp "$ai_key" '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"listar_voluntarios","arguments":{}}}' listar_voluntarios
+  expect '((.result.isError // false) | not) and (.result.content[0].text | (test("@esf\\.org\\.br") | not) and (fromjson | length > 0))' \
+    'listar_voluntarios pelo /mcp veio com erro, vazio ou com e-mail.'
+  mcp "$ai_key" '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"meus_avisos","arguments":{}}}' meus_avisos
+  expect '((.result.isError // false) | not) and (.result.content[0].text | fromjson | .avisos | type == "array")' 'meus_avisos pelo /mcp veio com erro.'
   # A chave nao entra no /api, e o token da tela nao entra no /mcp.
   deny "$ai_key" GET /api/projects 401
   deny "$user" POST /mcp 401

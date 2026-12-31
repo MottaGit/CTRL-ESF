@@ -437,10 +437,11 @@ const SECTIONS: HelpSection[] = [
               Claude Code, crie uma chave na mesma tela e cole o comando que aparece.
             </p>
             <p>
-              Depois é só pedir, por exemplo: "quais tarefas minhas estão atrasadas?", "cria a tarefa Comprar cimento no
-              projeto da horta para sexta" ou "registra no projeto X: visita técnica hoje, 3 horas". A IA age como você,
-              nunca exclui nada, não mexe em projetos nem envia fotos, e o que ela gravar aparece no histórico como "via
-              IA". Para desconectar, use a mesma tela.
+              Depois é só pedir, por exemplo: "quais tarefas minhas estão atrasadas?", "tenho aviso novo?", "cria a tarefa
+              Revisar os posts de janeiro na Comunicação, com o checklist de revisão e prazo sexta" ou "registra no projeto
+              X: visita técnica hoje, 3 horas". A IA age como você, nunca exclui nada (no máximo arquiva uma tarefa, que dá
+              para restaurar), não mexe no cadastro de projetos nem envia fotos, e o que ela gravar aparece no histórico
+              como "via IA". Para desconectar, use a mesma tela.
             </p>
           </>
         )

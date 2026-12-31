@@ -157,12 +157,12 @@ arquivo): mudou o seed, mude lá.
   entra lá e a chave não entra no `/api`). A chave vira as mesmas claims do JWT com perfil e núcleo lidos do banco a
   cada pedido, e o nome dela vai para `AuditEntries.Via` ("via IA"). Ferramentas em `Mcp/McpReadTools.cs` e
   `Mcp/McpWriteTools.cs`: chamam os serviços da tela, devolvem os resumos de `Mcp/McpViews.cs` (de voluntário, só o
-  nome; DTO da tela não sai direto), convertem `AppException` em `McpException` (`McpRun.Do`) e, as que gravam, pedem
-  `McpAccess.RequireWrite()` e `McpRun.Valid(...)` (os atributos que o controller conferiria). Nenhuma exclui. Como a
+  nome e, em `listar_voluntarios`, setor e carga; DTO da tela não sai direto), convertem `AppException` em
+  `McpException` (`McpRun.Do`) e, as que gravam, pedem `McpAccess.RequireWrite()` e `McpRun.Valid(...)` (os atributos que o controller conferiria). Nenhuma exclui. Como a
   regra de perfil fica no controller, ferramenta que grava espelha uma rota sem política; se a rota passar a exigir
   perfil, `McpWriteToolsTests` falha e a ferramenta precisa conferir também. Ferramenta nova: caso nos testes
-  (`McpReadToolsTests`/`McpWriteToolsTests`) e na lista do README (API › `/mcp`). `McpHttpTests` sobe o `/mcp` num
-  Kestrel de verdade, o mesmo servidor da API.
+  (`McpReadToolsTests`/`McpWriteToolsTests`) e, se mudar o que a IA pode fazer, o item "Conexão com IA" do README e os
+  textos de `AiKeysSection`, `AuthorizePage`, Ajuda e política. `McpHttpTests` sobe o `/mcp` num Kestrel de verdade, o mesmo servidor da API.
 - **Login OAuth das IAs (claude.ai, ChatGPT):** a API é o próprio servidor de autorização (`Services/OAuthService.cs`;
   rotas públicas em `Mcp/OAuthEndpoints.cs`, fora do OpenAPI; a tela é `/autorizar` no site, via `OAuthController`).
   Registro dinâmico só com endereço de volta local ou em `Mcp:OAuthRedirectPrefixes`, código de 2 min e uso único com
