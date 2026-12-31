@@ -21,8 +21,22 @@ public sealed class McpUrls
     public string Frontend { get; }
 
     public string Mcp => Base + McpSetup.Path;
+
+    /// <summary>
+    /// Endereco para ligar uma IA ao assistente do nucleo. E o mesmo servidor: o final so faz a IA de quem ja se conectou
+    /// como pessoa tratar como outra conexao, e a tela Autorizar abrir com o assistente escolhido.
+    /// </summary>
+    public string AssistantMcp => Mcp + AssistantQuery;
+
+    private const string AssistantQuery = "?assistente";
+
+    /// <summary>O aplicativo pediu o endereco do assistente.</summary>
+    public static bool IsAssistant(string? resource) =>
+        resource?.Contains(AssistantQuery, StringComparison.OrdinalIgnoreCase) == true;
+
     public string Issuer => Base;
     public string ResourceMetadata => Base + "/.well-known/oauth-protected-resource" + McpSetup.Path;
+    public string AssistantResourceMetadata => ResourceMetadata + AssistantQuery;
     public string AuthorizationEndpoint => Frontend + "/autorizar";
     public string TokenEndpoint => Base + "/oauth/token";
     public string RegistrationEndpoint => Base + "/oauth/register";
@@ -42,8 +56,8 @@ public sealed class McpUrls
         return new McpUrls(baseUrl, frontend);
     }
 
-    /// <summary>Mesmo endereco, sem barra no fim (o cliente pode mandar o "resource" com ou sem).</summary>
-    public static string Normalize(string url) => url.Trim().TrimEnd('/');
+    /// <summary>Mesmo endereco, sem barra no fim (o cliente pode mandar o "resource" com ou sem) e sem o final do assistente.</summary>
+    public static string Normalize(string url) => url.Trim().Split('?')[0].TrimEnd('/');
 
     private static string WithoutMcpPath(string publicUrl)
     {

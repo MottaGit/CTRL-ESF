@@ -439,6 +439,23 @@ if [[ -n $ai_key ]]; then
   deny "$ai_key" POST /mcp 401
 fi
 
+echo "== Assistente do núcleo"
+deny "$user" GET /api/ai-assistant
+call "$admin" PATCH /api/ai-assistant "${JSON[@]}" -d '{"guidelines":"Cuide só da Comunicação."}'
+expect '.exists and .name == "Assistente ESF" and (.mcpUrl | endswith("/mcp?assistente"))' 'O assistente não foi criado.'
+call "$admin" POST /api/ai-keys "${JSON[@]}" -d '{"name":"Smoke do assistente","scope":"LeituraEscrita","asAssistant":true}'
+assistant_key=$(field '.token')
+assistant_key_id=$(field '.key.id')
+if [[ -n $assistant_key ]]; then
+  mcp "$assistant_key" '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"minhas_orientacoes","arguments":{}}}' minhas_orientacoes
+  expect '((.result.isError // false) | not) and (.result.content[0].text | fromjson | .orientacoesDoNucleo == "Cuide só da Comunicação.")' \
+    'O assistente não leu as orientações pelo /mcp.'
+  call "$admin" GET /api/users
+  expect 'map(.name) | index("Assistente ESF") | not' 'A conta do assistente apareceu entre os acessos.'
+  call "$admin" DELETE "/api/ai-keys/$assistant_key_id"
+  deny "$assistant_key" POST /mcp 401
+fi
+
 echo "== Login OAuth das IAs (como o claude.ai e o ChatGPT conectam)"
 # Sem token, o /mcp aponta onde estao os metadados do login (RFC 9728).
 challenge=$(curl -sS -o /dev/null -D - -X POST "$API/mcp" -H 'Content-Type: application/json' \

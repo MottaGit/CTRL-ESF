@@ -163,6 +163,14 @@ arquivo): mudou o seed, mude lá.
   perfil, `McpWriteToolsTests` falha e a ferramenta precisa conferir também. Ferramenta nova: caso nos testes
   (`McpReadToolsTests`/`McpWriteToolsTests`) e, se mudar o que a IA pode fazer, o item "Conexão com IA" do README e os
   textos de `AiKeysSection`, `AuthorizePage`, Ajuda e política. `McpHttpTests` sobe o `/mcp` num Kestrel de verdade, o mesmo servidor da API.
+- **Assistente do núcleo:** `AiAssistant` (um por núcleo: nome e orientações) e a conta que assina o que ele faz, um `User`
+  com `IsServiceAccount` (perfil `Usuario`, sem senha nem voluntário; `User.NewServiceAccount`). O núcleo da API só conhece
+  a conta de serviço: ela fica fora dos acessos, do login e dos links, e `Mapping.PersonName` põe "(IA)" no nome. Lista
+  nova de `Users` para pessoas filtra `!IsServiceAccount`. A conexão é uma `AiAccessKey` da conta com `ConnectedByUserId`
+  (o administrador que ligou): `OwnerStillAllowed` confere os dois a cada pedido. A claim `AssistantClaim` vira
+  `McpAccess.IsAssistant`, que troca as instruções do servidor, libera `minhas_orientacoes` e liga as travas de
+  `McpWriteTools` (tarefa repetida, cobrança sem resposta). O endereço `/mcp?assistente` é o mesmo servidor: serve para a
+  IA tratar como outra conexão e para a tela Autorizar abrir com ele marcado (`McpUrls.IsAssistant`).
 - **Login OAuth das IAs (claude.ai, ChatGPT):** a API é o próprio servidor de autorização (`Services/OAuthService.cs`;
   rotas públicas em `Mcp/OAuthEndpoints.cs`, fora do OpenAPI; a tela é `/autorizar` no site, via `OAuthController`).
   Registro dinâmico só com endereço de volta local ou em `Mcp:OAuthRedirectPrefixes`, código de 2 min e uso único com

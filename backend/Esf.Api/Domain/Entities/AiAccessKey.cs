@@ -14,6 +14,20 @@ public class AiAccessKey : IOrganizationOwned
     public Guid UserId { get; set; }
     public User? User { get; set; }
 
+    /// <summary>
+    /// Conexao do assistente do nucleo: o administrador que a ligou e responde por ela (vazio: a conexao e da propria
+    /// pessoa em UserId). Se ele sair ou deixar de ser administrador, ela para de valer.
+    /// </summary>
+    public Guid? ConnectedByUserId { get; set; }
+    public User? ConnectedBy { get; set; }
+
+    /// <summary>Quem responde pela conexao ainda pode? (User e ConnectedBy carregados.)</summary>
+    public bool OwnerStillAllowed => BelongsHere(User)
+                                     && (ConnectedByUserId is null
+                                         || (BelongsHere(ConnectedBy) && ConnectedBy!.Role == UserRole.Administrador));
+
+    private bool BelongsHere(User? user) => user is { IsActive: true } && user.OrganizationId == OrganizationId;
+
     /// <summary>Nome dado por quem criou (ex.: "Claude do notebook"); aparece no historico como "via IA".</summary>
     public string Name { get; set; } = string.Empty;
 

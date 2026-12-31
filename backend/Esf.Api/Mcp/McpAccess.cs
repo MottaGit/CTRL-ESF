@@ -13,8 +13,12 @@ public sealed class McpAccess
     /// <summary>Nome da chave (ex.: "Claude do notebook").</summary>
     public string KeyName { get; init; } = string.Empty;
 
+    /// <summary>Conexao do assistente do nucleo: um agente sozinho, sem uma pessoa na conversa.</summary>
+    public bool IsAssistant { get; init; }
+
     public static McpAccess From(ClaimsPrincipal? principal) => new()
     {
+        IsAssistant = principal?.FindFirst(AiKeyAuthentication.AssistantClaim) is not null,
         CanWrite = principal?.FindFirst(AiKeyAuthentication.ScopeClaim)?.Value == nameof(AiKeyScope.LeituraEscrita),
         KeyName = principal?.FindFirst(AiKeyAuthentication.KeyNameClaim)?.Value ?? string.Empty
     };

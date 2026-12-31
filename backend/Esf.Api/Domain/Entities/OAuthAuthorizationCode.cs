@@ -13,6 +13,9 @@ public class OAuthAuthorizationCode : IOrganizationOwned
     public Guid UserId { get; set; }
     public User? User { get; set; }
 
+    /// <summary>A IA vai agir como o assistente do nucleo, e nao como quem autorizou (UserId).</summary>
+    public bool AsAssistant { get; set; }
+
     public string CodeHash { get; set; } = string.Empty;
     public string ClientId { get; set; } = string.Empty;
     public string RedirectUri { get; set; } = string.Empty;

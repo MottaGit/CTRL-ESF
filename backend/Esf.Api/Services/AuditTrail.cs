@@ -114,6 +114,7 @@ public static class AuditTrail
             ["DriveFolderName"] = "Pasta do Google Drive"
         },
         [typeof(AiAccessKey)] = new() { ["Name"] = "Nome", ["Scope"] = "Permissão", ["RevokedAt"] = "Revogada em" },
+        [typeof(AiAssistant)] = new() { ["Name"] = "Nome", ["Guidelines"] = "Orientações" },
         [typeof(Tag)] = new() { ["Name"] = "Nome", ["Color"] = "Cor" },
         // Por e tirar etiqueta (so entra e sai: nao ha campo para mudar).
         [typeof(ActivityTag)] = new(),
@@ -150,6 +151,8 @@ public static class AuditTrail
             .Where(e => e.State == EntityState.Added && e.Entity is Volunteer)
             .Select(e => ((Volunteer)e.Entity).Id)
             .ToHashSet();
+        // A conta de servico anda junto com quem ela representa, que ja tem a propria linha.
+        entries.RemoveAll(e => e.Entity is User { IsServiceAccount: true });
         entries.RemoveAll(e => e.Entity is VolunteerStatusChange c && newVolunteers.Contains(c.VolunteerId));
         if (entries.Count == 0) return;
 
@@ -236,6 +239,7 @@ public static class AuditTrail
             t.ProjectId),
         AiAccessKey k => ("Chave de IA",
             k.Kind == AiKeyKind.OAuth ? $"{k.Name} (conectada pelo login)" : $"{k.Name} ({k.Prefix}…)", k.Id, null),
+        AiAssistant a => ("Assistente", a.Name, a.Id, null),
         _ => ("Registro", entity.GetType().Name, Guid.Empty, null)
     };
 

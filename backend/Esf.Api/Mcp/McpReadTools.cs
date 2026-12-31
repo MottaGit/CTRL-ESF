@@ -64,6 +64,20 @@ public class McpReadTools
             _access.KeyName);
     });
 
+    [McpServerTool(Name = "minhas_orientacoes", Title = "Minhas orientações", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Só para o assistente do núcleo: o dia de hoje, o que os administradores pediram para ele fazer e não " +
+                 "fazer, e as regras que valem sempre. Leia no começo de cada rodada, porque as orientações mudam.")]
+    public Task<OrientacoesView> MinhasOrientacoes() => McpRun.Do(async () =>
+    {
+        if (!_access.IsAssistant)
+            throw new AppException("Esta conexão age como uma pessoa, e não como o assistente do núcleo: siga o que a " +
+                                   "pessoa pedir. Para ligar uma IA ao assistente, um administrador usa Configurações › Assistente.");
+        var assistant = await _db.AiAssistants.AsNoTracking().FirstAsync();
+        var nucleo = await _db.Organizations.Select(o => o.Name).FirstOrDefaultAsync() ?? "";
+        return new OrientacoesView(assistant.Name, nucleo, Mapping.Today,
+            assistant.Guidelines ?? "O núcleo não escreveu orientações: siga a sua programação.", McpSetup.AssistantRules);
+    });
+
     [McpServerTool(Name = "buscar", Title = "Buscar", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Busca geral (como a busca do topo da tela), sem diferenciar acentos: projetos, tarefas, registros " +
                  "de andamento, programas e voluntários (só o nome). Use para achar o id de algo citado pelo nome.")]

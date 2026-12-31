@@ -156,7 +156,9 @@ public static class Mapping
     /// Nome exibido de quem fez algo na plataforma: o do voluntario vinculado ao acesso; sem vinculo, o do
     /// proprio usuario. Requer a navegacao User.Volunteer carregada.
     /// </summary>
-    public static string? PersonName(User? user) => user?.Volunteer?.Name ?? user?.Name;
+    /// <summary>Quem fez, para mostrar ao lado do que fez. A conta de servico leva "(IA)": o nome pode parecer o de uma pessoa.</summary>
+    public static string? PersonName(User? user) =>
+        user is { IsServiceAccount: true } ? $"{user.Name} (IA)" : user?.Volunteer?.Name ?? user?.Name;
 
     public static OrganizationDto ToDto(Organization o) =>
         new(o.Id, o.Name, o.LegalName, o.Cnpj, o.Mission, o.About, o.Email, o.Phone, o.Website, o.City, o.State, o.LogoUrl,

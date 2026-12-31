@@ -19,8 +19,10 @@ public record AiKeyDto(
     // Ainda vale (nao foi revogada nem venceu).
     bool IsActive,
     Guid UserId,
-    // Dona da chave (na lista do nucleo, para o administrador).
-    string UserName);
+    // Dona da chave (na lista do nucleo, para o administrador), ou o assistente do nucleo.
+    string UserName,
+    // Conexao do assistente: o administrador que a ligou (null: a conexao e da propria pessoa).
+    string? ConnectedByName);
 
 /// <summary>Configuracoes › Conectar uma IA: endereco do servidor MCP e as chaves.</summary>
 public record AiKeysDto(
@@ -41,4 +43,7 @@ public class CreateAiKeyRequest
 
     [Required(ErrorMessage = "Escolha o que a IA pode fazer.")]
     public AiKeyScope? Scope { get; set; }
+
+    /// <summary>A chave e do assistente do nucleo, e nao da pessoa (so administrador, com o assistente ja criado).</summary>
+    public bool AsAssistant { get; set; }
 }

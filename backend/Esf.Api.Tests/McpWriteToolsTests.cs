@@ -21,11 +21,11 @@ public class McpWriteToolsTests
 {
     private const string KeyName = "Claude de teste";
 
-    internal static McpWriteTools WriteTools(EsfDbContext db, ICurrentUser user, bool canWrite = true)
+    internal static McpWriteTools WriteTools(EsfDbContext db, ICurrentUser user, bool canWrite = true, bool isAssistant = false)
     {
         var notifications = new NotificationService(db, user);
         var comments = new ActivityCommentService(db, user, notifications);
-        return new McpWriteTools(db, user, new McpAccess { CanWrite = canWrite, KeyName = KeyName },
+        return new McpWriteTools(db, user, new McpAccess { CanWrite = canWrite, KeyName = KeyName, IsAssistant = isAssistant },
             new ActivityService(db, notifications, comments, new FileStorageService(db, Options.Create(new StorageOptions()))), comments,
             new ProjectUpdateService(db, new FileStorageService(db, Options.Create(new StorageOptions())), user),
             new IndicatorService(db), new ProjectHoursService(db, user), new TagService(db), notifications);

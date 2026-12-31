@@ -81,8 +81,10 @@ public class OAuthService
                        .FirstOrDefaultAsync()
                    ?? throw new AppException("Conectar uma IA vale só para quem é de um núcleo.");
         var nucleo = await _db.Organizations.Select(o => o.Name).FirstOrDefaultAsync() ?? "";
+        var assistant = _currentUser.IsAdmin ? await _db.AiAssistants.Select(a => a.Name).FirstOrDefaultAsync() : null;
         return new OAuthAuthorizationInfoDto(client.Name, HostOf(redirect), user.Name, nucleo,
-            OAuthScopes.RequestsWrite(request.Scope));
+            OAuthScopes.RequestsWrite(request.Scope), assistant,
+            assistant is not null && McpUrls.IsAssistant(request.Resource));
     }
 
     /// <summary>Autorizou: cria o codigo e devolve o endereco de volta com ele. Recusou: o endereco de volta com o erro.</summary>
@@ -94,6 +96,9 @@ public class OAuthService
         var query = new Dictionary<string, string?>();
         if (request.Approve)
         {
+            // Confere agora, com a pessoa na tela, em vez de falhar la no aplicativo.
+            if (request.AsAssistant) await AiAccessKeyService.AssistantAccountAsync(_db, _currentUser.IsAdmin);
+
             var code = "esfa_" + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
             var now = DateTime.UtcNow;
             _db.OAuthAuthorizationCodes.Add(new OAuthAuthorizationCode
@@ -104,6 +109,7 @@ public class OAuthService
                 RedirectUri = redirect,
                 CodeChallenge = request.CodeChallenge!,
                 Scope = request.GrantedScope ?? AiKeyScope.Leitura,
+                AsAssistant = request.AsAssistant,
                 Resource = urls.Mcp,
                 CreatedAt = now,
                 ExpiresAt = now.AddMinutes(CodeMinutes)
@@ -165,7 +171,7 @@ public class OAuthService
 
         var user = await _db.Users.IgnoreQueryFilters()
             .Where(u => u.Id == code.UserId && u.IsActive && u.OrganizationId == code.OrganizationId)
-            .Select(u => new { u.Id })
+            .Select(u => new { u.Id, u.Role })
             .FirstOrDefaultAsync();
         if (user is null) throw InvalidGrant("O acesso de quem autorizou nao esta mais ativo.");
         var clientName = await _db.OAuthClients.Where(c => c.ClientId == clientId).Select(c => c.Name).FirstOrDefaultAsync()
@@ -176,9 +182,22 @@ public class OAuthService
         // Daqui em diante, o nucleo e o de quem autorizou: o filtro vale e o historico registra a conexao.
         _db.OrganizationOverride = code.OrganizationId;
 
+        // Na conexao do assistente, quem age e a conta dele; quem autorizou responde por ela.
+        Guid owner;
+        try
+        {
+            owner = code.AsAssistant
+                ? await AiAccessKeyService.AssistantAccountAsync(_db, user.Role == UserRole.Administrador)
+                : user.Id;
+        }
+        catch (AppException)
+        {
+            throw InvalidGrant("Quem autorizou nao pode mais ligar uma IA ao assistente do nucleo.");
+        }
+
         // Conectar de novo o mesmo aplicativo troca a conexao anterior.
         var previous = await _db.AiAccessKeys
-            .Where(k => k.UserId == user.Id && k.Kind == AiKeyKind.OAuth && k.ClientId == clientId && k.RevokedAt == null)
+            .Where(k => k.UserId == owner && k.Kind == AiKeyKind.OAuth && k.ClientId == clientId && k.RevokedAt == null)
             .ToListAsync();
         foreach (var old in previous) old.RevokedAt = now;
 
@@ -187,7 +206,8 @@ public class OAuthService
         var connection = new AiAccessKey
         {
             OrganizationId = code.OrganizationId,
-            UserId = user.Id,
+            UserId = owner,
+            ConnectedByUserId = code.AsAssistant ? user.Id : null,
             Kind = AiKeyKind.OAuth,
             ClientId = clientId,
             Name = clientName.Length > 80 ? clientName[..80] : clientName,
@@ -218,13 +238,14 @@ public class OAuthService
         var refreshHash = AiKeyAuthentication.Hash(refreshValue);
         var connection = await _db.AiAccessKeys.IgnoreQueryFilters()
             .Include(k => k.User)
+            .Include(k => k.ConnectedBy)
             .FirstOrDefaultAsync(k => k.Kind == AiKeyKind.OAuth && k.RefreshTokenHash == refreshHash);
         if (connection is null) throw InvalidGrant("Token de renovacao desconhecido.");
         if (connection.RevokedAt is not null) throw InvalidGrant("A conexao foi revogada.");
         if (connection.ExpiresAt <= now) throw InvalidGrant("A conexao venceu; conecte de novo.");
         if (form.TryGetValue("client_id", out var clientId) && clientId != connection.ClientId)
             throw InvalidGrant("O token e de outro cliente.");
-        if (connection.User is not { IsActive: true } || connection.User.OrganizationId != connection.OrganizationId)
+        if (!connection.OwnerStillAllowed)
             throw InvalidGrant("O acesso de quem autorizou nao esta mais ativo.");
         CheckResource(form, urls.Mcp);
 

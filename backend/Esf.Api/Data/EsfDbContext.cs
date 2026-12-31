@@ -81,6 +81,7 @@ public class EsfDbContext : DbContext
     public DbSet<DriveItem> DriveItems => Set<DriveItem>();
     public DbSet<DriveSyncRequest> DriveSyncRequests => Set<DriveSyncRequest>();
     public DbSet<AiAccessKey> AiAccessKeys => Set<AiAccessKey>();
+    public DbSet<AiAssistant> AiAssistants => Set<AiAssistant>();
     public DbSet<OAuthClient> OAuthClients => Set<OAuthClient>();
     public DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes => Set<OAuthAuthorizationCode>();
 
@@ -294,6 +295,19 @@ public class EsfDbContext : DbContext
             e.Property(x => x.RefreshTokenHash).HasMaxLength(64);
             e.HasIndex(x => x.RefreshTokenHash).IsUnique().HasFilter("\"RefreshTokenHash\" IS NOT NULL");
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            // Excluir o administrador que ligou uma IA ao assistente leva a conexao junto.
+            e.HasOne(x => x.ConnectedBy).WithMany().HasForeignKey(x => x.ConnectedByUserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AiAssistant>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Guidelines).HasMaxLength(8000);
+            // Um por nucleo.
+            e.HasIndex(x => x.OrganizationId).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.GuidelinesUpdatedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -829,6 +843,7 @@ public class EsfDbContext : DbContext
         b.Entity<DriveItem>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         b.Entity<DriveSyncRequest>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         b.Entity<AiAccessKey>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
+        b.Entity<AiAssistant>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         b.Entity<OAuthAuthorizationCode>().HasQueryFilter(x => AllOrganizations || x.OrganizationId == CurrentOrganizationId);
         // OAuthClient fica sem filtro: o registro e anonimo e nao guarda dado de nucleo.
     }

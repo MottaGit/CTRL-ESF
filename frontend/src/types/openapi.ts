@@ -61,6 +61,17 @@ export interface AddProjectVolunteerRequest {
   roleInProject: string | null;
 }
 
+export interface AiAssistantDto {
+  exists: boolean;
+  name: string;
+  guidelines: string | null;
+  guidelinesUpdatedAt: string | null;
+  guidelinesUpdatedByName: string | null;
+  mcpUrl: string;
+  keyLifetimeDays: number;
+  keys: AiKeyDto[];
+}
+
 export interface AiKeyDto {
   id: string;
   name: string;
@@ -74,6 +85,7 @@ export interface AiKeyDto {
   isActive: boolean;
   userId: string;
   userName: string;
+  connectedByName: string | null;
 }
 
 export type AiKeyKind = 'Chave' | 'OAuth';
@@ -442,6 +454,7 @@ export interface ConnectDriveRequest {
 export interface CreateAiKeyRequest {
   name: string;
   scope: AiKeyScope;
+  asAssistant: boolean;
 }
 
 export interface CreateNucleoRequest {
@@ -735,6 +748,8 @@ export interface OAuthAuthorizationInfoDto {
   userName: string;
   nucleoName: string;
   requestsWrite: boolean;
+  assistantName: string | null;
+  suggestsAssistant: boolean;
 }
 
 export interface OAuthAuthorizationRequest {
@@ -759,6 +774,7 @@ export interface OAuthDecisionRequest {
   resource: string | null;
   approve: boolean;
   grantedScope: AiKeyScope;
+  asAssistant: boolean;
 }
 
 export interface OAuthRedirectDto {
@@ -1448,6 +1464,11 @@ export interface UpdateActivityRequest {
 export interface UpdateActivityStatusRequest {
   status: ActivityStatus;
   blockedReason: string | null;
+}
+
+export interface UpdateAiAssistantRequest {
+  name: string | null;
+  guidelines: string | null;
 }
 
 export interface UpdateApplicationContactRequest {

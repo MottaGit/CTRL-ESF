@@ -35,7 +35,7 @@ public class AuthService
         var user = await _db.Users.IgnoreQueryFilters().Include(u => u.Volunteer)
             .FirstOrDefaultAsync(u => u.Email.ToLower() == email);
 
-        if (user is null)
+        if (user is null || user.IsServiceAccount)
             throw new AppException("E-mail ou senha incorretos.", StatusCodes.Status401Unauthorized);
 
         // Bloqueado: nem confere a senha, para nao dar pista se ela esta certa.
@@ -91,7 +91,7 @@ public class AuthService
 
         // Antes de entrar ainda nao se sabe o nucleo: o e-mail e unico em toda a plataforma.
         var user = await _db.Users.IgnoreQueryFilters().Include(u => u.Volunteer)
-                       .FirstOrDefaultAsync(u => u.Email.ToLower() == account.Email)
+                       .FirstOrDefaultAsync(u => u.Email.ToLower() == account.Email && !u.IsServiceAccount)
                    ?? throw AppException.Forbidden(
                        $"O e-mail {account.Email} não tem acesso à plataforma. Entre com o e-mail do seu cadastro ou peça à coordenação do núcleo para dar acesso a este.");
 

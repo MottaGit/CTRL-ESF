@@ -55,7 +55,8 @@ public class ModuleBoundaryTests
             "Modules/AiModule.cs", "Controllers/AiKeysController.cs", "Controllers/OAuthController.cs", "Dtos/AiKeyDtos.cs",
             "Dtos/OAuthDtos.cs", "Mcp/", "Services/AiAccessKeyService.cs", "Services/OAuthService.cs",
             "Common/AiKeyAuthentication.cs", "Domain/Entities/AiAccessKey.cs", "Domain/Entities/OAuthClient.cs",
-            "Domain/Entities/OAuthAuthorizationCode.cs"
+            "Domain/Entities/OAuthAuthorizationCode.cs", "Controllers/AiAssistantController.cs",
+            "Dtos/AiAssistantDtos.cs", "Services/AiAssistantService.cs", "Domain/Entities/AiAssistant.cs"
         })
     };
 
@@ -66,7 +67,7 @@ public class ModuleBoundaryTests
         ("Data/EsfDbContext.cs", "Google Drive", "tabelas e o aviso gravado no mesmo SaveChanges (QueueDriveSync)"),
         ("Data/EsfDbContext.cs", "IA", "tabelas"),
         ("Data/DbSeeder.cs", "Candidaturas", "candidaturas de demonstracao"),
-        ("Services/AuditTrail.cs", "IA", "nome e campos da chave no historico de alteracoes")
+        ("Services/AuditTrail.cs", "IA", "nome e campos da chave e do assistente no historico de alteracoes")
     };
 
     private static readonly string Root = OpenApiContractTests.RepositoryFile("backend/Esf.Api");

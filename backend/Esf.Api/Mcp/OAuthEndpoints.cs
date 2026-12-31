@@ -22,7 +22,7 @@ public static class OAuthEndpoints
                     var urls = McpUrls.From(options.Value, request, configuration);
                     return Results.Json(new Dictionary<string, object>
                     {
-                        ["resource"] = urls.Mcp,
+                        ["resource"] = McpUrls.IsAssistant(request.QueryString.Value) ? urls.AssistantMcp : urls.Mcp,
                         ["authorization_servers"] = new[] { urls.Issuer },
                         ["scopes_supported"] = OAuthScopes.Supported,
                         ["bearer_methods_supported"] = new[] { "header" },

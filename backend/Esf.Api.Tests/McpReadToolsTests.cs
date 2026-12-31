@@ -17,11 +17,11 @@ namespace Esf.Api.Tests;
 public class McpReadToolsTests
 {
     /// <summary>As ferramentas montadas como no pedido ao /mcp (servicos da tela com o contexto de quem esta conectado).</summary>
-    internal static McpReadTools ReadTools(EsfDbContext db, ICurrentUser user, bool canWrite = false)
+    internal static McpReadTools ReadTools(EsfDbContext db, ICurrentUser user, bool canWrite = false, bool isAssistant = false)
     {
         var notifications = new NotificationService(db, user);
         var comments = new ActivityCommentService(db, user, notifications);
-        return new McpReadTools(db, user, new McpAccess { CanWrite = canWrite, KeyName = "Claude de teste" },
+        return new McpReadTools(db, user, new McpAccess { CanWrite = canWrite, KeyName = "Claude de teste", IsAssistant = isAssistant },
             new ProjectService(db, notifications), new ActivityService(db, notifications, comments, new FileStorageService(db, Options.Create(new StorageOptions()))),
             new ProjectUpdateService(db, new FileStorageService(db, Options.Create(new StorageOptions())), user),
             new IndicatorService(db), new ProjectHoursService(db, user), new DashboardService(db), new SearchService(db),

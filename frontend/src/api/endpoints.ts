@@ -15,7 +15,9 @@ import type {
   ChangeApplicationStagePayload,
   SubmitApplicationPayload,
   UpdateApplicationContactPayload,
+  AiAssistant,
   AiKeys,
+  UpdateAiAssistantPayload,
   CreateAiKeyPayload,
   CreatedAiKey,
   OAuthAuthorizationInfo,
@@ -436,6 +438,12 @@ export const aiKeysApi = {
   nucleo: () => http.request<AiKeys>('/api/ai-keys/nucleo'),
   create: (payload: CreateAiKeyPayload) => http.request<CreatedAiKey>('/api/ai-keys', { method: 'POST', body: payload }),
   revoke: (id: string) => http.request<void>(`/api/ai-keys/${id}`, { method: 'DELETE' })
+};
+
+/** Assistente do nucleo (so administradores): nome, orientacoes e as IAs ligadas a ele. O primeiro salvar cria. */
+export const aiAssistantApi = {
+  get: () => http.request<AiAssistant>('/api/ai-assistant'),
+  update: (payload: UpdateAiAssistantPayload) => http.request<AiAssistant>('/api/ai-assistant', { method: 'PATCH', body: payload })
 };
 
 /** Tela /autorizar: conferir o pedido de um aplicativo de IA (OAuth) e autorizar ou recusar. */
