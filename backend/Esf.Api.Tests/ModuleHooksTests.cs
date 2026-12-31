@@ -111,7 +111,7 @@ public class ModuleHooksTests
                         DeactivateAccess = deactivateAccess
                     });
             await using var db = f.Context(f.A.Admin);
-            return ((await db.Users.SingleAsync()).IsActive, await db.AiAccessKeys.SingleAsync());
+            return ((await db.Users.SingleAsync(u => !u.IsServiceAccount)).IsActive, await db.AiAccessKeys.SingleAsync());
         }
 
         // Saiu, mas o acesso ficou: a chave segue valendo.

@@ -541,6 +541,17 @@ export type AiKeyKind = G.AiKeyKind;
 export interface CreateAiKeyPayload {
   name: string;
   scope: AiKeyScope;
+  /** A chave e do assistente do nucleo (so administrador). */
+  asAssistant?: boolean;
+}
+
+/** Configuracoes › Assistente: a conta com que um agente de IA trabalha sozinho no nucleo. */
+export type AiAssistant = G.AiAssistantDto;
+
+/** So o que mudou (utils/changedFields). */
+export interface UpdateAiAssistantPayload {
+  name?: string;
+  guidelines?: string;
 }
 
 /** Tela /autorizar: o que mostrar sobre o aplicativo de IA que pediu a conexao. */
@@ -563,6 +574,8 @@ export interface OAuthAuthorizationPayload {
 export interface OAuthDecisionPayload extends OAuthAuthorizationPayload {
   approve: boolean;
   grantedScope: AiKeyScope;
+  /** A IA vai agir como o assistente do nucleo, e nao como a pessoa. */
+  asAssistant: boolean;
 }
 
 // ---------- Google Drive do nucleo ----------

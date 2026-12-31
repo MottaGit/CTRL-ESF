@@ -217,6 +217,9 @@ public record BuscaRegistro(Guid Id, Guid ProjetoId, string Projeto, DateTime Pu
 
 public record BuscaItem(Guid Id, string Nome);
 
+/// <summary>O que o assistente do nucleo le ao comecar: o dia, o que o nucleo pediu e o que vale sempre.</summary>
+public record OrientacoesView(string Nome, string Nucleo, DateOnly Hoje, string OrientacoesDoNucleo, IReadOnlyList<string> Regras);
+
 public record QuemSouEuView(
     string Nome,
     UserRole Perfil,

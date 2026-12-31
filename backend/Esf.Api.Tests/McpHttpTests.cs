@@ -128,8 +128,10 @@ public class McpHttpTests
     /// se registra sozinho, abre a tela Autorizar (aqui, a decisao da pessoa vai direto ao servico), troca o codigo
     /// pelo token com PKCE e chama as ferramentas. O que a IA gravar fica no historico com o nome do aplicativo.
     /// </summary>
-    [Fact]
-    public async Task AppConnectsThroughOAuthLikeClaudeAi()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AppConnectsThroughOAuthLikeClaudeAi(bool asAssistant)
     {
         var f = await TwoNucleos.CreateAsync();
         await using var app = await StartAsync(f);
@@ -139,7 +141,7 @@ public class McpHttpTests
 
         var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
-            Endpoint = new Uri(urls.Mcp),
+            Endpoint = new Uri(asAssistant ? urls.AssistantMcp : urls.Mcp),
             TransportMode = HttpTransportMode.StreamableHttp,
             OAuth = new ClientOAuthOptions
             {
@@ -163,6 +165,7 @@ public class McpHttpTests
                         Scope = query["scope"],
                         Resource = query["resource"],
                         Approve = true,
+                        AsAssistant = asAssistant,
                         GrantedScope = AiKeyScope.LeituraEscrita
                     }, urls);
                     var back = QueryHelpers.ParseQuery(new Uri(decision.RedirectTo).Query);
@@ -173,6 +176,9 @@ public class McpHttpTests
 
         await using var client = await McpClient.CreateAsync(transport);
         Assert.Equal(1, authorizations);
+        // O assistente comeca pelas orientacoes; a IA de uma pessoa confirma com ela antes de gravar.
+        Assert.Contains(asAssistant ? "minhas_orientacoes" : "confirme com a pessoa", client.ServerInstructions);
+        Assert.NotEqual(asAssistant, (await client.CallToolAsync("minhas_orientacoes")).IsError == true);
 
         var me = JsonDocument.Parse(Text(await client.CallToolAsync("quem_sou_eu"))).RootElement;
         Assert.Equal("Nucleo A", me.GetProperty("nucleo").GetString());
@@ -190,7 +196,9 @@ public class McpHttpTests
         await using var system = f.SystemContext();
         Assert.Equal("Cliente de teste", (await system.AuditEntries.FirstAsync(e => e.EntityId == taskId)).Via);
         var connection = await system.AiAccessKeys.SingleAsync(k => k.Kind == AiKeyKind.OAuth);
-        Assert.Equal(f.A.AdminUserId, connection.UserId);
+        Assert.Equal(asAssistant ? await system.AiAssistants.Where(a => a.OrganizationId == f.A.OrganizationId).Select(a => a.UserId).SingleAsync()
+            : f.A.AdminUserId, connection.UserId);
+        Assert.Equal(asAssistant ? f.A.AdminUserId : null, connection.ConnectedByUserId);
         Assert.NotNull(connection.LastUsedAt);
     }
 

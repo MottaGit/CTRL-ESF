@@ -17,6 +17,7 @@ public static class AiModule
     {
         services.Configure<McpOptions>(configuration.GetSection(McpOptions.SectionName));
         services.AddScoped<AiAccessKeyService>();
+        services.AddScoped<AiAssistantService>();
         services.AddScoped<IAccessDeactivated, AiAccessKeyService>();
         services.AddScoped<OAuthService>();
         if (IsEnabled(configuration)) services.AddEsfMcp();

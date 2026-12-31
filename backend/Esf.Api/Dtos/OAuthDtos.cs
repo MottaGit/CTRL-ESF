@@ -28,7 +28,11 @@ public record OAuthAuthorizationInfoDto(
     string UserName,
     string NucleoName,
     // O aplicativo pediu para gravar (a pessoa escolhe de qualquer jeito).
-    bool RequestsWrite);
+    bool RequestsWrite,
+    // Nome do assistente do nucleo, quando a pessoa pode ligar a IA a ele (administrador e assistente criado).
+    string? AssistantName,
+    // O aplicativo veio pelo endereco do assistente: a tela ja abre com ele escolhido.
+    bool SuggestsAssistant);
 
 /// <summary>Autorizar (com o que a IA pode fazer) ou recusar.</summary>
 public class OAuthDecisionRequest : OAuthAuthorizationRequest
@@ -37,6 +41,9 @@ public class OAuthDecisionRequest : OAuthAuthorizationRequest
 
     [Required(ErrorMessage = "Escolha o que a IA pode fazer.")]
     public AiKeyScope? GrantedScope { get; set; }
+
+    /// <summary>A IA vai agir como o assistente do nucleo, e nao como a pessoa (so administrador).</summary>
+    public bool AsAssistant { get; set; }
 }
 
 /// <summary>Endereco para onde a tela leva a pessoa de volta ao aplicativo (com o codigo, ou com a recusa).</summary>

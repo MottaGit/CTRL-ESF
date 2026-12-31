@@ -20,7 +20,7 @@ public class UserService
     public async Task<List<UserDto>> ListAsync(bool onlyActive = false)
     {
         // O acesso de quem foi anonimizado so existe para o historico.
-        var query = _db.Users.AsNoTracking().Where(u => !u.Email.EndsWith(User.AnonymizedEmailDomain));
+        var query = _db.Users.AsNoTracking().Where(u => !u.IsServiceAccount && !u.Email.EndsWith(User.AnonymizedEmailDomain));
         if (onlyActive) query = query.Where(u => u.IsActive);
 
         return await query
@@ -45,7 +45,8 @@ public class UserService
     /// </summary>
     public async Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request, Guid currentUserId)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id) ?? throw AppException.NotFound("Usuário");
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsServiceAccount)
+                   ?? throw AppException.NotFound("Usuário");
 
         if (id == currentUserId && !request.IsActive)
             throw new AppException("Você não pode desativar o próprio acesso.");
@@ -91,7 +92,8 @@ public class UserService
         if (id == currentUserId)
             throw new AppException("Você não pode excluir o próprio usuário.");
 
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id) ?? throw AppException.NotFound("Usuário");
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsServiceAccount)
+                   ?? throw AppException.NotFound("Usuário");
 
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();

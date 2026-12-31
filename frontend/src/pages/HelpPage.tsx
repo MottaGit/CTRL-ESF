@@ -634,6 +634,28 @@ const SECTIONS: HelpSection[] = [
         )
       },
       {
+        question: 'O que é o assistente do núcleo e como coloco ele para trabalhar?',
+        answer: (
+          <>
+            <p>
+              É uma conta que só uma IA usa, para um agente que trabalha sozinho: cria as tarefas da rotina, lembra os prazos
+              e cobra nos comentários, com nome próprio ("Assistente ESF (IA)") em vez do seu. Ninguém entra na plataforma
+              com ela.
+            </p>
+            <p>
+              Um administrador cria em <strong>Configurações › Assistente</strong>, escolhe o nome, escreve as orientações (o
+              que fazer e o que não fazer) e liga uma IA a ele: no Claude, adicione um conector com o endereço que aparece lá
+              e, ao autorizar, escolha agir como o assistente. Quando ele trabalha é a IA que define: no Claude, uma tarefa
+              agendada.
+            </p>
+            <p>
+              Ele não exclui nada, não repete uma tarefa que já está em aberto e não cobra a mesma tarefa duas vezes no dia
+              sem resposta. Para parar, desconecte a IA na mesma página.
+            </p>
+          </>
+        )
+      },
+      {
         question: 'Como vejo as IAs conectadas no núcleo?',
         answer: (
           <p>

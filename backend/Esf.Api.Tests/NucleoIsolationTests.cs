@@ -38,7 +38,8 @@ public class NucleoIsolationTests
             await using var db = f.Context(mine.Admin);
 
             Assert.Equal(mine.OrganizationId, Assert.Single(await db.Organizations.ToListAsync()).Id);
-            Assert.Equal(mine.AdminUserId, Assert.Single(await db.Users.ToListAsync()).Id);
+            Assert.Equal(mine.AdminUserId, Assert.Single(await db.Users.Where(u => !u.IsServiceAccount).ToListAsync()).Id);
+            Assert.Equal(mine.OrganizationId, Assert.Single(await db.Users.Where(u => u.IsServiceAccount).ToListAsync()).OrganizationId);
             Assert.All(await db.Volunteers.ToListAsync(), v => Assert.Equal(mine.OrganizationId, v.OrganizationId));
             Assert.Equal(2, await db.Volunteers.CountAsync());
             Assert.Equal(mine.ProgramId, Assert.Single(await db.Programs.ToListAsync()).Id);
@@ -71,6 +72,7 @@ public class NucleoIsolationTests
             Assert.Equal(mine.AdminUserId, Assert.Single(await db.BackgroundJobs.ToListAsync()).RequestedByUserId);
             Assert.Equal(mine.ProgramId, Assert.Single(await db.DriveItems.ToListAsync()).EntityId);
             Assert.Equal(mine.AdminUserId, Assert.Single(await db.AiAccessKeys.ToListAsync()).UserId);
+            Assert.Equal(mine.OrganizationId, Assert.Single(await db.AiAssistants.ToListAsync()).OrganizationId);
             Assert.Equal(mine.AdminUserId, Assert.Single(await db.OAuthAuthorizationCodes.ToListAsync()).UserId);
             // Avisos do programa, do projeto, do registro e do arquivo novos, gravados sozinhos no SaveChanges.
             var requests = await db.DriveSyncRequests.ToListAsync();

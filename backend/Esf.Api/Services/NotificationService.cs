@@ -434,8 +434,11 @@ public class NotificationService
             ? await _db.Users.AsNoTracking().Include(u => u.Volunteer).FirstOrDefaultAsync(u => u.Id == userId.Value)
             : null;
 
-        // Nome curto, como no topo da tela: so o primeiro nome.
-        var name = (Mapping.PersonName(user) ?? "Alguém").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Alguém";
+        // Nome curto, como no topo da tela: so o primeiro nome (a conta de servico vai com o nome inteiro e o "(IA)").
+        var fullName = Mapping.PersonName(user) ?? "Alguém";
+        var name = user is { IsServiceAccount: true }
+            ? fullName
+            : fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Alguém";
         return _actor = new Actor(user?.Id, user?.VolunteerId, name);
     }
 

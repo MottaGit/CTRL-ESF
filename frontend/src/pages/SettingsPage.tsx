@@ -1,5 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { AiKeysSection } from '../components/settings/AiKeysSection';
+import { AssistantSection } from '../components/settings/AssistantSection';
 import { AuditSection } from '../components/settings/AuditSection';
 import { DriveSection } from '../components/settings/DriveSection';
 import { LabelsSection } from '../components/settings/LabelsSection';
@@ -9,7 +10,7 @@ import { AccountSection } from '../components/settings/AccountSection';
 import { OrganizationSection } from '../components/settings/OrganizationSection';
 import { UsersSection } from '../components/settings/UsersSection';
 
-type TabKey = 'organization' | 'users' | 'sectors' | 'tags' | 'spreadsheets' | 'drive' | 'history' | 'account' | 'ai';
+type TabKey = 'organization' | 'users' | 'sectors' | 'tags' | 'spreadsheets' | 'drive' | 'history' | 'account' | 'ai' | 'assistant';
 
 interface SettingsTab {
   key: TabKey;
@@ -40,7 +41,8 @@ const groups: Array<{ label: string; tabs: SettingsTab[] }> = [
     tabs: [
       { key: 'drive', label: 'Google Drive', slug: 'drive', adminOnly: true },
       { key: 'spreadsheets', label: 'Planilhas', slug: 'planilhas', adminOnly: true },
-      { key: 'ai', label: 'Conectar uma IA', slug: 'ia', nucleoOnly: true }
+      { key: 'ai', label: 'Conectar uma IA', slug: 'ia', nucleoOnly: true },
+      { key: 'assistant', label: 'Assistente', slug: 'assistente', adminOnly: true, nucleoOnly: true }
     ]
   }
 ];
@@ -81,6 +83,7 @@ export function SettingsPage() {
       {tab === 'history' ? <AuditSection /> : null}
       {tab === 'account' ? <AccountSection /> : null}
       {tab === 'ai' ? <AiKeysSection /> : null}
+      {tab === 'assistant' ? <AssistantSection /> : null}
     </>
   );
 

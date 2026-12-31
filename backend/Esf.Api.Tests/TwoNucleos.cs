@@ -78,6 +78,7 @@ public sealed class TwoNucleos
             StartDate = today.AddDays(-10),
             Status = ProjectStatus.EmAndamento
         };
+        var assistant = User.NewServiceAccount(org.Id, $"Assistente {slug}");
         // Mesmo nome nos dois nucleos: o nome e unico so dentro do nucleo.
         var tag = new Tag { OrganizationId = org.Id, Name = "Obra", Color = "orange" };
         var activity = new Activity
@@ -134,6 +135,8 @@ public sealed class TwoNucleos
                 OrganizationId = org.Id, UserId = admin.Id, Name = $"Claude {slug}", Prefix = $"esf_{slug}",
                 TokenHash = $"hash-ia-{slug}", ExpiresAt = DateTime.UtcNow.AddDays(30)
             },
+            assistant,
+            new AiAssistant { OrganizationId = org.Id, UserId = assistant.Id, Name = assistant.Name },
             new OAuthAuthorizationCode
             {
                 OrganizationId = org.Id, UserId = admin.Id, CodeHash = $"hash-codigo-{slug}", ClientId = "esfc_teste",

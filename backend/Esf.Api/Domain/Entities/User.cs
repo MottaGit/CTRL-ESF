@@ -47,6 +47,20 @@ public class User
     /// <summary>Vai no token do login; quando muda, os tokens ja emitidos param de valer (ver SessionValidation).</summary>
     public int SessionVersion { get; set; }
 
+    /// <summary>
+    /// Conta que assina o que um sistema faz, e nao uma pessoa: ninguem entra com ela (sem senha, sem link de acesso) e
+    /// ela nao aparece entre os acessos nem e voluntario.
+    /// </summary>
+    public bool IsServiceAccount { get; set; }
+
+    /// <summary>Conta de servico do nucleo. O e-mail e unico e obrigatorio, mas este nao existe nem serve de login.</summary>
+    public static User NewServiceAccount(Guid organizationId, string name)
+    {
+        var account = new User { OrganizationId = organizationId, Name = name, Role = UserRole.Usuario, IsServiceAccount = true };
+        account.Email = $"{account.Id:N}@servico.invalid";
+        return account;
+    }
+
     /// <summary>Fim do e-mail que fica no acesso de quem foi anonimizado (o campo e unico e obrigatorio).</summary>
     public const string AnonymizedEmailDomain = "@anonimizado.invalid";
 

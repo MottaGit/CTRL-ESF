@@ -10,7 +10,8 @@ namespace Esf.Api.Services;
 
 /// <summary>
 /// Chaves de acesso para IA (Configuracoes › Conectar uma IA). Cada pessoa cria, ve e revoga as proprias; o
-/// administrador ve as do nucleo e revoga qualquer uma. A conta so da gestao nacional (sem nucleo) nao cria.
+/// administrador ve as do nucleo e revoga qualquer uma, e e ele quem liga uma IA ao assistente do nucleo. A conta so
+/// da gestao nacional (sem nucleo) nao cria.
 /// </summary>
 public class AiAccessKeyService : IAccessDeactivated
 {
@@ -34,6 +35,17 @@ public class AiAccessKeyService : IAccessDeactivated
         return ListAsync(_db.AiAccessKeys.Where(k => k.UserId == me));
     }
 
+    /// <summary>As de uma conta do nucleo (as do assistente, na pagina dele).</summary>
+    public Task<List<AiKeyDto>> ListOfAsync(Guid userId) => ListAsync(_db.AiAccessKeys.Where(k => k.UserId == userId));
+
+    /// <summary>Conta do assistente do nucleo; so o administrador liga uma IA a ela.</summary>
+    public static async Task<Guid> AssistantAccountAsync(EsfDbContext db, bool isAdmin)
+    {
+        if (!isAdmin) throw AppException.Forbidden("Só um administrador liga uma IA ao assistente do núcleo.");
+        return await db.AiAssistants.Select(a => (Guid?)a.UserId).FirstOrDefaultAsync()
+               ?? throw new AppException("O núcleo ainda não tem assistente: crie em Configurações › Assistente.");
+    }
+
     /// <summary>Todas as chaves do nucleo (administrador).</summary>
     public Task<List<AiKeyDto>> ListNucleoAsync() => ListAsync(_db.AiAccessKeys);
 
@@ -44,16 +56,19 @@ public class AiAccessKeyService : IAccessDeactivated
         if (_currentUser.OrganizationId is null)
             throw new AppException("Conectar uma IA vale só para quem é de um núcleo.");
 
+        var owner = request.AsAssistant ? await AssistantAccountAsync(_db, _currentUser.IsAdmin) : me;
+
         var now = DateTime.UtcNow;
         var active = await _db.AiAccessKeys.CountAsync(k =>
-            k.UserId == me && k.Kind == AiKeyKind.Chave && k.RevokedAt == null && k.ExpiresAt > now);
+            k.UserId == owner && k.Kind == AiKeyKind.Chave && k.RevokedAt == null && k.ExpiresAt > now);
         if (active >= McpOptions.MaxActiveKeysPerUser)
-            throw new AppException($"Você já tem {McpOptions.MaxActiveKeysPerUser} chaves valendo. Revogue alguma antes de criar outra.");
+            throw new AppException($"Já há {McpOptions.MaxActiveKeysPerUser} chaves valendo. Revogue alguma antes de criar outra.");
 
         var token = AiKeyAuthentication.NewToken();
         var key = new AiAccessKey
         {
-            UserId = me,
+            UserId = owner,
+            ConnectedByUserId = request.AsAssistant ? me : null,
             Name = request.Name.Trim(),
             Prefix = AiKeyAuthentication.PrefixOf(token),
             TokenHash = AiKeyAuthentication.Hash(token),
@@ -82,11 +97,15 @@ public class AiAccessKeyService : IAccessDeactivated
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Acesso desativado: as chaves dele deixam de valer de vez (reativar nao as traz de volta).</summary>
+    /// <summary>
+    /// Acesso desativado: as chaves dele, e as que ele ligou ao assistente do nucleo, deixam de valer de vez (reativar
+    /// nao as traz de volta).
+    /// </summary>
     public async Task OnAccessDeactivatedAsync(EsfDbContext db, Guid userId, Guid? deactivatedBy)
     {
         var now = DateTime.UtcNow;
-        var keys = await db.AiAccessKeys.Where(k => k.UserId == userId && k.RevokedAt == null).ToListAsync();
+        var keys = await db.AiAccessKeys
+            .Where(k => (k.UserId == userId || k.ConnectedByUserId == userId) && k.RevokedAt == null).ToListAsync();
         foreach (var key in keys)
         {
             key.RevokedAt = now;
@@ -107,7 +126,8 @@ public class AiAccessKeyService : IAccessDeactivated
             .OrderByDescending(k => k.CreatedAt)
             .Select(k => new AiKeyDto(k.Id, k.Name, k.Prefix, k.Scope, k.Kind, k.CreatedAt, k.ExpiresAt, k.LastUsedAt, k.RevokedAt,
                 k.RevokedAt == null && k.ExpiresAt > now, k.UserId,
-                k.User!.Volunteer != null ? k.User.Volunteer.Name : k.User.Name))
+                k.User!.Volunteer != null ? k.User.Volunteer.Name : k.User.Name,
+                k.ConnectedBy == null ? null : k.ConnectedBy.Volunteer != null ? k.ConnectedBy.Volunteer.Name : k.ConnectedBy.Name))
             .ToListAsync();
     }
 }

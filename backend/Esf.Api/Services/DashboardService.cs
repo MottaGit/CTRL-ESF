@@ -224,7 +224,7 @@ public class DashboardService
         return new SetupDto(
             !string.IsNullOrWhiteSpace(organization?.Cnpj) && !string.IsNullOrWhiteSpace(organization?.SignatoryName),
             await _db.Programs.AnyAsync(),
-            await _db.Users.CountAsync() > 1);
+            await _db.Users.CountAsync(u => !u.IsServiceAccount) > 1);
     }
 
     /// <summary>

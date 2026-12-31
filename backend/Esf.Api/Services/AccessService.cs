@@ -186,7 +186,9 @@ public class AccessService
     /// <summary>Link novo para um acesso que ja existe (primeiro acesso perdido ou senha esquecida).</summary>
     public async Task<AccessLinkDto> NewLinkAsync(Guid userId)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId) ?? throw AppException.NotFound("Usuário");
+        // Conta de servico: ninguem entra com ela, entao nao ha link que crie uma senha.
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && !u.IsServiceAccount)
+                   ?? throw AppException.NotFound("Usuário");
         if (!user.IsActive)
             throw new AppException("Este acesso está desativado. Reative antes de gerar um link.");
 

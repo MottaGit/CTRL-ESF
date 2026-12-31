@@ -246,6 +246,9 @@ namespace Esf.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("ConnectedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -294,6 +297,8 @@ namespace Esf.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConnectedByUserId");
+
                     b.HasIndex("OrganizationId");
 
                     b.HasIndex("RefreshTokenHash")
@@ -306,6 +311,48 @@ namespace Esf.Api.Data.Migrations
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("AiAccessKeys");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.AiAssistant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Guidelines")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<DateTime?>("GuidelinesUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("GuidelinesUpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuidelinesUpdatedByUserId");
+
+                    b.HasIndex("OrganizationId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AiAssistants");
                 });
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.AuditEntry", b =>
@@ -727,6 +774,9 @@ namespace Esf.Api.Data.Migrations
 
                     b.Property<Guid?>("AccessKeyId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("AsAssistant")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ClientId")
                         .IsRequired()
@@ -1575,6 +1625,9 @@ namespace Esf.Api.Data.Migrations
                     b.Property<bool>("IsNational")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsServiceAccount")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("timestamp with time zone");
 
@@ -1987,6 +2040,35 @@ namespace Esf.Api.Data.Migrations
 
             modelBuilder.Entity("Esf.Api.Domain.Entities.AiAccessKey", b =>
                 {
+                    b.HasOne("Esf.Api.Domain.Entities.User", "ConnectedBy")
+                        .WithMany()
+                        .HasForeignKey("ConnectedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Esf.Api.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Esf.Api.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ConnectedBy");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Esf.Api.Domain.Entities.AiAssistant", b =>
+                {
+                    b.HasOne("Esf.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("GuidelinesUpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Esf.Api.Domain.Entities.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")

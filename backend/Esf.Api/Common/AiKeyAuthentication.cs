@@ -28,6 +28,9 @@ public static class AiKeyAuthentication
     /// <summary>O que a chave deixa fazer (AiKeyScope).</summary>
     public const string ScopeClaim = "chave_ia_escopo";
 
+    /// <summary>Presente quando a conexao e do assistente do nucleo (um agente sozinho, sem ninguem para confirmar).</summary>
+    public const string AssistantClaim = "chave_ia_assistente";
+
     public const string TokenPrefix = "esf_";
 
     /// <summary>Codigo novo: "esf_" + 32 bytes aleatorios.</summary>
@@ -57,13 +60,14 @@ public static class AiKeyAuthentication
         // Ainda nao ha nucleo (e a chave que diz qual e): mesma excecao do login e do link de acesso.
         var key = await db.AiAccessKeys.IgnoreQueryFilters()
             .Include(k => k.User)
+            .Include(k => k.ConnectedBy)
             .FirstOrDefaultAsync(k => k.TokenHash == hash);
         var user = key?.User;
         if (key is null || user is null) return null;
         if (key.RevokedAt is not null || key.ExpiresAt <= now) return null;
         // Conexao OAuth: o token de acesso vence antes (o aplicativo renova com o de renovacao).
         if (key.AccessTokenExpiresAt is { } accessExpires && accessExpires <= now) return null;
-        if (!user.IsActive || user.OrganizationId != key.OrganizationId) return null;
+        if (!key.OwnerStillAllowed) return null;
 
         if (key.LastUsedAt is null || key.LastUsedAt < now.AddMinutes(-1))
         {
@@ -82,6 +86,7 @@ public static class AiKeyAuthentication
             new(KeyNameClaim, key.Name),
             new(ScopeClaim, key.Scope.ToString())
         };
+        if (user.IsServiceAccount) claims.Add(new Claim(AssistantClaim, "1"));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));
     }
 }
@@ -124,7 +129,8 @@ public class AiKeyAuthenticationHandler : AuthenticationHandler<AuthenticationSc
         var urls = Mcp.McpUrls.From(Context.RequestServices.GetRequiredService<IOptions<McpOptions>>().Value, Request,
             Context.RequestServices.GetRequiredService<IConfiguration>());
         Response.StatusCode = StatusCodes.Status401Unauthorized;
-        Response.Headers.WWWAuthenticate = $"Bearer realm=\"esf\", resource_metadata=\"{urls.ResourceMetadata}\"";
+        var metadata = Mcp.McpUrls.IsAssistant(Request.QueryString.Value) ? urls.AssistantResourceMetadata : urls.ResourceMetadata;
+        Response.Headers.WWWAuthenticate = $"Bearer realm=\"esf\", resource_metadata=\"{metadata}\"";
         await Response.WriteAsJsonAsync(new
         {
             message = "Chave de acesso inválida, revogada ou vencida. Crie outra em Configurações › Conectar uma IA."

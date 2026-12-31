@@ -104,6 +104,15 @@ acesso liberado pelo núcleo.
   escolher o responsável, vê os voluntários ativos com o setor e a quantidade de tarefas, sem contato nem outro dado
   pessoal; e lê os avisos do sininho de quem conectou. Também registra andamento, lança horas e atualiza indicadores.
   Não exclui nada, não mexe no cadastro de projetos e pessoas e não envia fotos.
+- **Assistente do núcleo:** uma conta que só uma IA usa, para um agente que trabalha sozinho (cria as tarefas da rotina,
+  lembra prazos, cobra nos comentários) sem falar em nome de ninguém: assina "Assistente ESF (IA)". Fica em Configurações
+  › Assistente, só para administradores: nome, orientações (o que fazer e não fazer, que ele lê ao começar cada rodada) e
+  as IAs ligadas a ele. Quando ele roda, quem define é a IA (no Claude, uma tarefa agendada). Para ligar, o administrador
+  usa o endereço da página (o do servidor MCP com `?assistente`) e, na tela Autorizar, escolhe agir como o assistente; ou
+  cria uma chave. Ninguém entra na plataforma com essa conta, ela não é voluntário e tem as permissões de um Usuário. A
+  ligação cai se quem a fez perder o acesso ou deixar de ser administrador. Duas travas não dependem da IA: não cria
+  tarefa com o mesmo título de uma em aberto no mesmo projeto ou setor, e não comenta de novo no mesmo dia numa tarefa em
+  que ninguém respondeu.
 - **Avisos:** no sininho, sem e-mail. Cada pessoa segue tarefas e projetos (quem cria, comenta ou é responsável segue
   a tarefa sozinho; o responsável pelo projeto segue o projeto) e recebe os comentários, conclusões, bloqueios e
   tarefas novas deles. Uma rotina do servidor, de hora em hora, cria os lembretes de prazo (hoje e amanhã) e o aviso

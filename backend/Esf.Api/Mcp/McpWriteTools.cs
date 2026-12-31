@@ -12,7 +12,8 @@ namespace Esf.Api.Mcp;
 /// <summary>
 /// Ferramentas que gravam (so com chave de "consultar e gravar"). Chamam os mesmos servicos e com as mesmas regras das
 /// rotas da tela; as rotas correspondentes nao exigem perfil (qualquer um do nucleo pode). Nenhuma exclui nada, e o
-/// historico de alteracoes registra a pessoa "via IA".
+/// historico de alteracoes registra a pessoa "via IA". O assistente do nucleo, que trabalha sozinho, tem mais duas
+/// travas: nao repete tarefa em aberto nem cobranca sem resposta no mesmo dia.
 /// </summary>
 [McpServerToolType]
 public class McpWriteTools
@@ -75,6 +76,7 @@ public class McpWriteTools
             SectorId = await McpReadTools.SectorIdAsync(_db, setor),
             TagIds = await TagIdsAsync(etiquetas)
         });
+        if (_access.IsAssistant) await EnsureNewTaskAsync(request);
         return TarefaView.From(await _activities.CreateAsync(request, checklist is { Count: > 0 } ? ItemRequests(checklist) : null));
     });
 
@@ -156,6 +158,7 @@ public class McpWriteTools
         var mentioned = (mencionar ?? new List<Guid>()).Distinct().ToList();
         if (mentioned.Count > 0 && await _db.Volunteers.CountAsync(v => mentioned.Contains(v.Id)) != mentioned.Count)
             throw new AppException("Um dos voluntários mencionados não existe.");
+        if (_access.IsAssistant) await EnsureSomeoneAnsweredAsync(tarefaId);
         var comment = await _comments.AddAsync(tarefaId, McpRun.Valid(new SaveCommentRequest
         {
             Text = texto.Trim(),
@@ -289,6 +292,33 @@ public class McpWriteTools
         var request = McpRun.Valid(new UpdateIndicatorRequest { Value = valor });
         return IndicadorView.From(await _indicators.UpdateAsync(indicadorId, request));
     });
+
+    /// <summary>O agente roda sozinho e pode se repetir: tarefa em aberto com o mesmo titulo, no mesmo lugar, ja existe.</summary>
+    private async Task EnsureNewTaskAsync(SaveActivityRequest request)
+    {
+        var title = SearchText.Fold(request.Title);
+        var open = await _db.Activities
+            .Where(a => a.Status != ActivityStatus.Concluida && a.ProjectId == request.ProjectId
+                        && (request.ProjectId != null || a.SectorId == request.SectorId))
+            .Select(a => new { a.Id, a.Title })
+            .ToListAsync();
+        if (open.FirstOrDefault(a => SearchText.Fold(a.Title.Trim()) == title) is { } same)
+            throw AppException.Conflict($"A tarefa “{same.Title}” já existe e está em aberto (id {same.Id}). " +
+                                        "Atualize essa em vez de criar outra.");
+    }
+
+    /// <summary>Uma cobranca por dia: depois do proprio comentario de hoje, so volta a escrever se alguem respondeu.</summary>
+    private async Task EnsureSomeoneAnsweredAsync(Guid activityId)
+    {
+        var last = await _db.ActivityComments
+            .Where(c => c.ActivityId == activityId)
+            .OrderByDescending(c => c.CreatedAt)
+            .Select(c => new { c.AuthorUserId, c.CreatedAt })
+            .FirstOrDefaultAsync();
+        if (last is not null && last.AuthorUserId == _user.RequireId()
+                             && last.CreatedAt >= TextHelpers.BrasiliaDayStartUtc(Mapping.Today))
+            throw AppException.Conflict("Você já comentou nesta tarefa hoje e ninguém respondeu ainda. Espere a resposta ou volte amanhã.");
+    }
 
     /// <summary>Os itens com as regras do formulario (todos conferidos antes de gravar qualquer um).</summary>
     private static List<SaveChecklistItemRequest> ItemRequests(List<ItemNovo> items)
